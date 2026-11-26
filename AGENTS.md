@@ -37,12 +37,14 @@ When a request jumps to a new panel or system, stop and name the fields first. L
 
 **If it does not compile and run smoothly on Raspberry Pi, it is not the product.** Desktop convenience never wins over Pi.
 
+**Floor board:** Raspberry Pi **5** (arm64) + **AI HAT+ 2** (Hailo-10H). Legacy vision-only: original **AI HAT+** (Hailo-8L / Hailo-8). Details, dual-lane AI, and verify rows: [docs/contract/pi-host.md](docs/contract/pi-host.md), [docs/contract/ai-lanes.md](docs/contract/ai-lanes.md).
+
 Before considering work done (and before any commit you are asked to make), gate every change:
 
-1. **Compile on Pi** - C++20 / CMake path that builds on Raspberry Pi OS (arm64 preferred). No Windows-only or x86-only assumptions in first-party code. Prefer GLES-friendly paths (RigKit already selects GLES2 on `__arm__` / `__aarch64__`).
-2. **Run smooth on Pi** - long-running Setup/Update/Draw suitable for media installs. Avoid needless per-frame allocs, heavy sync work on the hot path, desktop-GPU-only features, and UI that assumes a powerful machine. Prefer data + thin systems over clever frameworks.
+1. **Compile on Pi** - C++20 / CMake path that builds on Raspberry Pi OS (arm64 on Pi 5). No Windows-only or x86-only assumptions in first-party code. Prefer GLES-friendly paths (RigKit already selects GLES2 on `__arm__` / `__aarch64__`).
+2. **Run smooth on Pi** - long-running Setup/Update/Draw suitable for media installs (including with AI HAT+ fitted). Avoid needless per-frame allocs, heavy sync work on the hot path, desktop-GPU-only features, and UI that assumes a powerful machine. Prefer data + thin systems over clever frameworks.
 
-Reference verify: [docs/contract/pi-host.md](docs/contract/pi-host.md) - build + `examples/oscHost --show` / `--author` on device. Until hardware is available, still design and review as if Pi is the target; desktop smoke of `oscHost` is the interim check, not a free pass for desktop-only cost.
+Reference verify: [docs/contract/pi-host.md](docs/contract/pi-host.md) - build + `examples/oscHost --show` / `--author` on the floor board. Until hardware is available, still design and review as if Pi 5 + AI HAT+ 2 is the target; desktop smoke of `example-oscHost` is the interim check, not a free pass for desktop-only cost. Do not assume Hailo accelerates every pack (Colibri GGUF does not; Pi LLM is a planned **rigHailoGenAI** leaf over `hailo-ollama`).
 
 Agents must raise Pi risk explicitly when a change looks heavy, platform-specific, or untested for arm64/GLES.
 
@@ -108,6 +110,7 @@ See [docs/authoring.md](docs/authoring.md).
 | Host runtime | `src/` (not a pack) |
 | Generic POD components | **rigComponent** - DATA ONLY |
 | Show deck + analysis PODs | **rigShowComponent** - DATA ONLY (`CVisualizer`, `CAudioAnalysis`, `CPictureAnalysis`) |
+| Vision NPU request PODs | **rigVisionComponent** - DATA ONLY (`CVisionDevice`, `CVisionModel`, `CVisionDetect`, `CVisionSegment`, `CVisionPose`) |
 | CAD solid / datum PODs | **rigCadComponent** - DATA ONLY (`CCad*`, `rig.cad.*`) |
 | Music clock / transport PODs | **rigMusicComponent** - DATA ONLY (`CMusicClock`, `CMusicTransport`) |
 | Tween / LFO / binding PODs | **rigAnimComponent** - DATA ONLY (`CTween`, `CModLfo`, `CModBinding`) |
@@ -115,6 +118,7 @@ See [docs/authoring.md](docs/authoring.md).
 | GLES mesh present (`CCamera` + `CMesh`) | **rigRender3D** - CODE ONLY |
 | Wavefront OBJ / `CMesh` | **rigObj** - CODE / IO (tinyobjloader) |
 | Assimp multi-format to `CMesh` | **rigAssimp** - CODE / IO, **leaf** (nothing depends on it; app opt-in) |
+| Hugging Face text / edit / fill | **rigGenImage** - CODE / IO, **leaf** (libcurl + `HF_TOKEN`; nothing depends on it) |
 | OpenCV Raster bridge | **rigOpenCV** - CODE / IO, **leaf** (FetchContent `core`+`imgproc`; nothing depends on it) |
 | FGF print PODs | **rigPrintComponent** - DATA ONLY (`CPrint*`, `rig.print.*`) |
 | Ginger CLI + Z compression | **rigSlice** - CODE / IO, **leaf**, desktop FGF (**Pi risk**) |
@@ -167,7 +171,7 @@ If you are an agent whose tool needs its own project-level rule or skill folder 
 - **Format:** tabs, clang-format; exactly one blank line at EOF; `tools/format.*` on first-party code only - never `third_party/` (including pack vendored trees).
 - **In-org packs:** Basics as submodules - `rigComponent`, `rigSystems`, `rigProject`, `rigImGui`. Optional packs: local clone or CPM at `app.json` **`ref`**. New pack scaffold: [`templates/rigTemplate`](templates/rigTemplate/). No runtime git update in the host - `tools/rigpack.py` (developer / configure-time pin manager) / `tools/publish-template` ([packs/README.md](packs/README.md#pinning)).
 - **Fix shared code where it lives** (Commandment 7). A defect in `src/`, a pack, or a vendored tree (`packs/<pack>/third_party/`, a submodule) is fixed there and the app rebuilds against it; an app-side copy or workaround leaves the bug in every other RigKit app and forks the API. App-only behaviour still belongs in the app. Submodule: commit inside the submodule, then bump the pointer in the host; push both (pack CI runs from the pack repo).
-- **Naming:** host interfaces `I*` live in RigKit `src/`; managers `M*`; files match type names. Capability unit = **pack** (`packs/`, `pack.json`, `IPack` / `MPack`) - never “addon”. **One id:** spoken name = folder = `pack.json` `"name"` = `app.json` `"name"` = CMake target. A new in-tree example id (host under `examples/` or pack demo under `packs/<id>/examples/`) starts with `example-` so the exe is never a bare short name. Product apps use a brand id (no `app-` / `example-` prefix). In-tree examples already shipped (`minimal`, `oscHost`, `glEditor`, `calendar`, `svgEditor`, `ufomat`) keep those ids. Survey [docs/packs_catalog.md](docs/packs_catalog.md) before scaffolding a new pack. Suffixes: `*Component` = data, `*Edit` = CODE ops, `*Ui` = IMui chrome (named after the engine or domain). New data packs use `*Component`. Shipped data packs that do not: `rigColorspace`, `rigComposition`. Code packs should ship an example; data packs do not need one. Historical `*Editor` ids stay. [packs/README.md](packs/README.md#naming). **Host** = runtime pillar; **Canvas** = render surface / FBO type. See [docs/apps_creating.md](docs/apps_creating.md).
+- **Naming:** host interfaces `I*` live in RigKit `src/`; managers `M*`; files match type names. Capability unit = **pack** (`packs/`, `pack.json`, `IPack` / `MPack`) - never “addon”. **One id:** spoken name = folder = `pack.json` `"name"` = `app.json` `"name"`. The CMake target matches that id for a product. An app whose parent folder is `examples/` builds as `example-<name>` unless the name already starts with `example-` or `example_` (`add_rigkit_application`), so a demo exe is never a bare short name. Product apps use a brand id (no `app-` / `example-` prefix). Survey [docs/packs_catalog.md](docs/packs_catalog.md) before scaffolding a new pack. Suffixes: `*Component` = data, `*Edit` = CODE ops, `*Ui` = IMui chrome (named after the engine or domain). New data packs use `*Component`. Shipped data packs that do not: `rigColorspace`, `rigComposition`. Code packs should ship an example; data packs do not need one. Historical `*Editor` ids stay. [packs/README.md](packs/README.md#naming). **Host** = runtime pillar; **Canvas** = render surface / FBO type. See [docs/apps_creating.md](docs/apps_creating.md).
 - **UI text:** no emoji in UI or comments (IconFont ok in `rigImGui`). No unicode arrows in Markdown - write “to”, “then”, or “>” for menus ([rigkit-comments](skills/rigkit-comments/SKILL.md)).
 - **Public API docs:** Doxygen-compatible tags (`@brief`, `@param`, `@return`, ...); usage first, and say what it does not do ([rigkit-comments](skills/rigkit-comments/SKILL.md)). Generate HTML: `cmake --build build --target docs` writes `build/docs/api/html/index.html`. **Next-year rule:** write as if someone reads this next year - never “day-one”, formerly, or rename archaeology.
 - **One current API.** Public first-party names do not keep a forever shim. When a name moves, callers update; History records the replacement ([docs/contributing.md](docs/contributing.md#api-changes)).

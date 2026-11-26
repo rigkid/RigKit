@@ -66,7 +66,7 @@ Floor is concrete (`RigKitEngine`, `M*`, GLFW, default OpenGL). Seams are `IApp`
 | Target | Role |
 |--------|------|
 | Desktop | SUDE-ECS-UI fulfillment (author tools + install content) |
-| Raspberry Pi | **Minimum full host** - complete Contract on device; compile + smooth Update/Draw ([pi-host.md](../../docs/contract/pi-host.md)) |
+| Raspberry Pi | **Minimum full host** - floor board **Pi 5 + AI HAT+ 2** (Hailo-10H); compile + smooth Update/Draw ([pi-host.md](../../docs/contract/pi-host.md)). Dual-lane AI (vision / local LLM): [ai-lanes.md](../../docs/contract/ai-lanes.md) |
 | ESP32 / MCU | Default subset: SUDE + **RigKit-esp32-core** (POD, no UI). With web UI over ECS: full **SUDE-ECS-UI**. Firmware builds use `#define RIGKIT_MCU` ([rigkit.md](../../docs/contract/rigkit.md)) |
 
 ## Packs

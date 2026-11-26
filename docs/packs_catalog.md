@@ -94,6 +94,7 @@ Integration app: `packs/rigPlotter/examples/plot`. SVG IO pack example: `packs/r
 | **rigPixelPlotter** | [rigkid/rigPixelPlotter](https://github.com/rigkid/rigPixelPlotter) | PixelDoc pipeline (IMAGE/DRAW, GPU, layers, PNG) |
 | **rigPixelPlotterUi** | [rigkid/rigPixelPlotterUi](https://github.com/rigkid/rigPixelPlotterUi) | Kit UI panels (Main View, Canvas, Resources, Layers, Brushes). `Options::ownShell=false` for hosts that keep their own shell |
 | **rigPsd** | [rigkid/rigPsd](https://github.com/rigkid/rigPsd) (local `packs/` until published) | Layered 8-bit RGB PSD read/write. Format model only. **Leaf.** |
+| **rigGenImage** | [rigkid/rigGenImage](https://github.com/rigkid/rigGenImage) (local `packs/` until published) | Cloud text / edit / fill via Hugging Face Inference (FLUX.1-schnell / Kontext-dev / Fill-dev). `GenImageService` + libcurl HTTPS. Token from `HF_TOKEN` env only. **Leaf.** Opt-in; Pi needs libcurl. |
 
 Product app **PixelPlotter** lives out of tree (e.g. next to RigKit), not under `examples/`. See [apps.md](apps.md). Thin host - packs own pipeline + UI.
 
@@ -117,6 +118,7 @@ Product app **RigSlicer** lives out of tree (e.g. next to RigKit), not under `ex
 | Pack | Remote | Role |
 |------|--------|------|
 | **rigShowComponent** | [rigkid/rigShowComponent](https://github.com/rigkid/rigShowComponent) (local `packs/` until published) | Show deck + analysis PODs (`CVisualizer` / `CAudioAnalysis` / `CPictureAnalysis`). DATA ONLY. Files `rig.visualizer.deck`, `rig.audio.analysis`, and `rig.picture.analysis`. `examples/visualizer` plays `.rig` presets. |
+| **rigVisionComponent** | [rigkid/rigVisionComponent](https://github.com/rigkid/rigVisionComponent) (local `packs/` until published) | Vision NPU request PODs (`CVisionDevice` / `CVisionModel` / `CVisionDetect` / `CVisionSegment` / `CVisionPose`). DATA ONLY. Speaks `rig.vision.*`. Planned CODE leaves: **rigHailo** (HEF), **rigHailoGenAI** (`hailo-ollama` on Pi 10H). |
 | **rigMusicComponent** | [rigkid/rigMusicComponent](https://github.com/rigkid/rigMusicComponent) (local `packs/` until published) | Music clock / transport PODs (`CMusicClock` / `CMusicTransport`). DATA ONLY. Speaks `rig.music.*`. Codecs file from **rigAudio**. |
 | **rigAnimComponent** | [rigkid/rigAnimComponent](https://github.com/rigkid/rigAnimComponent) (local `packs/` until published) | Tween / LFO / binding PODs (`CTween` / `CModLfo` / `CModBinding`). DATA ONLY. Advance and codecs are **rigSystems**. `CCurve` stays on **rigComponent**. |
 | **rigAudio** | [rigkid/rigAudio](https://github.com/rigkid/rigAudio) | Audio in and out (miniaudio). Capture analysis to node `AudioBus`; playback `Mixer` renders `ISynth` sources, `AudioFile` voices (WAV/FLAC/MP3), `ISendFx` sends (pass / schroeder / bitcrush); `XyScopeSynth` traces polylines as stereo XY on the mix or a second sound card; polled `BeatClock` follows `CMusicTransport` |
@@ -186,6 +188,7 @@ Art-Net is a **planned leaf** on **rigDmx**. Do not stuff it into **rigSacn**.
 | **rigCodeEditor** | [rigkid/rigCodeEditor](https://github.com/rigkid/rigCodeEditor) | Shared ImGui code editor - TextEditorPanel chrome + JetBrains Mono (opt-in for author tools; not for lean Pi installs) |
 | **rigAcp** | [rigkid/rigAcp](https://github.com/rigkid/rigAcp) | [ACP](https://agentclientprotocol.com) client - stdio JSON-RPC, `CCode` fs bridge, live `_rigkit.*` ECS tools (opt-in; no UI) |
 | **rigAgentty** | [rigkid/rigAgentty](https://github.com/rigkid/rigAgentty) | ACP session panel over **rigAcp** - any agent binary (default [agentty](https://agentty.org/docs/)) + Code Editor sync (opt-in) |
+| **rigColibri** | [rigkid/rigColibri](https://github.com/rigkid/rigColibri) (local `packs/` until published) | Local [colibri](https://github.com/JustVugg/colibri) chat dock - shipped runtime, shared model folder, OpenAI tool loop over **rigAcp** `CodeBridge`. No cloud token meter. Desktop LLM lane leaf. **Pi risk** (aarch64 CPU OK; no Hailo HAT accelerates Colibri GGUF; Pi LLM is planned **rigHailoGenAI**). Architecture: [ai-lanes.md](contract/ai-lanes.md). |
 | **rigPython** | [rigkid/rigPython](https://github.com/rigkid/rigPython) | Embedded Python host for artist sketches (`eval` when CPython embed found) |
 | **rigCadComponent** | [rigkid/rigCadComponent](https://github.com/rigkid/rigCadComponent) (local `packs/` until published) | CAD solid / datum PODs (`CCad*`). DATA ONLY. Speaks `rig.cad.*`. Bake and codecs **rigManifold**. Draw **rigCad**. Solve **rigSolveSpace**. |
 | **rigManifold** | [rigkid/rigManifold](https://github.com/rigkid/rigManifold) | Manifold CSG to `CMesh` (FetchContent kernel; Pi floor - bake in Setup) |

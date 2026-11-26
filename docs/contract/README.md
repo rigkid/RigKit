@@ -57,6 +57,7 @@ One file word (**document**: `.rig`, or [`.rigz`](RigWorks/docs/interchange.md#p
 | [distribution.md](distribution.md) | Default distribution; Rig + UI on author path |
 | [port-map.md](port-map.md) | Rig schema / RigKit pack map |
 | [pi-host.md](pi-host.md) | Raspberry Pi as minimum full host |
+| [ai-lanes.md](ai-lanes.md) | Vision vs local LLM seams, Pi 5 + AI HAT+ 2, GPU matrix |
 | [../authoring.md](../authoring.md) | How artists code RigKit |
 | [../nodes.md](../nodes.md) | Node graphs - editor + catalog (artist guide) |
 | [../packs_catalog.md](../packs_catalog.md) | Known + planned packs |

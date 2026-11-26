@@ -81,7 +81,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.ui.control` | **rigComponent** - `CUiControl`; present **rigImGui** | `target` + `propertyKey` bind a live `GetProperties` field. `widget` / `min` / `max` / `step` / `options` are advisory. |
 | `rig.ui.action` | **rigComponent** - `CUiAction`; present **rigImGui** | `panel` / `group` / `order` / `actionId` / `enabled`. Fires `SEvent`. Unknown ids stay hidden. |
 | `rig.media.asset_ref` | **rigComponent** - `CAssetRef` | `kind` / `path` / `loop`. Other schemas take an entity ref or compose this type on the same entity. |
-| `rig.media.code` | **rigComponent** - `CCode` | `text` / `language` / `readOnly`. Compose `CAssetRef` on the same entity for disk origin. `name` / `order` until `rig.meta.named`. `dirty` / `epoch` are editor cache - do not serialize. No `.rig` serializer: buffers are derived data. |
+| `rig.media.code` | **rigComponent** - `CCode` | `text` / `language` / `readOnly`. Compose `CAssetRef` on the same entity for disk origin. `name` / `order` until `rig.meta.named`. `dirty` / `epoch` are editor cache - do not serialize. `.rig` codec is **rigProject** `registerPageSerializers`. |
 | `rig.anim.curve` | **rigComponent** - `CCurve` | `points` / `interp` / `preset`. |
 | `rig.anim.tween` | **rigAnimComponent** - `CTween` | `target` / `propertyKey` / `from` / `to` / `duration` / `elapsed` / `easing` / `loop` / `playing`. Advance is **rigSystems** `STweens`. |
 | `rig.anim.skeleton` | **rigAnimComponent** - `CAnimSkeleton` | `root` + ordered `bones`. Codecs in **rigSystems**. |
@@ -96,6 +96,11 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.visualizer.deck` | **rigShowComponent** - `CVisualizer` | Playlist + `switchOn` + `output`. `examples/visualizer` loads `.rig` entries. |
 | `rig.audio.analysis` | **rigShowComponent** - `CAudioAnalysis` | Authored request (`source` / `bandCount` / `features`). Live values stay on the bus. |
 | `rig.picture.analysis` | **rigShowComponent** - `CPictureAnalysis` | Authored request pointed at `source`. |
+| `rig.vision.device` | **rigVisionComponent** - `CVisionDevice` | Authored backend preference only. Live presence is pack cache. |
+| `rig.vision.model` | **rigVisionComponent** - `CVisionModel` | Asset entity + task + `targetArch` + fixed input spec. |
+| `rig.vision.detect` | **rigVisionComponent** - `CVisionDetect` | Authored request (`source` / `model` / thresholds). Results are pack cache. |
+| `rig.vision.segment` | **rigVisionComponent** - `CVisionSegment` | Authored request. Masks stay in the CODE leaf. |
+| `rig.vision.pose` | **rigVisionComponent** - `CVisionPose` | Authored request. Keypoints stay in the CODE leaf. |
 | `rig.media.text` | **rigComponent** - `CText` (present **rigVarFont**) | `text` / `font` (`CAssetRef` kind font) / `fontSize` / `rgba` / `axes` / `features` / `useKerning`. Plot bake-to-path stays on `CTexts` (`TextItem` keeps `fontPath`; `sizeMm` / `baselineMm` plot-local). |
 | `rig.sim.rigidbody` | **rigSimComponent** - `CRigidbody` | `velocity` / `mass` / `drag` / `gravity`. `hasGravity` false omits `gravity` (scene ambient). |
 | `rig.print.material` | **rigPrintComponent** - `CPrintMaterial` | `densityKgM3` and optional barrel zones / grade MVS. |
@@ -179,6 +184,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.sim.agent` | No POD yet. |
 | `rig.play.*` | Health, item, inventory, spawner, save. No owning pack. |
 | `rig.ai.*` | Behavior tree. No owning pack. |
+| `rig.llm.*` | **rigLlmComponent** (future) when a second LLM leaf lands; session knobs today live in **rigColibri** prefs. Schemas: RigWorks `llm/`. Planned CODE: **rigHailoGenAI** (`hailo-ollama` on Pi 10H). |
 | `rig.net.*` | Replica identity. No owning pack. |
 | `rig.light.look` | No POD yet. |
 | `rig.sim.particle_emitter` | No POD yet. `rig.sim.rigidbody` is Close. |
