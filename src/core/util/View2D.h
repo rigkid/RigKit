@@ -70,6 +70,34 @@ struct View2D {
 		updateDerived();
 	}
 
+	/**
+	 * @brief Fit @p contentMin..@p contentMax into the canvas (zoom + pan).
+	 * @details Content units. Degenerate rects are ignored. Clamps to zoomMin/Max.
+	 */
+	void zoomToRect(float contentMinX, float contentMinY, float contentMaxX, float contentMaxY) {
+		const float w = contentMaxX - contentMinX;
+		const float h = contentMaxY - contentMinY;
+		if (w <= 1e-6f || h <= 1e-6f || canvasW <= 0.f || canvasH <= 0.f || contentSize.x <= 0.f ||
+			contentSize.y <= 0.f) {
+			return;
+		}
+		const float fit = fitZoom();
+		if (fit <= 1e-6f) {
+			return;
+		}
+		const float targetAbs = (std::min)(canvasW / w, canvasH / h);
+		zoom = (std::clamp)(targetAbs / fit, zoomMin, zoomMax);
+		updateDerived();
+		const float cx = (contentMinX + contentMaxX) * 0.5f;
+		const float cy = (contentMinY + contentMaxY) * 0.5f;
+		const glm::vec2 screen = toScreen(cx, cy);
+		const float midX = canvasOrigin.x + canvasW * 0.5f;
+		const float midY = canvasOrigin.y + canvasH * 0.5f;
+		pan.x += midX - screen.x;
+		pan.y += midY - screen.y;
+		updateDerived();
+	}
+
 	glm::vec2 toScreen(float cx, float cy) const { return {ox + cx * zoomAbs, oy + cy * zoomAbs}; }
 
 	glm::vec2 toContent(float sx, float sy) const {

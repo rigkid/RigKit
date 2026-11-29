@@ -83,7 +83,7 @@ class IMui {
 	 * @brief Apply a named workspace at the next frame (docks + visibility).
 	 * @details When the file has `[RigVisibility]`, hide every registered window
 	 * then show only those marked visible. Visibility-only files (no `[Docking]`)
-	 * re-seed docks from the craft builder registered for that name.
+	 * re-seed docks from the workspace dock builder registered for that name.
 	 */
 	virtual bool loadWorkspace(const std::string& name, bool notify = true) {
 		(void)name;
@@ -334,14 +334,17 @@ class IMui {
 	 * @param action Invoked when the item is chosen.
 	 * @param shortcut Optional chord shown in the menu (display only unless also bound).
 	 * @param group Optional submenu label. Empty = top-level; non-empty nests under it.
+	 * @param isChecked Optional; when set, the menu row shows a checkmark when true.
 	 */
 	virtual void registerViewAction(const std::string& label, std::function<void()> action,
 									const std::string& shortcut = {},
-									const std::string& group = {}) {
+									const std::string& group = {},
+									std::function<bool()> isChecked = {}) {
 		(void)label;
 		(void)action;
 		(void)shortcut;
 		(void)group;
+		(void)isChecked;
 	}
 
 	/**
