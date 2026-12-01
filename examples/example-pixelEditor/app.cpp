@@ -734,24 +734,25 @@ bool PixelEditorApp::runSmoke() {
 			return false;
 		}
 		bool imageOn = false;
+		bool ditherPresent = false;
+		bool pixelatePresent = false;
 		bool ditherOn = false;
 		bool pixelateOn = false;
 		for (const auto& step : live.chain().steps) {
-			if (!step.enabled) {
-				continue;
-			}
-			if (step.effectId == rigkit::ecs::kPixelFxImage) {
+			if (step.effectId == rigkit::ecs::kPixelFxImage && step.enabled) {
 				imageOn = true;
 			} else if (step.effectId == rigkit::ecs::kPixelFxDither) {
-				ditherOn = true;
+				ditherPresent = true;
+				ditherOn = step.enabled;
 			} else if (step.effectId == rigkit::ecs::kPixelFxPixelate) {
-				pixelateOn = true;
+				pixelatePresent = true;
+				pixelateOn = step.enabled;
 			}
 		}
-		if (!imageOn || !ditherOn || !pixelateOn) {
+		if (!imageOn || !ditherPresent || !pixelatePresent || ditherOn || pixelateOn) {
 			spdlog::error(
-				"pixelEditor smoke: File Open chain image={} dither={} pixelate={}",
-				imageOn, ditherOn, pixelateOn);
+				"pixelEditor smoke: File Open chain image={} dither={}({}) pixelate={}({})",
+				imageOn, ditherPresent, ditherOn, pixelatePresent, pixelateOn);
 			return false;
 		}
 		const uint8_t* rgba = nullptr;
@@ -762,7 +763,24 @@ bool PixelEditorApp::runSmoke() {
 						  file.h);
 			return false;
 		}
-		spdlog::info("pixelEditor smoke: File Open image {}x{} on its own canvas", file.w, file.h);
+		int mismatch = 0;
+		int samples = 0;
+		const int n = file.w * file.h;
+		const int stride = std::max(1, n / 4000);
+		for (int i = 0; i < n; i += stride) {
+			++samples;
+			const uint8_t* shown = rgba + static_cast<size_t>(i) * 4;
+			const uint8_t* src = file.rgba.data() + static_cast<size_t>(i) * 4;
+			if (shown[0] != src[0] || shown[1] != src[1] || shown[2] != src[2]) {
+				++mismatch;
+			}
+		}
+		if (samples < 1 || mismatch > 0) {
+			spdlog::error("pixelEditor smoke: File Open picture mismatch {}/{} samples", mismatch,
+						  samples);
+			return false;
+		}
+		spdlog::info("pixelEditor smoke: File Open image matches {}x{}", file.w, file.h);
 	}
 	constexpr int kNewSession = 0;
 	constexpr int kImageSession = 1;
