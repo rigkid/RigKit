@@ -2,7 +2,7 @@
   "name": "example-studio",
   "version": "0.1.0",
   "license": "MIT",
-  "description": "Vector + pixel crafts on one host - Workspaces switch chrome",
+  "description": "Vector + pixel packs on one host - Workspaces switch chrome",
   "window": { "width": 1440, "height": 900, "title": "example-studio" },
   "dependencies": [
     { "name": "rigComponent", "url": "https://github.com/rigkid/rigComponent.git", "ref": "main" },

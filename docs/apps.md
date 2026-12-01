@@ -35,10 +35,10 @@ Examples already in this tree keep the id they have: `minimal`, `oscHost`, `glEd
 | `svgEditor` | Artboard Kit - toolbar, layers, SVG / DXF import (`--smoke`) |
 | `example-svgAnimator` | SVG path playback - `rigSvg` into `CPath`, `CTween` / `STweens` slides one path (`--smoke`) |
 | `example-pixelEditor` | Pixel layers, paint, Rig brush packs, PSD IO (`--smoke`) |
-| `example-studio` | Vector + Pixel crafts; App > Workspace switches chrome (`--smoke`) |
+| `example-studio` | Vector + Pixel packs; App > Workspace switches chrome (`--smoke`) |
 | `example-stage` | Stage - 3D scene, materials, Jolt spheres/cloth, glTF prop, Python `stage` API. Editor target plus `example-stage-play` (`--smoke`, `--present`, doctest) |
 
-Product apps (out of tree) live next to RigKit, not under `examples/`. Brand checkouts such as `../pixelplotter` or `../Relay` ([Relay](https://github.com/GitBruno/relayout)) are product hosts; `example-svgAnimator` is the in-repo playback reference for that craft.
+Product apps (out of tree) live next to RigKit, not under `examples/`. Brand checkouts such as `../pixelplotter` or `../Relay` ([Relay](https://github.com/GitBruno/relayout)) are product hosts; `example-svgAnimator` is the in-repo playback reference for that example.
 
 ## Adding a new example
 
@@ -95,7 +95,7 @@ See `examples/oscHost/` for the host reference (author + show modes).
    ```
 2. Build (target name from `app.json` `name`, or the folder name):
    ```sh
-   cmake --build examples/oscHost/build --target oscHost
+   cmake --build examples/oscHost/build --target example-oscHost
    ```
 3. Run from `examples/oscHost/build/bin/`.
 

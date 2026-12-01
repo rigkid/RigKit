@@ -8,7 +8,14 @@
 #include "core/util/CommandLineArgs.h"
 #include "packs/rigColorspace/src/ColorProfiles.h"
 #include "packs/rigColorspace/src/rigColorspace.h"
+#include "packs/rigColibri/src/ColibriChat.h"
+#include "packs/rigColibri/src/rigColibri.h"
 #include "packs/rigComponent/src/rigComponent.h"
+#include "packs/rigGenImage/src/GenImageModels.h"
+#include "packs/rigGenImage/src/GenImageRequest.h"
+#include "packs/rigGenImage/src/GenImageService.h"
+#include "packs/rigGenImage/src/rigGenImage.h"
+#include "packs/rigPixelPlotter/src/RasterIO.h"
 #include "packs/rigImGui/src/rigImGui.h"
 #include "packs/rigPixelPlotComponent/src/rigPixelPlotComponent.h"
 #include "packs/rigPixelPlotter/src/rigPixelPlotter.h"
@@ -17,16 +24,21 @@
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigPsd/src/rigPsd.h"
 #include "packs/rigSystems/src/rigSystems.h"
+#include "core/json.h"
+#include "ecs/MEcs.h"
 #include "CAssetRef.h"
 #include "CCurve.h"
 #include "CPixelAdjustment.h"
 #include "CPixelBrush.h"
 #include "CPixelLayer.h"
-#include "CPixelSource.h"
+#include "CPixelLayerEffects.h"
 #include "PixelDoc.h"
+#include "PixelEffectIds.h"
+#include "PixelEffectOptions.h"
 #include "PixelPlotterPanel.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <filesystem>
@@ -54,6 +66,146 @@ void PixelEditorApp::parseCommandLineArgs(const rigkit::CommandLineArgs& args) {
 		m_batchOut = *outDir;
 		m_batch = true;
 	}
+}
+
+void PixelEditorApp::registerGenerateTool() {
+	if (!m_colibri || !m_gen) {
+		return;
+	}
+	rigkit::ColibriToolDef tool;
+	tool.name = "generate_image";
+	tool.description =
+		"Generate or edit an image via Hugging Face. mode: 0=text-to-image (FLUX.1-schnell), "
+		"1=image-to-image from the current composite (Kontext-dev), 2=inpaint using the "
+		"active selection as mask (Fill-dev). Needs HF_TOKEN. Result lands as a new overlay "
+		"layer when ready. About $0.003+ per image.";
+	tool.needsConfirm = true;
+	tool.parameters = {
+		{"type", "object"},
+		{"properties",
+		 {{"prompt", {{"type", "string"}}},
+		  {"mode", {{"type", "integer"}, {"description", "0 text, 1 img2img, 2 inpaint"}}},
+		  {"width", {{"type", "integer"}}},
+		  {"height", {{"type", "integer"}}},
+		  {"seed", {{"type", "integer"}}},
+		  {"strength", {{"type", "number"}}}}},
+		{"required", rigkit::json::array({"prompt"})}};
+	tool.fn = [this](rigkit::MEcs&, const rigkit::json& args, std::string& err) -> std::string {
+		if (!m_gen) {
+			err = "rigGenImage missing";
+			return {};
+		}
+		auto& svc = m_gen->service();
+		if (!svc.hasToken()) {
+			err = "HF_TOKEN not set";
+			return {};
+		}
+		rigkit::GenImageRequest req;
+		req.prompt = args.value("prompt", "");
+		if (req.prompt.empty()) {
+			err = "prompt required";
+			return {};
+		}
+		const int modeInt = args.value("mode", 0);
+		req.mode = static_cast<rigkit::GenImageMode>(std::clamp(modeInt, 0, 2));
+		req.width = args.value("width", svc.prefs().width);
+		req.height = args.value("height", svc.prefs().height);
+		req.steps = svc.prefs().steps;
+		req.seed = args.value("seed", static_cast<int64_t>(-1));
+		req.strength = args.value("strength", svc.prefs().strength);
+		const auto* cap = rigkit::genImageCapability(req.mode);
+		if (req.mode == rigkit::GenImageMode::ImageToImage) {
+			req.model = svc.prefs().editModel;
+		} else if (req.mode == rigkit::GenImageMode::Inpaint) {
+			req.model = svc.prefs().fillModel;
+		} else {
+			req.model = svc.prefs().model;
+		}
+
+		auto encodePresent = [&](std::vector<uint8_t>& out, int& w, int& h) -> bool {
+			if (!m_plotter) {
+				return false;
+			}
+			auto& doc = m_plotter->doc();
+			(void)doc.render();
+			const uint8_t* rgba = nullptr;
+			if (!doc.getPresentRgba(rgba, w, h) || !rgba) {
+				return false;
+			}
+			namespace fs = std::filesystem;
+			const std::string dir = AppPaths::joinPath(AppPaths::getUserDataDir(), "genimage");
+			std::error_code ec;
+			fs::create_directories(dir, ec);
+			const std::string tmp = AppPaths::joinPath(dir, "_tool_src.png");
+			if (!rigkit::pixel::writePngFile(tmp, w, h, rgba)) {
+				return false;
+			}
+			std::ifstream in(tmp, std::ios::binary);
+			if (!in) {
+				return false;
+			}
+			out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+			fs::remove(tmp, ec);
+			return !out.empty();
+		};
+
+		if (cap->needsSource) {
+			int w = 0;
+			int h = 0;
+			if (!encodePresent(req.sourcePng, w, h)) {
+				err = "could not capture document composite (open a document first)";
+				return {};
+			}
+			req.width = w;
+			req.height = h;
+		}
+		if (cap->needsMask) {
+			if (!m_plotter || !m_plotter->doc().selectionActive()) {
+				err = "inpaint needs an active selection";
+				return {};
+			}
+			int mw = 0;
+			int mh = 0;
+			const uint8_t* mask = m_plotter->doc().selectionClipMask(mw, mh);
+			if (!mask || mw <= 0 || mh <= 0) {
+				err = "empty selection mask";
+				return {};
+			}
+			std::vector<uint8_t> rgba(static_cast<size_t>(mw) * static_cast<size_t>(mh) * 4u);
+			for (int i = 0; i < mw * mh; ++i) {
+				const uint8_t v = mask[i] ? 255 : 0;
+				rgba[static_cast<size_t>(i) * 4u + 0] = v;
+				rgba[static_cast<size_t>(i) * 4u + 1] = v;
+				rgba[static_cast<size_t>(i) * 4u + 2] = v;
+				rgba[static_cast<size_t>(i) * 4u + 3] = 255;
+			}
+			namespace fs = std::filesystem;
+			const std::string dir = AppPaths::joinPath(AppPaths::getUserDataDir(), "genimage");
+			std::error_code ec;
+			fs::create_directories(dir, ec);
+			const std::string tmp = AppPaths::joinPath(dir, "_tool_mask.png");
+			if (!rigkit::pixel::writePngFile(tmp, mw, mh, rgba.data())) {
+				err = "mask encode failed";
+				return {};
+			}
+			std::ifstream in(tmp, std::ios::binary);
+			req.maskPng.assign(std::istreambuf_iterator<char>(in),
+							   std::istreambuf_iterator<char>());
+			fs::remove(tmp, ec);
+			if (req.maskPng.empty()) {
+				err = "mask read failed";
+				return {};
+			}
+		}
+
+		if (!svc.submit(std::move(req))) {
+			err = svc.statusText();
+			return {};
+		}
+		return "started - watch the Generate panel; result lands as an overlay layer";
+	};
+	m_colibri->addTool(std::move(tool));
+	spdlog::info("example-pixelEditor - Colibri generate_image tool registered");
 }
 
 void PixelEditorApp::seedSmokeDocument() {
@@ -93,6 +245,8 @@ void PixelEditorApp::setup() {
 	packs->registerPack<rigkit::rigPixelPlotComponent>();
 	packs->registerPack<rigkit::rigPixelPlotter>();
 	packs->registerPack<rigkit::rigImGui>();
+	packs->registerPack<rigkit::rigGenImage>();
+	packs->registerPack<rigkit::rigColibri>();
 	packs->registerPack<rigkit::rigPixelPlotterUi>();
 	packs->initAll();
 	packs->setupAll();
@@ -100,10 +254,14 @@ void PixelEditorApp::setup() {
 	m_plotter = packs->getPack<rigkit::rigPixelPlotter>();
 	m_uiPack = packs->getPack<rigkit::rigPixelPlotterUi>();
 	m_document = packs->getPack<rigkit::rigProject>();
+	m_gen = packs->getPack<rigkit::rigGenImage>();
+	m_colibri = packs->getPack<rigkit::rigColibri>();
 	if (!m_plotter || !m_document) {
 		spdlog::error("example-pixelEditor - missing rigPixelPlotter or rigProject");
 		return;
 	}
+
+	registerGenerateTool();
 
 	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
 	if (m_mui) {
@@ -172,6 +330,116 @@ bool PixelEditorApp::runSmoke() {
 			return false;
 		}
 		doc.syncPaintLayer(paint);
+		{
+			// Fill must affect the present the same way Opacity does (GPU uniform path).
+			auto& L = doc.ecs().getComponent<rigkit::ecs::CPixelLayer>(paint);
+			const float savedFill = L.fillOpacity;
+			const float savedOp = L.opacity;
+			const uint8_t* rgba = nullptr;
+			int pw = 0, ph = 0;
+			auto sample = [&](int x, int y) -> std::array<uint8_t, 4> {
+				if (!rgba || x < 0 || y < 0 || x >= pw || y >= ph) {
+					return {0, 0, 0, 0};
+				}
+				const uint8_t* p = rgba + (static_cast<size_t>(y) * pw + x) * 4;
+				return {p[0], p[1], p[2], p[3]};
+			};
+			L.fillOpacity = 1.f;
+			L.opacity = 1.f;
+			doc.bumpLayerContent(paint);
+			if (!doc.render() || !doc.getPresentRgba(rgba, pw, ph)) {
+				spdlog::error("pixelEditor smoke: Fill baseline present failed");
+				return false;
+			}
+			const auto full = sample(80, 60);
+			L.fillOpacity = 0.f;
+			doc.bumpLayerContent(paint);
+			if (!doc.render() || !doc.getPresentRgba(rgba, pw, ph)) {
+				spdlog::error("pixelEditor smoke: Fill=0 present failed");
+				return false;
+			}
+			const auto emptyFill = sample(80, 60);
+			L.fillOpacity = 1.f;
+			L.opacity = 0.f;
+			doc.bumpLayerContent(paint);
+			if (!doc.render() || !doc.getPresentRgba(rgba, pw, ph)) {
+				spdlog::error("pixelEditor smoke: Opacity=0 present failed");
+				return false;
+			}
+			const auto emptyOp = sample(80, 60);
+			L.fillOpacity = savedFill;
+			L.opacity = savedOp;
+			doc.bumpLayerContent(paint);
+			(void)doc.render();
+			// Full paint must differ from both zero-fill and zero-opacity presents.
+			const bool fillWorked =
+				full != emptyFill && emptyFill == emptyOp &&
+				(full[0] != emptyFill[0] || full[1] != emptyFill[1] || full[2] != emptyFill[2] ||
+				 full[3] != emptyFill[3]);
+			if (!fillWorked) {
+				spdlog::error("pixelEditor smoke: Fill does not affect present "
+							  "(full={},{},{},{} zeroFill={},{},{},{} zeroOp={},{},{},{})",
+							  full[0], full[1], full[2], full[3], emptyFill[0], emptyFill[1],
+							  emptyFill[2], emptyFill[3], emptyOp[0], emptyOp[1], emptyOp[2],
+							  emptyOp[3]);
+				return false;
+			}
+			spdlog::info("pixelEditor smoke: Fill + Opacity present ok");
+		}
+		{
+			// Clip-to-below: opaque solid base + clipped paint above must differ from unclipped.
+			const auto base = doc.addSolidLayer("ClipBase");
+			auto& B = doc.ecs().getComponent<rigkit::ecs::CPixelLayer>(base);
+			// Zero coverage base: clipped paint must vanish; unclipped paint stays.
+			B.solidR = B.solidG = B.solidB = 0.f;
+			B.solidA = 0.f;
+			B.opacity = 1.f;
+			doc.bumpLayerContent(base);
+			auto& P = doc.ecs().getComponent<rigkit::ecs::CPixelLayer>(paint);
+			P.clipToBelow = false;
+			P.opacity = 1.f;
+			P.fillOpacity = 1.f;
+			doc.bumpLayerContent(paint);
+			doc.relocateLayer(paint, entt::null, entt::null);
+			doc.relocateLayer(base, entt::null, paint);
+			const uint8_t* rgba = nullptr;
+			int pw = 0, ph = 0;
+			if (!doc.render() || !doc.getPresentRgba(rgba, pw, ph)) {
+				spdlog::error("pixelEditor smoke: clip baseline present failed");
+				return false;
+			}
+			auto sample = [&](int x, int y) -> std::array<uint8_t, 4> {
+				const uint8_t* p = rgba + (static_cast<size_t>(y) * pw + x) * 4;
+				return {p[0], p[1], p[2], p[3]};
+			};
+			const auto open = sample(80, 60);
+			P.clipToBelow = true;
+			doc.bumpLayerContent(paint);
+			if (!doc.render() || !doc.getPresentRgba(rgba, pw, ph)) {
+				spdlog::error("pixelEditor smoke: clip present failed");
+				return false;
+			}
+			const auto clipped = sample(80, 60);
+			P.clipToBelow = false;
+			doc.bumpLayerContent(paint);
+			(void)doc.render();
+			if (open == clipped) {
+				spdlog::error("pixelEditor smoke: clipToBelow did not change present");
+				return false;
+			}
+			const size_t beforeDup = doc.layerEntities().size();
+			const auto copy = doc.duplicateLayer(paint);
+			if (copy == entt::null || doc.layerEntities().size() != beforeDup + 1) {
+				spdlog::error("pixelEditor smoke: duplicateLayer failed");
+				return false;
+			}
+			const auto& CL = doc.ecs().getComponent<rigkit::ecs::CPixelLayer>(copy);
+			if (CL.name.find("copy") == std::string::npos) {
+				spdlog::error("pixelEditor smoke: duplicate name missing 'copy' ({})", CL.name);
+				return false;
+			}
+			spdlog::info("pixelEditor smoke: clip + duplicate ok");
+		}
 		rigkit::PixelDoc::RasterPatch undoBefore;
 		rigkit::PixelDoc::RasterPatch undoAfter;
 		doc.beginPaintCapture(paint);
@@ -452,11 +720,49 @@ bool PixelEditorApp::runSmoke() {
 		return false;
 	}
 	{
-		auto& live = m_plotter->doc();
-		if (live.canvas().title != "smoke" || !live.render()) {
-			spdlog::error("pixelEditor smoke: File Open image bad title='{}'", live.canvas().title);
+		rigkit::ecs::CPixelWorkingRaster file;
+		if (!rigkit::pixel::loadRgbaFile(png, file) || file.empty()) {
+			spdlog::error("pixelEditor smoke: File Open could not reread '{}'", png);
 			return false;
 		}
+		auto& live = m_plotter->doc();
+		if (live.canvas().title != "smoke" || live.canvas().width != file.w ||
+			live.canvas().height != file.h || !live.render()) {
+			spdlog::error(
+				"pixelEditor smoke: File Open image bad title='{}' {}x{} (file {}x{})",
+				live.canvas().title, live.canvas().width, live.canvas().height, file.w, file.h);
+			return false;
+		}
+		bool imageOn = false;
+		bool ditherOn = false;
+		bool pixelateOn = false;
+		for (const auto& step : live.chain().steps) {
+			if (!step.enabled) {
+				continue;
+			}
+			if (step.effectId == rigkit::ecs::kPixelFxImage) {
+				imageOn = true;
+			} else if (step.effectId == rigkit::ecs::kPixelFxDither) {
+				ditherOn = true;
+			} else if (step.effectId == rigkit::ecs::kPixelFxPixelate) {
+				pixelateOn = true;
+			}
+		}
+		if (!imageOn || !ditherOn || !pixelateOn) {
+			spdlog::error(
+				"pixelEditor smoke: File Open chain image={} dither={} pixelate={}",
+				imageOn, ditherOn, pixelateOn);
+			return false;
+		}
+		const uint8_t* rgba = nullptr;
+		int pw = 0;
+		int ph = 0;
+		if (!live.getPresentRgba(rgba, pw, ph) || !rgba || pw != file.w || ph != file.h) {
+			spdlog::error("pixelEditor smoke: File Open present {}x{} (file {}x{})", pw, ph, file.w,
+						  file.h);
+			return false;
+		}
+		spdlog::info("pixelEditor smoke: File Open image {}x{} on its own canvas", file.w, file.h);
 	}
 	constexpr int kNewSession = 0;
 	constexpr int kImageSession = 1;
@@ -490,6 +796,33 @@ bool PixelEditorApp::runSmoke() {
 			spdlog::error("pixelEditor smoke: Curves adjustment layer failed");
 			return false;
 		}
+		{
+			// Identity Curves must not crush the present (GPU FBO A=0 fallback bug).
+			live.bumpLayerContent(curves);
+			if (!live.render()) {
+				spdlog::error("pixelEditor smoke: identity Curves composite failed");
+				return false;
+			}
+			const uint8_t* rgba = nullptr;
+			int pw = 0, ph = 0;
+			if (!live.getPresentRgba(rgba, pw, ph) || !rgba || pw < 1 || ph < 1) {
+				spdlog::error("pixelEditor smoke: identity Curves present missing");
+				return false;
+			}
+			uint32_t sum = 0;
+			const int n = pw * ph;
+			const int step = std::max(1, n / 2000);
+			int samples = 0;
+			for (int i = 0; i < n; i += step) {
+				const uint8_t* p = rgba + static_cast<size_t>(i) * 4;
+				sum += static_cast<uint32_t>(p[0]) + p[1] + p[2];
+				++samples;
+			}
+			if (samples < 1 || (sum / static_cast<uint32_t>(samples * 3)) < 8) {
+				spdlog::error("pixelEditor smoke: identity Curves crushed present to black");
+				return false;
+			}
+		}
 		auto& adj = live.ecs().getComponent<rigkit::ecs::CPixelAdjustment>(curves);
 		adj.master.points = {{0.f, 0.f}, {0.5f, 0.35f}, {1.f, 1.f}};
 		adj.master.preset = rigkit::ecs::CCurve::Preset::Custom;
@@ -517,6 +850,70 @@ bool PixelEditorApp::runSmoke() {
 			return false;
 		}
 		spdlog::info("pixelEditor smoke: Levels adjustment ok");
+
+		const auto bc = live.addBrightnessContrastAdjustmentLayer("Brightness/Contrast");
+		if (bc == entt::null || !live.ecs().hasComponent<rigkit::ecs::CPixelAdjustment>(bc)) {
+			spdlog::error("pixelEditor smoke: Brightness/Contrast adjustment layer failed");
+			return false;
+		}
+		auto& bcAdj = live.ecs().getComponent<rigkit::ecs::CPixelAdjustment>(bc);
+		bcAdj.brightness = 0.1f;
+		bcAdj.contrast = 1.15f;
+		bcAdj.saturation = 1.05f;
+		live.bumpLayerContent(bc);
+		if (!live.render()) {
+			spdlog::error("pixelEditor smoke: Brightness/Contrast composite failed");
+			return false;
+		}
+		spdlog::info("pixelEditor smoke: Brightness/Contrast adjustment ok");
+
+		const auto hs = live.addHueSaturationAdjustmentLayer("Hue/Saturation");
+		if (hs == entt::null || !live.ecs().hasComponent<rigkit::ecs::CPixelAdjustment>(hs)) {
+			spdlog::error("pixelEditor smoke: Hue/Saturation adjustment layer failed");
+			return false;
+		}
+		auto& hsAdj = live.ecs().getComponent<rigkit::ecs::CPixelAdjustment>(hs);
+		hsAdj.hue = 12.f;
+		hsAdj.hslSaturation = 1.1f;
+		hsAdj.lightness = 0.02f;
+		live.bumpLayerContent(hs);
+		if (!live.render()) {
+			spdlog::error("pixelEditor smoke: Hue/Saturation composite failed");
+			return false;
+		}
+		spdlog::info("pixelEditor smoke: Hue/Saturation adjustment ok");
+
+		{
+			const auto solidFx = live.addSolidLayer("Style solid");
+			if (solidFx == entt::null) {
+				spdlog::error("pixelEditor smoke: solid for styles failed");
+				return false;
+			}
+			auto& Ls = live.ecs().getComponent<rigkit::ecs::CPixelLayer>(solidFx);
+			Ls.solidR = 0.9f;
+			Ls.solidG = 0.3f;
+			Ls.solidB = 0.2f;
+			Ls.solidA = 1.f;
+			rigkit::ecs::CPixelLayerEffects fx;
+			fx.colorOverlay = true;
+			fx.overlayR = 0.2f;
+			fx.overlayG = 0.6f;
+			fx.overlayB = 1.f;
+			fx.overlayOpacity = 0.35f;
+			fx.stroke = true;
+			fx.strokeSize = 2;
+			fx.dropShadow = true;
+			fx.shadowBlur = 4;
+			fx.shadowOffsetX = 3;
+			fx.shadowOffsetY = 3;
+			live.ecs().registry().emplace_or_replace<rigkit::ecs::CPixelLayerEffects>(solidFx, fx);
+			live.bumpLayerContent(solidFx);
+			if (!live.render()) {
+				spdlog::error("pixelEditor smoke: layer styles composite failed");
+				return false;
+			}
+			spdlog::info("pixelEditor smoke: layer styles (overlay/stroke/shadow) ok");
+		}
 	}
 
 	// Optional pro-print path when myProfiles is deployed next to the exe.
@@ -668,8 +1065,6 @@ bool PixelEditorApp::runBatch() {
 			++fail;
 			continue;
 		}
-		doc.canvas().width = std::max(1, doc.working().w);
-		doc.canvas().height = std::max(1, doc.working().h);
 		doc.canvas().title = src.stem().string();
 		doc.canvas().markAllDirty();
 		if (!doc.render()) {
@@ -696,7 +1091,19 @@ bool PixelEditorApp::runBatch() {
 		for (auto e : ecs.view<rigkit::ecs::CAssetRef>()) {
 			liveLinks.emplace_back(e, ecs.getComponent<rigkit::ecs::CAssetRef>(e).path);
 		}
-		std::string liveMedia = doc.source().mediaPath;
+		auto feedImageStep = [&]() -> rigkit::ecs::CPixelEffectStep* {
+			for (auto& step : doc.chain().steps) {
+				if (step.phase == rigkit::ecs::PixelEffectPhase::Generate &&
+					step.effectId == rigkit::ecs::kPixelFxImage) {
+					return &step;
+				}
+			}
+			return nullptr;
+		};
+		std::string liveMedia;
+		if (auto* feed = feedImageStep()) {
+			liveMedia = rigkit::pixel::decodeImageGen(feed->optionsJson).mediaPath;
+		}
 		doc.ensureProjectEnvelope((staging / (src.stem().string() + ".rig")).string());
 		doc.ensureSourceAsset();
 		std::string collectErr;
@@ -716,11 +1123,12 @@ bool PixelEditorApp::runBatch() {
 			}
 			return ecs.getComponent<rigkit::ecs::CAssetRef>(e).path;
 		};
-		{
-			auto& source = doc.source();
-			const std::string packed = pathFromAsset(source.asset);
+		if (auto* feed = feedImageStep()) {
+			auto s = rigkit::pixel::decodeImageGen(feed->optionsJson);
+			const std::string packed = pathFromAsset(s.asset);
 			if (!packed.empty()) {
-				source.mediaPath = packed;
+				s.mediaPath = packed;
+				feed->optionsJson = rigkit::pixel::encodeImageGen(s);
 			}
 		}
 		for (auto e : doc.layerEntities()) {
@@ -738,6 +1146,17 @@ bool PixelEditorApp::runBatch() {
 			}
 		}
 
+		auto restoreFeedMedia = [&]() {
+			if (liveMedia.empty()) {
+				return;
+			}
+			if (auto* feed = feedImageStep()) {
+				auto s = rigkit::pixel::decodeImageGen(feed->optionsJson);
+				s.mediaPath = liveMedia;
+				feed->optionsJson = rigkit::pixel::encodeImageGen(s);
+			}
+		};
+
 		const fs::path tempRig = staging / (src.stem().string() + ".rig");
 		if (!m_document->serializer().save(ecs, tempRig.string())) {
 			spdlog::error("batch: write staged .rig failed '{}'", tempRig.string());
@@ -746,7 +1165,7 @@ bool PixelEditorApp::runBatch() {
 					ecs.getComponent<rigkit::ecs::CAssetRef>(e).path = path;
 				}
 			}
-			doc.source().mediaPath = liveMedia;
+			restoreFeedMedia();
 			fs::remove_all(staging, ec);
 			++fail;
 			continue;
@@ -760,7 +1179,7 @@ bool PixelEditorApp::runBatch() {
 					ecs.getComponent<rigkit::ecs::CAssetRef>(e).path = path;
 				}
 			}
-			doc.source().mediaPath = liveMedia;
+			restoreFeedMedia();
 			fs::remove_all(staging, ec);
 			++fail;
 			continue;
@@ -770,7 +1189,7 @@ bool PixelEditorApp::runBatch() {
 				ecs.getComponent<rigkit::ecs::CAssetRef>(e).path = path;
 			}
 		}
-		doc.source().mediaPath = liveMedia;
+		restoreFeedMedia();
 		fs::remove_all(staging, ec);
 		spdlog::info("batch: {} -> {} (sidecar packed)", src.filename().string(), dest.string());
 		++ok;

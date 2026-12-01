@@ -28,7 +28,7 @@ Host copy lives at `templates/rigTemplate/` in the RigKit repo (not loaded as an
 }
 ```
 
-5. Bootstrap order: register data pack before systems packs before UI (`rigComponent`, then `rigSystems`, then `rigImGui`).
+5. Runtime order is `pack.json` `dependencies`, sorted by `initAll`. Register every pack the app uses. An empty `dependencies` list adds no edge.
 
 ## Style
 

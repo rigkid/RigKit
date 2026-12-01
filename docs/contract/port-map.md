@@ -67,7 +67,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.io.bluetooth` | **firmware/esp** A2DP sink | `enabled`. The name is `rig.meta.named`. Classic Bluetooth on the original ESP32 only. ESP32-S3 omits the component. Pairing and PCM stay cache. |
 | `rig.pixel.effect_chain` | **rigPixelPlotComponent** - `CPixelEffectChain` | `stage` image/draw/generate + `effectId` / `enabled` + step `id` / `parentStep` / chain `nextId`. Step `blendMode` / `opacity` / `options` travel as `x.rigkit.pixel_effect_step`. |
 | `rig.pixel.canvas` | **rigPixelPlotComponent** - `CPixelCanvas` | `width` / `height` / `clearRgba` only. Title is `rig.meta.named` on the scene. `exportWithTimestamp` / `preferGpu` on `x.rigkit.pixel_canvas_meta`. |
-| `rig.pixel.source` | **rigPixelPlotComponent** - `CPixelSource` | Contract `kind` + `asset` / `generatorName` / sequence / webcam / `videoTime`. Label is `rig.meta.named`. Loop extras + `cast-receive` stay on `x.rigkit.pixel_source_ext`. |
+| `rig.pixel.source` | **(legacy fold)** → GENERATE step 0 on `rig.pixel.effect_chain` | Removed `CPixelSource`. Load still folds `rig.pixel.source` / `x.rigkit.pixel_source_ext` into feed steps (`image` / `sequence` / `webcam` / `video` / `cast` / synth). New saves never write it. |
 | `rig.pixel.layer` | **rigPixelPlotComponent** - `CPixelLayer` | `kind` / `rgba` / `maskSource` / entity refs (`image` / `maskAsset` / `maskLayer` / `maskPathEntity` / `groupParent`). No `name` / `visible` / `blendMode` / `opacity` / `index` on this object — those compose `named` + `spatial.layer` + `render.visibility` + `render.blend`. Plot guard is `x.rigkit.pixel_layer_ext.protected`. |
 | `rig.meta.named` | **rigComponent** - `CName` + `MEcs::entityName` | Display name / `stableId`. `ProjectSerializer` writes this from `entityName` — do not register a second codec. |
 | `rig.render.visibility` | **rigComponent** - `CRenderVisibility` | `visible`. Absent = shown. |
@@ -141,6 +141,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.print.machine` | **rigPrintComponent** - `CPrintMachine` | Bed and pellet fields match. Barrel zones also sit on this POD; the schema puts them on `rig.print.material`. |
 | `rig.print.compression` | **rigPrintComponent** - `CPrintCompression` | `enabled` / `sagMmPerKg` / `alsoScaleE`. Host also stores `densityKgM3` (0 inherits material). |
 | `rig.print.job` | **rigPrintComponent** - `CPrintJob` | Host stores paths and last-run status. Schema wants `input` / `output` asset entities. |
+| `rig.print.host` | **rigPrintComponent** - `CPrintHost` | Moonraker endpoint (`host` / `port` / `enabled`). G1OS defaults `g1os.local:7125`. Transport is **rigMoonraker**. Contract schema draft pending upstream. |
 
 ## Planned
 
@@ -162,7 +163,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.pixel.composite` | **rigPixelPlotComponent** - `CPixelComposite` as `x.rigkit.pixel_composite` | Local proposal: enabled / stack policy. |
 | `rig.pixel.map_output` | **rigPixelPlotComponent** - `CPixelMapOutput` as `x.rigkit.pixel_map_output` | Local proposal: projector frame size / enabled. |
 | `rig.pixel.video_texture` | **rigPixelPlotComponent** - `CPixelVideoTexture` as `x.rigkit.pixel_video_texture` | Local proposal: one video placed on the projector frame. |
-| `rig.pixel.source` `cast-receive` | **rigPixelPlotComponent** - `x.rigkit.pixel_source_ext` | Local proposal to add the kind (or compose `rig.media.cast`). |
+| `rig.pixel.source` `cast-receive` | **(legacy fold)** → GENERATE `cast` step | Folded on load; live grab is pack-level `setCastReceiveGrab`. |
 | `rig.pixel.raster` `derived` / `rebake` | working / output size-only extras | Local proposal so size-only documents validate without fake `rgba[]`. |
 | `rig.spatial.vertex` | No marker component. Pose is `rig.spatial.transform`. An unparented vertex is the scene root. |
 | `rig.paint.stroke_style` | Caps, joins, dash. No POD yet. |

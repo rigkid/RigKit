@@ -56,10 +56,10 @@ Move Master or Color on A (Show Control or the Look portable panel); within abou
 
 ```bash
 cmake -S examples/oscHost -B examples/oscHost/build
-cmake --build examples/oscHost/build --target oscHost
-./examples/oscHost/build/bin/oscHost/oscHost --show --network-id=box-a
-./examples/oscHost/build/bin/oscHost/oscHost --author
-./examples/oscHost/build/bin/oscHost/oscHost --smoke-osc
+cmake --build examples/oscHost/build --target example-oscHost
+./examples/oscHost/build/bin/example-oscHost --show --network-id=box-a
+./examples/oscHost/build/bin/example-oscHost --author
+./examples/oscHost/build/bin/example-oscHost --smoke-osc
 ```
 
 Author layout is saved under `data/user/workspaces/imgui.ini`. Reset by deleting `examples/oscHost/build/` and reconfiguring.

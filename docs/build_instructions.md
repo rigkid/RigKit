@@ -18,7 +18,7 @@ Examples are standalone projects (same shape as [`templates/app`](../templates/a
 git clone https://github.com/rigkid/RigKit.git && cd RigKit
 git submodule update --init --recursive
 cmake -S examples/oscHost -B examples/oscHost/build
-cmake --build examples/oscHost/build --config Release --target oscHost
+cmake --build examples/oscHost/build --config Release --target example-oscHost
 ```
 
 Output: `examples/oscHost/build/bin/` (`oscHost` exe + `data/` next to it).
@@ -31,7 +31,7 @@ Validate Pi-like **OpenGL ES** on Windows/Linux desktop without bloating the Pi 
 # Prebuilt ANGLE drop (include/ + libGLESv2 + libEGL), or vcpkg `angle`:
 cmake -S examples/oscHost -B examples/oscHost/build \
   -DRIGKIT_USE_ANGLE=ON -DRIGKIT_ANGLE_ROOT=/path/to/angle
-cmake --build examples/oscHost/build --target oscHost
+cmake --build examples/oscHost/build --target example-oscHost
 ```
 
 - **Never** set `RIGKIT_USE_ANGLE=ON` on Raspberry Pi / ARM - native GLES is used automatically there.
@@ -43,9 +43,9 @@ cmake --build examples/oscHost/build --target oscHost
 Prefer building **only** the app under edit so pack/core stay incremental:
 
 ```bash
-cmake --build examples/oscHost/build --target oscHost
+cmake --build examples/oscHost/build --target example-oscHost
 # or Debug:
-cmake --build examples/oscHost/build --config Debug --target oscHost
+cmake --build examples/oscHost/build --config Debug --target example-oscHost
 ```
 
 Packs are separate static libraries (`rigComponent`, `rigSystems`, `rigImGui`, ...). Edit a pack `.cpp` when possible so `librigkit` does not recompile.
@@ -55,7 +55,7 @@ Packs are separate static libraries (`rigComponent`, `rigSystems`, `rigImGui`, .
 Apps resolve assets from **`<exeDir>/data/`** (not the process working directory):
 
 ```
-examples/oscHost/build/bin/oscHost.exe
+examples/oscHost/build/bin/example-oscHost.exe
 examples/oscHost/build/bin/data/fonts/Roboto-Regular.ttf
 examples/oscHost/build/bin/data/user/workspaces/...
 ```

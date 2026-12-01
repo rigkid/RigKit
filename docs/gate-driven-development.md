@@ -136,7 +136,7 @@ if (m_smokeOsc) {
 Run it:
 
 ```bash
-./examples/oscHost/build/bin/oscHost --smoke-osc
+./examples/oscHost/build/bin/example-oscHost --smoke-osc
 ```
 
 Exit code nonzero = gate slammed. That is the whole romance.
@@ -224,8 +224,8 @@ cmake --build build --target contract_smoke
 ctest --test-dir build --output-on-failure -R contract_smoke
 
 # the example you touched
-cmake --build examples/oscHost/build --target oscHost
-./examples/oscHost/build/bin/oscHost --smoke-osc
+cmake --build examples/oscHost/build --target example-oscHost
+./examples/oscHost/build/bin/example-oscHost --smoke-osc
 ```
 
 If GitHub CI is where you learn you broke `main`, you are doing archaeology in public.

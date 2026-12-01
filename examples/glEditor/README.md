@@ -108,9 +108,9 @@ The disk watch reads the deployed copies under the build tree's `bin/data/`, not
 
 ```bash
 cmake -S examples/glEditor -B examples/glEditor/build
-cmake --build examples/glEditor/build --target glEditor
-./examples/glEditor/build/bin/glEditor
-./examples/glEditor/build/bin/glEditor --smoke
+cmake --build examples/glEditor/build --target example-glEditor
+./examples/glEditor/build/bin/example-glEditor
+./examples/glEditor/build/bin/example-glEditor --smoke
 ```
 
 ## Packs

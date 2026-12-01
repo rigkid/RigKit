@@ -122,6 +122,7 @@ See [docs/authoring.md](docs/authoring.md).
 | OpenCV Raster bridge | **rigOpenCV** - CODE / IO, **leaf** (FetchContent `core`+`imgproc`; nothing depends on it) |
 | FGF print PODs | **rigPrintComponent** - DATA ONLY (`CPrint*`, `rig.print.*`) |
 | Ginger CLI + Z compression | **rigSlice** - CODE / IO, **leaf**, desktop FGF (**Pi risk**) |
+| Moonraker / Klipper | **rigMoonraker** - CODE / IO, **leaf** on **rigNet** + **rigPrintComponent** |
 | Mesh edit TRS on selection | **rigMeshEdit** - CODE (needs **rigImGui**) |
 | Properties / themes / fonts | **rigImGui** (catalog-driven Properties; style kit) |
 | Project envelope PODs | **rigProjectComponent** - DATA ONLY (`CProject`, `CPage`, `FaceInsets`) |

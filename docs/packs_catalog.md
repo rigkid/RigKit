@@ -102,10 +102,12 @@ Product app **PixelPlotter** lives out of tree (e.g. next to RigKit), not under 
 
 | Pack | Remote | Role |
 |------|--------|------|
-| **rigPrintComponent** | [rigkid/rigPrintComponent](https://github.com/rigkid/rigPrintComponent) (local `packs/` until published) | FGF print PODs (`CPrintMachine` / `Material` / `Process` / `Compression` / `Job`). DATA ONLY. Speaks `rig.print.*` |
-| **rigSlice** | [rigkid/rigSlice](https://github.com/rigkid/rigSlice) (local `packs/` until published) | GingerSlicer / Orca **CLI** (external process, not vendored) + hot-stack Z compression post-pass + FDM toolpath to `CMesh`. **Leaf. Desktop FGF - Pi risk.** |
+| **rigPrintComponent** | [rigkid/rigPrintComponent](https://github.com/rigkid/rigPrintComponent) (local `packs/` until published) | FGF print PODs (`CPrintMachine` / `Material` / `Process` / `Compression` / `Job` / `Host`). DATA ONLY. Speaks `rig.print.*` |
+| **rigSlice** | [rigkid/rigSlice](https://github.com/rigkid/rigSlice) (local `packs/` until published) | GingerSlicer / Orca **CLI** (external process, not vendored) + hot-stack Z compression post-pass + FDM / bead toolpath to `CMesh` + built-in StrandSim. **Leaf. Desktop FGF - Pi risk.** |
+| **rigPBD** | [rigkid/rigPBD](https://github.com/rigkid/rigPBD) (local `packs/` until published) | Strand bake leaf over [InteractiveComputerGraphics/PositionBasedDynamics](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics) XPBD. A/B with **rigSlice** StrandSim. Depends on **rigPrintComponent** + **rigSlice** (shared sampler). **Leaf. Desktop FGF - Pi risk.** |
+| **rigMoonraker** | [rigkid/rigMoonraker](https://github.com/rigkid/rigMoonraker) (local `packs/` until published) | Moonraker HTTP / WS leaf for Klipper hosts (G1). Upload gcodes, start/pause/cancel, script macros, status. Depends on **rigNet** + **rigPrintComponent**. **Leaf.** |
 
-Product app **RigSlicer** lives out of tree (e.g. next to RigKit), not under `examples/`. Drop STEP/mesh; Ginger tessellates STEP. Do not grow **rigAssimp** / **rigGCode** for AP214 or pellet slice.
+Product apps **RigSlicer** (mesh/STEP slice) and **FCG-Designer** (FullControl-style designed paths) live out of tree, not under `examples/`. Drop STEP/mesh; Ginger tessellates STEP. Do not grow **rigAssimp** / **rigGCode** for AP214 or pellet slice.
 
 ### Document hosts (Viewer / Player)
 
@@ -147,6 +149,7 @@ Folders stay flat. The tree is `pack.json` dependencies: an app lists a **leaf**
 | **rigOsc** | [rigkid/rigOsc](https://github.com/rigkid/rigOsc) | OSC (UDP, optional TCP, optional multicast) + network identity. Show-bus leaves are registered by the app under `/<appName>/<networkId>/`. `oscHost --smoke-osc`. Sibling of serial / DMX, not a child |
 | **rigEspnow** | local `packs/` until published | ESP-NOW peer send. `Endpoint` / `rig.io.espnow`. Action `espnow.send`. Sibling of **rigOsc** / **rigSerial**, not a Wi-Fi child. No window type. The browser page and desktop `presentUiPanels` both draw the `rig.ui.panel` on the entity. Transport compiles when `RIGKIT_ESP_ESPNOW` is set |
 | **rigGrbl** | [rigkid/rigGrbl](https://github.com/rigkid/rigGrbl) | GRBL lines. Depends on **rigSerial**. **Leaf.** |
+| **rigMoonraker** | [rigkid/rigMoonraker](https://github.com/rigkid/rigMoonraker) (local `packs/` until published) | Moonraker / Klipper. Depends on **rigNet** + **rigPrintComponent**. **Leaf.** Sibling of **rigGrbl**, not a child. |
 | **rigSacn** | [rigkid/rigSacn](https://github.com/rigkid/rigSacn) (local `packs/` until published) | sACN / E1.31 over UDP. Depends on **rigDmx**. Own cadence / memcmp. **Leaf.** |
 | **rigEnttec** | [rigkid/rigEnttec](https://github.com/rigkid/rigEnttec) (local `packs/` until published) | Enttec USB PRO. Depends on **rigDmx** + **rigSerial**. Universe 1, stub port, own cadence / memcmp. **Leaf.** |
 | **rigNet** | [rigkid/rigNet](https://github.com/rigkid/rigNet) (local `packs/` until published) | Shared TCP / WebSocket stream helpers (`TcpStream`, `WsClient`). Trunk for **rigGrbl** Telnet / WS. Not LAN scan |

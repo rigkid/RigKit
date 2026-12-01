@@ -168,11 +168,11 @@ Python `sketch.py` is the same vocabulary (`fill`, `circle`, `setPage`, matrix, 
 Patch floats, vec2, colors, or any [standard datatype](contract/RigWorks/docs/properties.md) in the Node Editor.
 Artist guide: [nodes.md](nodes.md). Example: `packs/rigNodeEditor/examples/nodes`.
 
-## Crafts and workspaces
+## Workspaces
 
-One host can link more than one craft pack. **App > Workspace** shows the panels for the job (Vector / Pixel) and docks them on load. The `.rig` document stays. See [`examples/example-studio`](../examples/example-studio/) and [`examples/example-pixelEditor`](../examples/example-pixelEditor/).
+One host can link more than one pack. **App > Workspace** shows the panels for the job (Vector / Pixel) and docks them on load. The `.rig` document stays. See [`examples/example-studio`](../examples/example-studio/) and [`examples/example-pixelEditor`](../examples/example-pixelEditor/).
 
-Brush packs are a folder with `brushes.json` plus optional tip PNGs - not Adobe ABR. Partner SKUs (True Grit Texture Supply) follow that format; see [partners/true-grit.md](partners/true-grit.md).
+Brush packs are a folder with `brushes.json` plus optional tip PNGs.
 
 ## Layers (mental model)
 

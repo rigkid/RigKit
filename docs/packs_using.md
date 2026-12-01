@@ -112,7 +112,9 @@ The name is the entry's identity: same name + phase replaces, so a pack that run
 
 ## Bootstrap order
 
-Register **rigComponent** before **rigSystems** before **rigImGui**. 3D present: register **rigRender3D** after **rigSystems**. `initAll` topo-sorts from each pack's `pack.json` `dependencies` (applied onto `IPack` at register); it does not create missing deps.
+`initAll` orders init, setup, update, and draw from each pack's `pack.json` `dependencies`. `registerPack` copies that list onto the pack, then replaces call order with the sort.
+
+Register every pack the app uses. The sort does not create a dependency that was never registered. A pack with an empty `dependencies` list, including **rigImGui**, has no edge to the others. Put the edge in `pack.json` when one pack's `setup` must run after another.
 
 **Register then get.** `MPack` owns the `shared_ptr`. Apps that need a typed handle after bootstrap look it up by pack class:
 

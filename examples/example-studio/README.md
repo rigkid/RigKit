@@ -1,6 +1,6 @@
 # example-studio
 
-One host, two crafts. **rigVectorUi** and **rigPixelPlotterUi** both register. App > Workspace switches chrome; the `.rig` document stays.
+One host, vector and pixel packs. **rigVectorUi** and **rigPixelPlotterUi** both register. App > Workspace switches chrome; the `.rig` document stays.
 
 | Workspace | Job |
 |-----------|-----|
@@ -26,4 +26,4 @@ cmake --build examples/example-studio/build --target example-studio
 2. App > Workspace > Pixel. Main View is the center canvas. Paint on the overlay layer (Tools > Paint, or Brushes panel).
 3. App > Workspace > Vector. The path document is still there.
 
-Not thirteen apps. Select the craft.
+Not thirteen apps. Select the workspace.

@@ -329,6 +329,22 @@ class IMui {
 	}
 
 	/**
+	 * @brief Register an Item menu row (page-item operations, e.g. Duplicate).
+	 * @details The host draws a top-level Item menu between Edit and Image only
+	 *        when at least one row is registered. Same row shape as
+	 *        `registerEditAction`; re-registering the same label + group replaces.
+	 */
+	virtual void registerItemAction(const std::string& label, const std::string& shortcut,
+									std::function<bool()> isEnabled, std::function<void()> action,
+									const std::string& group = {}) {
+		(void)label;
+		(void)shortcut;
+		(void)isEnabled;
+		(void)action;
+		(void)group;
+	}
+
+	/**
 	 * @brief Register a View menu row (e.g. Pages, or Camera faces under @p group).
 	 * @param label Menu label.
 	 * @param action Invoked when the item is chosen.

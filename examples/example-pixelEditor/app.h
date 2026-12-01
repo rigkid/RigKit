@@ -7,6 +7,9 @@
 
 namespace rigkit {
 class Mui;
+class GenImageService;
+class rigColibri;
+class rigGenImage;
 class rigPixelPlotter;
 class rigPixelPlotterUi;
 class rigProject;
@@ -35,11 +38,15 @@ class PixelEditorApp : public rigkit::IApp {
 	 * the picture-book document after type — not from this batch.
 	 */
 	bool runBatch();
+	/** @brief Colibri tool that submits the shared GenImageService. */
+	void registerGenerateTool();
 
 	rigkit::Mui* m_mui = nullptr;
 	std::shared_ptr<rigkit::rigPixelPlotter> m_plotter;
 	std::shared_ptr<rigkit::rigPixelPlotterUi> m_uiPack;
 	std::shared_ptr<rigkit::rigProject> m_document;
+	std::shared_ptr<rigkit::rigGenImage> m_gen;
+	std::shared_ptr<rigkit::rigColibri> m_colibri;
 	bool m_smoke = false;
 	bool m_smokeOk = false;
 	bool m_batch = false;

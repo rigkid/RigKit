@@ -28,7 +28,7 @@ In app and example `.cpp` files, put host includes before pack includes:
 
 `.clang-format` `IncludeCategories` sort quoted `"core|ecs|rendering/..."` ahead of `"packs/..."`, and `<imgui.h>` / `"imgui.h"` ahead of other `<>` so `imfilebrowser.h` stays after ImGui. `IncludeBlocks: Preserve` keeps blank-line groups (e.g. `"app.h"` alone above the rest). Short pack names from `pack.json` include paths (`"rig.h"`, `"Mui.h"`) are not path-classified - prefer repo-relative `packs/...` in host examples when order matters, or keep a blank line between host and pack blocks.
 
-This is include / dependency order, not runtime register order. Bootstrap: [packs_using.md](packs_using.md) (`rigComponent`, then `rigSystems`, then `rigImGui`).
+Include groups follow the clang-format categories above. Pack init order is each pack's `pack.json` `dependencies`, sorted by `initAll` ([packs_using.md](packs_using.md)).
 
 ## CMake include paths
 

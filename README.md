@@ -28,7 +28,7 @@
 git clone https://github.com/rigkid/RigKit && cd RigKit
 git submodule update --init --recursive
 cmake -S examples/oscHost -B examples/oscHost/build
-cmake --build examples/oscHost/build --target oscHost
+cmake --build examples/oscHost/build --target example-oscHost
 ```
 
 See [docs/build_instructions.md](docs/build_instructions.md). In-tree example apps live under [`examples/`](examples/). Product apps belong in their own repositories; start from [`templates/app`](templates/app/).

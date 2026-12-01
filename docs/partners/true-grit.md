@@ -8,7 +8,7 @@ Their [user license](https://www.truegrittexturesupply.com/pages/user-license-ag
 
 Subject: Rig brush SKU (not ABR import)
 
-We host an open, Pi-capable editor (RigKit) where crafts are packs on one document - vector and pixel share a `.rig`, and App > Workspace switches chrome.
+We host an open, Pi-capable editor (RigKit) where packs sit on one document - vector and pixel share a `.rig`, and App > Workspace switches chrome.
 
 We will not load or redistribute True Grit Photoshop `.abr` packs. We want a Rig-native brush set the way you already ship Procreate: tips + settings built for our dab engine.
 

@@ -24,9 +24,9 @@ On-device checklist: [docs/contract/pi-host.md](../../docs/contract/pi-host.md).
 ```bash
 # On Raspberry Pi
 cmake -S examples/oscHost -B examples/oscHost/build -DCMAKE_BUILD_TYPE=Release
-cmake --build examples/oscHost/build -j$(nproc) --target oscHost
-./examples/oscHost/build/bin/oscHost --show
-./examples/oscHost/build/bin/oscHost --author
+cmake --build examples/oscHost/build -j$(nproc) --target example-oscHost
+./examples/oscHost/build/bin/example-oscHost --show
+./examples/oscHost/build/bin/example-oscHost --author
 ```
 
 Until a device is available: desktop smoke of `oscHost` + explicit Pi-risk review. Do not ship Windows/x86-only first-party code.
@@ -57,7 +57,7 @@ Examples are standalone CMake projects (same shape as `templates/app`):
 
 ```bash
 cmake -S examples/oscHost -B examples/oscHost/build
-cmake --build examples/oscHost/build --config Release --target oscHost
+cmake --build examples/oscHost/build --config Release --target example-oscHost
 # run: examples/oscHost/build/bin/
 ```
 

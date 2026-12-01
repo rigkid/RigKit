@@ -187,4 +187,4 @@ jobs:
           -DRIGKIT_ANGLE_ROOT=${{ steps.angle.outputs.root }}
       - name: Build oscHost (ANGLE)
         if: steps.angle.outputs.present == 'true'
-        run: cmake --build examples/oscHost/build --target oscHost
+        run: cmake --build examples/oscHost/build --target example-oscHost

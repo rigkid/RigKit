@@ -19,9 +19,9 @@ Demo: Letter (filled compound `a`) + Blob (stroked circle), letter preselected.
 
 ```bash
 cmake -S examples/svgEditor -B examples/svgEditor/build
-cmake --build examples/svgEditor/build --target svgEditor
-./examples/svgEditor/build/bin/svgEditor/svgEditor
-./examples/svgEditor/build/bin/svgEditor/svgEditor --smoke
+cmake --build examples/svgEditor/build --target example-svgEditor
+./examples/svgEditor/build/bin/example-svgEditor
+./examples/svgEditor/build/bin/example-svgEditor --smoke
 ```
 
 ## Packs

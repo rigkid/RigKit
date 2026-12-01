@@ -194,6 +194,18 @@ function(add_rigkit_application)
 		message(STATUS "[RigKit] No app.json found, using folder name: ${_sanitized_name}")
 	endif()
 
+	# Demo binaries under examples/ are example-<name> so they are never
+	# mistaken for a product. Names that already start example- / example_ stay.
+	# Smoke targets that are not add_rigkit_application stay unprefixed.
+	get_filename_component(_app_parent "${APP_DIR}" DIRECTORY)
+	get_filename_component(_app_parent_name "${_app_parent}" NAME)
+	if(_app_parent_name STREQUAL "examples")
+		if(NOT _sanitized_name MATCHES "^[Ee]xample[-_]")
+			set(_sanitized_name "example-${_sanitized_name}")
+		endif()
+		message(STATUS "[RigKit] Example target: ${_sanitized_name}")
+	endif()
+
 	message(STATUS "[RigKit] Calling rigkit_load_packs for ${_sanitized_name}")
 	# Nested hosts: this function runs in the product/example directory scope.
 	# CPM included under add_subdirectory(rigkit) is not visible there - re-include

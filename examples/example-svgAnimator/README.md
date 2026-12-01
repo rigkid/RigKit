@@ -2,7 +2,7 @@
 
 Host example. Loads `data/demo.svg` into `CPath` entities and lets `STweens` slide the last path (`bob`) on `position.x`.
 
-When this craft ships as a product, graduate it to a sibling brand repo (brand id, no `app-` prefix). This folder stays the in-repo playback reference.
+When this ships as a product, graduate it to a sibling brand repo (brand id, no `app-` prefix). This folder stays the in-repo playback reference.
 
 ## What you see
 

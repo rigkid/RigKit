@@ -79,13 +79,26 @@ See [pi-host.md](pi-host.md).
 
 **Planned Pi LLM leaf (not scaffolded):** **rigHailoGenAI** talks to the system `hailo-ollama` server (Hailo Gen-AI Model Zoo, Ollama-compatible REST on loopback) the same way rigColibri talks to `coli serve` - no HailoRT link in RigKit code. Tokenizer, transformer decoder, sampling, and KV cache stay inside Hailo's runtime. Documented limits of that REST API: one simultaneous connection, LLM only (no VLM, no LoRA, no image generation). A direct HailoRT GenAI C++ leaf is the later option if VLM/LoRA/context control is actually needed.
 
+**Recommended small models on Pi 5 + AI HAT+ 2 (8 GB on-module RAM):** pull via `hailo-ollama` (not Colibri). Prefer the 1B / 1.5B zoo entries first; larger packages need headroom when vision also runs on the same 10H.
+
+| Pull id (hailo-ollama) | Params | Notes |
+|------------------------|--------|-------|
+| `llama3.2:1b` | 1B | Smallest practical; fits 2 GB module with memory optimization |
+| `qwen2:1.5b` | 1.5B | General instruct |
+| `qwen2.5-instruct:1.5b` | 1.5B | Default chat pick |
+| `qwen2.5-coder:1.5b` | 1.5B | Coding |
+| `deepseek_r1_distill_qwen:1.5b` | 1.5B | Reasoning distill |
+| `qwen3:1.7b` | 1.7B | Newer instruct (zoo version dependent) |
+
+Expect roughly 7-8 tok/s at 1.5B Q4 on the 10H; slower at 3B+. Original AI HAT+ (8/8L) cannot run these. Colibri catalog "small" MoE (`inkling2-mini-iq2`, ~4 GB RAM min) is a desktop/CPU fallback only - not the HAT path.
+
 **Session POD:** Colibri session lives in pack prefs today. `rig.llm.session` / `rig.llm.model` are reserved in RigWorks at `draft`. Promote to a **rigLlmComponent** data pack when **rigHailoGenAI** (or another second engine) lands - that is also the trigger for any optional trunk `ILlmBackend` (on a pack, not in `src/`).
 
 **Not this lane:** **rigAgentty** / ACP is agent-protocol UI, not the local GGUF or Hailo GenAI runtime.
 
 ### Actual-backend reporting
 
-- **rigColibri:** panel/status must show the backend the engine actually got (Vulkan device name / CUDA / CPU) from `coli setup` output, not the requested one. Colibri degrades GPU to CPU on any failure; the UI must say CPU when that happens. (Follow-up if not already cheap in the same change.)
+- **rigColibri:** panel/status must show the backend the engine actually got (Vulkan device name / CUDA / CPU) from `coli status` setup.backend (and gpu name when present), not only the requested pref. Prefs **GPU Devices** / **Backend** are patched into `setup.json` before `coli start` (start has no `--gpu` flag). Colibri degrades GPU to CPU on any failure; the UI must say CPU when that happens.
 - **rigHailoGenAI:** report the Hailo device and model the server actually loaded.
 
 ### GPU / NPU compatibility - LLM

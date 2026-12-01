@@ -2,10 +2,10 @@
 
 Layered raster editor on **rigPixelPlotter** + **rigPixelPlotterUi**. Paint on overlay layers with Rig brush packs. File Open takes a still image (PNG, JPEG, BMP, TGA, GIF, HDR, PIC, PNM), a layered 8-bit RGB PSD via **rigPsd**, or a `.rig` document. Save writes `.rig`; Save As also offers PNG / JPG / BMP / TIFF (image picks export the composite and leave the document path alone). File > Export... is the same image path; Export PDF/X writes a single-page sheet via **rigPdfWrite**. Save PSD writes the layers. File New / Open open parallel documents via `MEcs::exchangeDocument` (one live world for Update/Draw; parked sessions keep their own `PixelDoc` + GPU).
 
-Not a Photoshop clone. The Pixel workspace starts with no document; File New /
-Open creates a document window in the center. Layers, Brushes, Colour, Curves,
-and Properties stay docked. Canvas, Resources, Source, and Projection stay in the
-Windows menu.
+The Pixel workspace starts with no document; File New / Open creates a document
+window in the center. Layers, Adjustments, Brushes, Colour, and Properties stay
+docked. Canvas, Resources, and Projection stay in the Windows menu. The document
+is the picture - there is no separate Source panel.
 
 ## Colour / print
 
@@ -19,11 +19,14 @@ deployed to `<exeDir>/data/icc/myProfiles` (CMake copies a sibling
 native CMYK TIFF. PNG/JPEG get iCCP / APP2 when a working RGB profile resolves.
 `--smoke` skips CMYK ICC asserts when the profiles root is empty.
 
-Curves and Levels adjustment layers (Layers > + > Curves / Levels) remap the
-stack below them without touching the linked source file. Select the layer and
-edit in Properties: Curves shows Master plus R/G/B (or C/M/Y/K in CMYK docs);
-Levels shows input/output black-white and midtone gamma. Masks and opacity gate
-the remap. IMAGE-chain Levels still exists for effect stacks.
+Tone adjustment layers (Layers > + or the fx button > Add adjustment layer:
+Curves, Levels, Brightness/Contrast, Hue/Saturation) remap the stack below them
+without touching linked files. Select or double-click an adjustment layer to
+open the Adjustments dock - the only home for tone edits. Curves: channel combo
+(Master / R/G/B or C/M/Y/K), ImPlot histogram underlay, and one `CurveEditor`.
+Levels, Brightness/Contrast, and Hue/Saturation show their knobs there. Masks
+and opacity gate the remap. The fx menu also holds layer styles (Color Overlay,
+Stroke, Drop Shadow) for the selected paint/solid/group; it does not edit tone.
 
 ### Batch to `.rigz` smart objects (for Relay)
 
@@ -73,11 +76,28 @@ budget).
 
 Load a folder that contains `brushes.json` (File-style dialog on the Brushes panel, or drop under `data/brushes/`). A brush `tipPath` PNG (relative to the pack folder) is honored on CPU and GPU, with rotation, scatter, flow, and angle jitter; a missing tip falls back to a procedural round.
 
-True Grit Texture Supply partnership is a **Rig SKU** (same idea as their Procreate sets). Do not install their Photoshop `.abr` packs here.
+## Generate (Hugging Face)
+
+The **Generate** dock (Windows menu) talks to Hugging Face Inference and places
+the PNG as a new overlay layer. Modes:
+
+- **Text to image** — `FLUX.1-schnell`
+- **Image to image** — current composite + prompt (`FLUX.1-Kontext-dev`)
+- **Inpaint** — selection as mask (white = edit) + composite (`FLUX.1-Fill-dev`)
+
+Set `HF_TOKEN` in the environment (Inference Providers permission). The token is
+never written to prefs or `.rig`. About $0.003+ per image. Needs libcurl at
+build/run time (Pi: `libcurl4` / `libcurl4-openssl-dev`).
+
+When **rigColibri** is linked, Colibri also gets a confirmed `generate_image`
+tool (`mode` 0/1/2, optional `strength`) that submits the same job. Midjourney
+is not supported (no public API).
 
 ## Packs
 
 - **rigPixelPlotComponent** - layer / canvas / brush POD
 - **rigPixelPlotter** - PixelDoc, paint, PNG/JPG/BMP/TIFF export / PSD map
-- **rigPixelPlotterUi** - docks (document windows, Layers, Brushes, Colour)
+- **rigPixelPlotterUi** - docks (document windows, Layers, Adjustments, Brushes, Colour, Generate)
+- **rigGenImage** - Hugging Face text / edit / fill (libcurl, `HF_TOKEN`)
+- **rigColibri** - optional local agent; `generate_image` tool when GenImage is present
 - **rigPsd** - layered 8-bit RGB IO
