@@ -396,7 +396,7 @@ bool PixelEditorApp::runSmoke() {
 			B.opacity = 1.f;
 			doc.bumpLayerContent(base);
 			auto& P = doc.ecs().getComponent<rigkit::ecs::CPixelLayer>(paint);
-			P.clipToBelow = false;
+			P.clipTo = rigkit::ecs::kPixelLayerNoParent;
 			P.opacity = 1.f;
 			P.fillOpacity = 1.f;
 			doc.bumpLayerContent(paint);
@@ -413,18 +413,18 @@ bool PixelEditorApp::runSmoke() {
 				return {p[0], p[1], p[2], p[3]};
 			};
 			const auto open = sample(80, 60);
-			P.clipToBelow = true;
+			P.clipTo = static_cast<uint32_t>(base);
 			doc.bumpLayerContent(paint);
 			if (!doc.render() || !doc.getPresentRgba(rgba, pw, ph)) {
 				spdlog::error("pixelEditor smoke: clip present failed");
 				return false;
 			}
 			const auto clipped = sample(80, 60);
-			P.clipToBelow = false;
+			P.clipTo = rigkit::ecs::kPixelLayerNoParent;
 			doc.bumpLayerContent(paint);
 			(void)doc.render();
 			if (open == clipped) {
-				spdlog::error("pixelEditor smoke: clipToBelow did not change present");
+				spdlog::error("pixelEditor smoke: clipTo did not change present");
 				return false;
 			}
 			const size_t beforeDup = doc.layerEntities().size();
