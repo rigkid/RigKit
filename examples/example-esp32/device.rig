@@ -1,21 +1,33 @@
 {
-  "rig": "1.3.0",
+  "rig": "2.0.0",
   "document": {
-    "title": "example-esp32",
-    "defaultUnit": "px"
+    "title": "example-esp32"
   },
   "entities": [
     {
       "id": "lamp",
       "components": {
-        "rig.meta.named": { "name": "Status", "stableId": "lamp" },
-        "rig.paint.solid": { "rgba": [0.2, 0.55, 1, 1] }
+        "rig.meta.named": {
+          "name": "Status",
+          "stableId": "lamp"
+        },
+        "rig.paint.solid": {
+          "rgba": [
+            0.2,
+            0.55,
+            1,
+            1
+          ]
+        }
       }
     },
     {
       "id": "espnow",
       "components": {
-        "rig.meta.named": { "name": "ESP-NOW", "stableId": "espnow" },
+        "rig.meta.named": {
+          "name": "ESP-NOW",
+          "stableId": "espnow"
+        },
         "rig.io.espnow": {
           "enabled": true,
           "peer": "ff:ff:ff:ff:ff:ff",
@@ -27,14 +39,24 @@
     {
       "id": "panel-lamp",
       "components": {
-        "rig.meta.named": { "name": "Status", "stableId": "panel-lamp" },
-        "rig.ui.panel": { "role": "device.lamp", "order": 0, "visible": true }
+        "rig.meta.named": {
+          "name": "Status",
+          "stableId": "panel-lamp"
+        },
+        "rig.ui.panel": {
+          "role": "device.lamp",
+          "order": 0,
+          "visible": true
+        }
       }
     },
     {
       "id": "ctrl-rgba",
       "components": {
-        "rig.meta.named": { "name": "Colour", "stableId": "ctrl-rgba" },
+        "rig.meta.named": {
+          "name": "Colour",
+          "stableId": "ctrl-rgba"
+        },
         "rig.ui.control": {
           "panel": "panel-lamp",
           "order": 0,
@@ -50,14 +72,24 @@
     {
       "id": "panel-espnow",
       "components": {
-        "rig.meta.named": { "name": "ESP-NOW", "stableId": "panel-espnow" },
-        "rig.ui.panel": { "role": "esp.now", "order": 1, "visible": true }
+        "rig.meta.named": {
+          "name": "ESP-NOW",
+          "stableId": "panel-espnow"
+        },
+        "rig.ui.panel": {
+          "role": "esp.now",
+          "order": 1,
+          "visible": true
+        }
       }
     },
     {
       "id": "ctrl-enabled",
       "components": {
-        "rig.meta.named": { "name": "Enabled", "stableId": "ctrl-enabled" },
+        "rig.meta.named": {
+          "name": "Enabled",
+          "stableId": "ctrl-enabled"
+        },
         "rig.ui.control": {
           "panel": "panel-espnow",
           "order": 0,
@@ -73,7 +105,10 @@
     {
       "id": "ctrl-peer",
       "components": {
-        "rig.meta.named": { "name": "Peer", "stableId": "ctrl-peer" },
+        "rig.meta.named": {
+          "name": "Peer",
+          "stableId": "ctrl-peer"
+        },
         "rig.ui.control": {
           "panel": "panel-espnow",
           "order": 1,
@@ -89,7 +124,10 @@
     {
       "id": "ctrl-channel",
       "components": {
-        "rig.meta.named": { "name": "Channel", "stableId": "ctrl-channel" },
+        "rig.meta.named": {
+          "name": "Channel",
+          "stableId": "ctrl-channel"
+        },
         "rig.ui.control": {
           "panel": "panel-espnow",
           "order": 2,
@@ -108,7 +146,10 @@
     {
       "id": "ctrl-payload",
       "components": {
-        "rig.meta.named": { "name": "Payload", "stableId": "ctrl-payload" },
+        "rig.meta.named": {
+          "name": "Payload",
+          "stableId": "ctrl-payload"
+        },
         "rig.ui.control": {
           "panel": "panel-espnow",
           "order": 3,
@@ -124,7 +165,10 @@
     {
       "id": "act-send",
       "components": {
-        "rig.meta.named": { "name": "Send", "stableId": "act-send" },
+        "rig.meta.named": {
+          "name": "Send",
+          "stableId": "act-send"
+        },
         "rig.ui.action": {
           "panel": "panel-espnow",
           "order": 4,

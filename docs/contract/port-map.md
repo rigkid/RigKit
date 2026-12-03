@@ -16,6 +16,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 |--------|--------|---------|
 | `rig.spatial.relationship` | **rigComponent** - `CRelationship` | Exact `parent`. |
 | `rig.spatial.transform` | **rigComponent** - `CTransform` | Serialize `position` / `rotation` (quat) / `scale`. `euler` is editor cache only - sync both ways; `localMatrix` uses quat. Do not serialize `euler` or `world`. |
+| `rig.spatial.frame` | **rigComponent** - `CSpatialFrame`; convert **rigProject** `SpatialFrameConvert` | Root-only coordinate frame (`space`, `unit`, `up`, `frontFace`, plus `right` in 2D or `handedness` + `forward` in 3D). No silent defaults. `ContractImport` converts foreign 3D roots (Blender `+Z/+Y`, Unreal LH `+Z/+X cm cw`, ...) into RigKit's native 3D frame. |
 | `rig.spatial.group` | **rigComponent** - `CGroup` | Marker only (empty). Children use `CRelationship::parent`. |
 | `rig.spatial.camera` | **rigComponent** - `CCamera` (present **rigRender3D**) | Matches projection set (`active`, `projection`, clips, FOV, aspect). |
 | `rig.spatial.layer` | **rigComponent** - `CLayer` | `order` / `locked` / tint (`rgba`). Hide bit is `rig.render.visibility` when present; otherwise `x.rigkit.layer_visible`. |
@@ -57,7 +58,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.story.paragraph_style` | **rigStoryComponent** - `CStoryParagraphStyle` | Identity only (`basedOn`, `listKind`). |
 | `rig.story.character_style` | **rigStoryComponent** - `CStoryCharacterStyle` | Identity only (`basedOn`). |
 | `rig.story.table` | **rigStoryComponent** - `CStoryTable` | `columnCount` / cells with spans + nested blocks. |
-| `rig.spatial.anchor` | **rigProject** - `CPage::originAnchor` | Which cell of the trim is page-local (0,0), as the Contract 3×3 string enum. Absent = `top-left`, so a top-left page writes no component. |
+| `rig.spatial.anchor` | **rigComponent** - `CAnchor` | Which cell of the local AABB sits at local `(0,0,0)` (`point`, optional `height` / `offset`). Required on `rig.layout.page` entities (no silent top-left omission). Separates bounded-box origin corner from axis direction (`rig.spatial.frame`). |
 | `rig.pixel.palette` | **rigComponent** - `CPalette` | `colors` (16 rgba). `shadeNext` travels separately as `x.rigkit.palette_shade`. |
 | `rig.render.light` | **rigComponent** - `CLight` | Dir/point/spot + colour / intensity / banded shade + `range` / cone degrees. Spot present: position + local -Z with inner/outer falloff (not shadowed). |
 | `rig.io.osc` | **rigOsc** - `COscEndpoint` | Listen/send ports + prefix. |

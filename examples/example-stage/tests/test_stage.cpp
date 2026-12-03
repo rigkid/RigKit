@@ -4,16 +4,25 @@
 #include "ecs/MEcs.h"
 #include "CAssetRef.h"
 #include "CDrawStyle.h"
+#include "CMesh.h"
+#include "CPage.h"
+#include "CProject.h"
 #include "CRenderEnvironment.h"
 #include "CRenderMaterial.h"
 #include "CRigidbody.h"
 #include "CSimShape.h"
+#include "CSpatialFrame.h"
 #include "CSphere.h"
 #include "CStagePrefab.h"
 #include "CTransform.h"
+#include "ContractImport.h"
+#include "DocumentEnvelope.h"
+#include "ProjectSerializer.h"
+#include "SpatialFrameConvert.h"
 #include "StageScene.h"
 #include "SurfaceIbl.h"
 
+#include <cmath>
 #include <vector>
 
 TEST_CASE("feature actors, pose guard, and prefab spawn") {
@@ -134,4 +143,148 @@ TEST_CASE("lat-long irradiance") {
 	const float above = rigkit::ecs::shEval(skySh, {0.f, 1.f, 0.f}).x;
 	const float below = rigkit::ecs::shEval(skySh, {0.f, -1.f, 0.f}).x;
 	CHECK(above > below * 2.f);
+}
+
+TEST_CASE("spatial frame conversion: Blender RH and Unreal LH to RigKit native 3D") {
+	using rigkit::ecs::CSpatialFrame;
+	const auto native = CSpatialFrame::native3D("m");
+
+	// Blender: RH, +Z up, +Y forward, m, ccw -> RigKit: RH, +Y up, -Z forward, m, ccw.
+	const auto blenderConv = rigkit::project::makeFrameConversion(CSpatialFrame::blender3D(), native);
+	CHECK_FALSE(blenderConv.identity);
+	CHECK(blenderConv.det == doctest::Approx(1.f));
+	CHECK(blenderConv.scale == doctest::Approx(1.f));
+	CHECK_FALSE(blenderConv.flipWinding);
+
+	const glm::vec3 bUp = blenderConv.point({0.f, 0.f, 1.f});
+	CHECK(bUp.x == doctest::Approx(0.f));
+	CHECK(bUp.y == doctest::Approx(1.f));
+	CHECK(bUp.z == doctest::Approx(0.f));
+
+	const glm::vec3 bFwd = blenderConv.point({0.f, 1.f, 0.f});
+	CHECK(bFwd.x == doctest::Approx(0.f));
+	CHECK(bFwd.y == doctest::Approx(0.f));
+	CHECK(bFwd.z == doctest::Approx(-1.f));
+
+	// Unreal: LH, +Z up, +X forward, cm, cw -> RigKit: RH, +Y up, -Z forward, m, ccw.
+	const auto ueConv = rigkit::project::makeFrameConversion(CSpatialFrame::unreal3D(), native);
+	CHECK_FALSE(ueConv.identity);
+	CHECK(ueConv.det == doctest::Approx(-1.f));
+	CHECK(ueConv.scale == doctest::Approx(0.01f));
+	CHECK(ueConv.flipWinding);
+
+	// 100 cm forward (+X) + 200 cm right (+Y) + 50 cm up (+Z) -> (2 m right, 0.5 m up, -1 m fwd)
+	const glm::vec3 uePt = ueConv.point({100.f, 200.f, 50.f});
+	CHECK(uePt.x == doctest::Approx(2.f));
+	CHECK(uePt.y == doctest::Approx(0.5f));
+	CHECK(uePt.z == doctest::Approx(-1.f));
+
+	// Yaw +90 deg around Unreal +Z turns Unreal +X forward onto Unreal +Y right.
+	// Converted quaternion must turn RigKit -Z forward onto RigKit +X right.
+	const float s = std::sin(3.14159265f * 0.25f);
+	const float c = std::cos(3.14159265f * 0.25f);
+	const glm::quat ueYaw(c, 0.f, 0.f, s);
+	const glm::quat rkYaw = ueConv.rotation(ueYaw);
+	const glm::vec3 turned = rkYaw * glm::vec3(0.f, 0.f, -1.f);
+	CHECK(turned.x == doctest::Approx(1.f).epsilon(1e-4));
+	CHECK(turned.y == doctest::Approx(0.f).epsilon(1e-4));
+	CHECK(turned.z == doctest::Approx(0.f).epsilon(1e-4));
+
+	// Scale permutation (X->Z, Y->X, Z->Y) stays positive.
+	const glm::vec3 ueScale = ueConv.scaleVec({2.f, 3.f, 4.f});
+	CHECK(ueScale.x == doctest::Approx(3.f));
+	CHECK(ueScale.y == doctest::Approx(4.f));
+	CHECK(ueScale.z == doctest::Approx(2.f));
+}
+
+TEST_CASE("ContractImport converts Unreal LH scene and reverses CW triangle winding") {
+	const char* unrealDoc = R"({
+		"rig": "2.0.0",
+		"document": { "title": "Unreal probe" },
+		"entities": [
+			{
+				"id": "world",
+				"components": {
+					"rig.meta.named": { "name": "World" },
+					"rig.spatial.vertex": {},
+					"rig.spatial.frame": {
+						"space": "3d",
+						"unit": "cm",
+						"handedness": "left",
+						"up": "+z",
+						"forward": "+x",
+						"frontFace": "cw"
+					}
+				}
+			},
+			{
+				"id": "tri",
+				"components": {
+					"rig.meta.named": { "name": "Tri" },
+					"rig.spatial.relationship": { "parent": "world" },
+					"rig.spatial.transform": { "position": [100, 0, 50] },
+					"rig.geometry.mesh": {
+						"positions": [0, 0, 0, 0, 0, 100, 0, 100, 0],
+						"indices": [0, 1, 2],
+						"mode": "triangles"
+					}
+				}
+			}
+		]
+	})";
+
+	rigkit::MEcs ecs;
+	const auto res = rigkit::project::importContractJson(ecs, unrealDoc, "unreal-probe");
+	REQUIRE(res.ok);
+	const auto triIt = res.entities.find("tri");
+	REQUIRE(triIt != res.entities.end());
+	const auto& xf = ecs.getComponent<rigkit::ecs::CTransform>(triIt->second);
+	CHECK(xf.position.x == doctest::Approx(0.f));
+	CHECK(xf.position.y == doctest::Approx(0.5f));
+	CHECK(xf.position.z == doctest::Approx(-1.f));
+
+	const auto& mesh = ecs.getComponent<rigkit::ecs::CMesh>(triIt->second);
+	REQUIRE(mesh.indices.size() == 3);
+	CHECK(mesh.indices[0] == 0);
+	CHECK(mesh.indices[1] == 2);
+	CHECK(mesh.indices[2] == 1);
+
+	const auto worldIt = res.entities.find("world");
+	REQUIRE(worldIt != res.entities.end());
+	const auto& frame = ecs.getComponent<rigkit::ecs::CSpatialFrame>(worldIt->second);
+	CHECK(frame == rigkit::ecs::CSpatialFrame::native3D("m"));
+}
+
+TEST_CASE("ProjectSerializer emits RigWorks 2.0.0 without defaultUnit and with explicit frame/anchor") {
+	rigkit::MEcs ecs;
+	auto docEntity = ecs.createEntity("project");
+	rigkit::ecs::CProject doc;
+	doc.title = "Page smoke";
+	doc.defaultUnit = "mm";
+	ecs.addComponent(docEntity, doc);
+	rigkit::project::bindDocument(ecs.registry(), docEntity);
+
+	auto pageEntity = ecs.createEntity("page-1");
+	rigkit::ecs::CPage page;
+	page.width = 210.f;
+	page.height = 297.f;
+	ecs.addComponent(pageEntity, page);
+
+	rigkit::project::ProjectSerializer serializer;
+	rigkit::project::registerPageSerializers(serializer.registry());
+	std::string out;
+	REQUIRE(serializer.saveToString(ecs, out));
+
+	const auto parsed = rigkit::project::ordered_json::parse(out);
+	CHECK(parsed["rig"] == "2.0.0");
+	CHECK_FALSE(parsed["document"].contains("defaultUnit"));
+	CHECK_FALSE(parsed["document"].contains("colorSpace"));
+	REQUIRE(parsed["entities"].size() == 1);
+	const auto& comps = parsed["entities"][0]["components"];
+	CHECK(comps.contains("rig.layout.page"));
+	CHECK(comps.contains("rig.spatial.anchor"));
+	CHECK(comps["rig.spatial.anchor"]["point"] == "top-left");
+	CHECK(comps.contains("rig.spatial.frame"));
+	CHECK(comps["rig.spatial.frame"]["space"] == "2d");
+	CHECK(comps["rig.spatial.frame"]["unit"] == "mm");
 }
