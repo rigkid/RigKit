@@ -62,6 +62,7 @@ RigKit is a vision of tools after years of playing with code of others. Most hea
 - **Niels Lohmann** | [nlohmann/json](https://github.com/nlohmann/json). Thank you for settings and document JSON.
 - **David Lowe** | FLANN, with Marius Muja. Thank you. nanoflann in **rigPixelPlotter** carries that copyright.
 - **Camilla Löwy** | [GLFW](https://github.com/glfw/glfw). Thank you for the window and input every app opens on. Marcus started that library. Everyone else is named in [`third_party/glfw/CONTRIBUTORS.md`](third_party/glfw/CONTRIBUTORS.md).
+- **Marti Maria** | [Little CMS](https://www.littlecms.com/) (`lcms2`). Thank you for ICC color management. **rigColorspace** fetches it.
 - **Dmitry Mekhontsev** | imgui_md. Thank you for Markdown in an ImGui window. **rigMarkdown**.
 - **Lars Melchior** | [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake), with its contributors. Thank you for fetching optional packs.
 - **Gabi Melman** | [spdlog](https://github.com/gabime/spdlog), with the spdlog contributors. Thank you for logging.

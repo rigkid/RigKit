@@ -9,7 +9,7 @@ The `examples/` directory holds in-repo **example apps** built on RigKit. Produc
 | Kind | Id | Where |
 |------|----|-------|
 | Host example | `example-<Name>` | `examples/example-<Name>/` in this repo |
-| Pack demo (hero) | `example-<Name>` | `packs/<pack>/examples/example-<Name>/` |
+| Pack example | `example-<Name>` | `packs/<pack>/examples/example-<Name>/` |
 | Product app | brand id (no prefix) | Its own repo, started from [`templates/app`](../templates/app/) |
 
 Every in-tree example (host or pack) uses the `example-` prefix so the exe is never a bare short name (`example-pixel`, not `pixel`). Product hosts use a brand id (`pixelplotter`, `Relay`, `Illustrator`).

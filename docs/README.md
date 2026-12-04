@@ -11,7 +11,8 @@ Root overview: [../README.md](../README.md). Agent playbook: [../AGENTS.md](../A
 | [authoring.md](authoring.md) | How artists code RigKit - `setup` / `update` / `draw`, creators, POD |
 | [build_instructions.md](build_instructions.md) | CMake, examples, ANGLE, Pi notes |
 | [nodes.md](nodes.md) | Node graphs - editor + catalog (artist guide) |
-| [contributing.md](contributing.md) | Format, hooks, CI style, how to contribute |
+| [style.md](style.md) | Formatting, clang-format, hooks, and code style (host + packs) |
+| [contributing.md](contributing.md) | Workflow, API changes, smoke, PRs, how to contribute |
 | [gate-driven-development.md](gate-driven-development.md) | Gate-Driven Development field guide (fun read + code) |
 | [notes.md](notes.md) | Running list of deferred issues and out-of-vision code |
 

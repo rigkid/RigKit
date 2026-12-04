@@ -1,5 +1,5 @@
 ---
-# RigKit — format with: tools/format.bat  or  tools/format.sh
+# RigKit - format with: ./tools/format.sh
 BasedOnStyle: LLVM
 Language: Cpp
 Standard: c++20

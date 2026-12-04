@@ -2,15 +2,7 @@
 
 ## Automatic formatting
 
-| Mechanism | What it does |
-|-----------|----------------|
-| [`.clang-format`](../.clang-format) | Canonical C++ style (LLVM base, **tabs**, C++20, 100-col) |
-| [`.editorconfig`](../.editorconfig) | Tabs, UTF-8, LF, trim trailing whitespace, one blank line at EOF |
-| [`tools/format.sh`](../tools/format.sh) | Format all of `src/`, `examples/`, `tools/` (never `packs/`) |
-| Pre-commit hook | Formats staged C/C++ before commit. Host hook skips `packs/`; each pack repo has its own hook |
-| CI (`style` job) | `clang-format --dry-run --Werror` on changed first-party files |
-
-**Requires:** `clang-format` on your PATH (LLVM / Visual Studio / MSYS).
+Full formatting, `clang-format` install, editor setup, and hook instructions live in [style.md](style.md).
 
 ```bash
 # Format everything first-party (on Windows, run from Git Bash)
@@ -20,32 +12,13 @@
 ./tools/install-hooks.sh
 ```
 
-Do **not** run the host formatter on `third_party/` or `packs/`. Each pack formats its own `src/` + `examples/` (`packs/<name>/tools/format.sh`, or the pack pre-commit hook). Never format pack `third_party/`.
-
-## Editor setup
-
-`.vscode/` (and any other editor's project folder) is gitignored - your editor config is yours, not repo content. `.editorconfig` covers the cross-editor basics (tabs, LF, trailing newline) natively in most editors. `tools/format.*` and the pre-commit hook are the actual enforcement; format-on-save is a convenience, not a requirement.
-
-If you use VS Code, install `ms-vscode.cpptools`, `ms-vscode.cmake-tools`, and `EditorConfig.EditorConfig`, then add this to your own local `.vscode/settings.json` to wire format-on-save to `.clang-format`:
-
-```json
-{
-  "C_Cpp.formatting": "clangFormat",
-  "C_Cpp.clang_format_style": "file",
-  "[cpp]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.formatOnSave": true },
-  "[c]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.formatOnSave": true },
-  "[h]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.formatOnSave": true }
-}
-```
+Do **not** run the host formatter on `third_party/` or `packs/`. Each pack formats its own first-party sources (`packs/<name>/tools/format.sh`, or the pack pre-commit hook). Never format pack `third_party/`.
 
 ## Style rules
 
-- **Headers:** `#pragma once` only (no include guards).
-- **Indentation:** tabs, width 4 (never spaces for indent).
-- **EOF:** exactly one blank line at the end of the file (trailing newline; no extra empty lines stacked after the last content).
-- **Language:** modern C++20; prefer clear code over cleverness.
-- **Includes:** clang-format `SortIncludes` only ([includes.md](includes.md)). Do not auto-strip; a missing include is worse than an extra one.
-- **Casts:** prefer explicit casts for narrowing and enums.
+See [style.md](style.md) for the full code and documentation style guide (shared by the host and all packs). Key host invariants:
+
+- **Headers:** `#pragma once` only; tabs width 4; one trailing newline at EOF; C++20; `SortIncludes` ([includes.md](includes.md)).
 - **Naming:** host interfaces `I*` live in RigKit `src/` (`IApp`, `IMui`); managers `M*` (`MEcs`, `MWindow`); pack panel bases are plain types (`ImGuiPanel`), not fake host `I*`. Files match type names.
 - **DRY:** one function owns one behavior; do not copy-paste drawers or spawn paths between files.
 - **Instanced:** scene / document / graph / selection state lives on ECS entities and components — no process-wide static for live scene data. Host user prefs may sit on `MSettings` (session chrome).
