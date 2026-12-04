@@ -84,7 +84,7 @@ Artist guide: [nodes.md](nodes.md).
 | **rigVectorEditor** | [rigkid/rigVectorEditor](https://github.com/rigkid/rigVectorEditor) | Edit `CPaths` (translate / delete / nudge) |
 | **rigArtboards** | [rigkid/rigArtboards](https://github.com/rigkid/rigArtboards) | Shared mm editing surface - pan/zoom under cursor, selection gizmo, numeric transform (shells keep content draw + undo) |
 
-Integration app: `packs/rigPlotter/examples/plot`. SVG IO pack example: `packs/rigSvg/examples/svg`.
+Integration app: `packs/rigPlotter/examples/plot`. SVG IO pack example: `packs/rigSvg/examples/svg`. DXF IO pack example: `packs/rigDxf/examples/example-dxf`.
 
 ### Pixel plotter
 
