@@ -110,7 +110,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 | rigVectorEditor | rigPlotComponent, rigTrueType | Wave 2 |
 | rigPainty | plot + finders | Wave 2 |
 | rigImTui | rigTrueType | Wave 2 |
-| rigPdfWrite | unblocked (deps public: rigColorspace, rigLayoutComponent, rigLayout, rigImage) | Wave 2 - list rigLayout/rigImage in pack.json, green CI, then flip |
+| rigPdfWrite | none | Public, Pages live, in `pack-remotes.txt` |
 | rigAudio | rigNode, rigMusicComponent | Wave 2 after music |
 | rigDexed | rigAudio | After audio |
 | rigPlotter | plot family | Wave 5 |
@@ -148,7 +148,7 @@ Flip these private remotes to **public**, then enable Pages (GitHub Actions). Af
 | rigAgentty | Leaf |
 | rigPixelPlotComponent | Pixel data |
 
-Already public and now listed in `pack-remotes.txt`: rigAbletonLink, rigArtboards, rigCadComponent, rigColorspace, rigDocumentShell, rigLayout, rigLayoutComponent, rigNetScan, rigStoryComponent.
+Already public and now listed in `pack-remotes.txt`: rigAbletonLink, rigArtboards, rigCadComponent, rigColorspace, rigDocumentShell, rigLayout, rigLayoutComponent, rigNetScan, rigPdfWrite, rigStoryComponent.
 
 **Not ready yet (CI red / deeper fixes):** rigPlotComponent (example API drift), rigBlend2D (third_party header on CI), remaining Wave 3 isolates, Wave 2 leaves until trunks above are public.
 

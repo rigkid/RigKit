@@ -23,6 +23,7 @@ rigNodeComponent	https://github.com/rigkid/rigNodeComponent.git	main
 rigNodeEditor	https://github.com/rigkid/rigNodeEditor.git	main
 rigObj	https://github.com/rigkid/rigObj.git	main
 rigOsc	https://github.com/rigkid/rigOsc.git	main
+rigPdfWrite	https://github.com/rigkid/rigPdfWrite.git	main
 rigProject	https://github.com/rigkid/rigProject.git	main
 rigProjectComponent	https://github.com/rigkid/rigProjectComponent.git	main
 rigPsd	https://github.com/rigkid/rigPsd.git	main
