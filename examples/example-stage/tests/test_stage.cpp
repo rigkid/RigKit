@@ -2,6 +2,10 @@
 #include <doctest.h>
 
 #include "ecs/MEcs.h"
+#include "AnimSerializers.h"
+#include "CAnimBind.h"
+#include "CAnimSkin.h"
+#include "CAnimTrack.h"
 #include "CAssetRef.h"
 #include "CDrawStyle.h"
 #include "CMesh.h"
@@ -287,4 +291,130 @@ TEST_CASE("ProjectSerializer emits RigWorks 2.0.0 without defaultUnit and with e
 	CHECK(comps.contains("rig.spatial.frame"));
 	CHECK(comps["rig.spatial.frame"]["space"] == "2d");
 	CHECK(comps["rig.spatial.frame"]["unit"] == "mm");
+}
+
+TEST_CASE("ContractImport converts skeletal anim and unparented siblings on foreign 3D frame") {
+	// Blender +Z up, +Y forward, right-handed, ccw, metres:
+	// (x, y, z)_Blender -> (x, z, -y)_RigKit.
+	const char* blenderRig = R"({
+		"rig": "2.0.0",
+		"document": { "title": "Blender rig probe" },
+		"entities": [
+			{
+				"id": "scene",
+				"components": {
+					"rig.meta.named": { "name": "Scene" },
+					"rig.spatial.vertex": {},
+					"rig.spatial.frame": {
+						"space": "3d",
+						"unit": "m",
+						"handedness": "right",
+						"up": "+z",
+						"forward": "+y",
+						"frontFace": "ccw"
+					}
+				}
+			},
+			{
+				"id": "sibling",
+				"components": {
+					"rig.meta.named": { "name": "UnparentedSibling" },
+					"rig.spatial.transform": { "position": [1, 2, 3] }
+				}
+			},
+			{
+				"id": "bone",
+				"components": {
+					"rig.meta.named": { "name": "Tip" },
+					"rig.spatial.relationship": { "parent": "scene" },
+					"rig.spatial.transform": { "position": [0, 0, 1] },
+					"rig.anim.bind": { "position": [0, 0, 1], "scale": [1, 2, 3] }
+				}
+			},
+			{
+				"id": "skinned",
+				"components": {
+					"rig.meta.named": { "name": "Skinned" },
+					"rig.spatial.relationship": { "parent": "scene" },
+					"rig.spatial.transform": { "position": [0, 0, 0] },
+					"rig.geometry.mesh": {
+						"positions": [0, 0, 0, 1, 0, 0, 0, 0, 1],
+						"indices": [0, 1, 2],
+						"mode": "triangles"
+					},
+					"rig.anim.skin": {
+						"skeleton": "scene",
+						"joints": ["bone"],
+						"inverseBind": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-1,1],
+						"jointIndices": [0,0,0,0, 0,0,0,0, 0,0,0,0],
+						"jointWeights": [1,0,0,0, 1,0,0,0, 1,0,0,0]
+					}
+				}
+			},
+			{
+				"id": "track",
+				"components": {
+					"rig.meta.named": { "name": "PosTrack" },
+					"rig.anim.track": {
+						"target": "bone",
+						"propertyKey": "position",
+						"times": [0, 1],
+						"values": [0, 0, 1, 0, 2, 0],
+						"stride": 3
+					}
+				}
+			}
+		]
+	})";
+
+	rigkit::MEcs ecs;
+	rigkit::project::ComponentSerializerRegistry codecs;
+	rigkit::anim::registerProjectSerializers(codecs);
+
+	const auto res = rigkit::project::importContractJson(ecs, blenderRig, "blender-rig", codecs);
+	REQUIRE(res.ok);
+	CHECK(res.skipped.empty());
+
+	// Unparented sibling converted under the single frame root: (1, 2, 3) -> (1, 3, -2).
+	const auto sibIt = res.entities.find("sibling");
+	REQUIRE(sibIt != res.entities.end());
+	const auto& sibXf = ecs.getComponent<rigkit::ecs::CTransform>(sibIt->second);
+	CHECK(sibXf.position.x == doctest::Approx(1.f));
+	CHECK(sibXf.position.y == doctest::Approx(3.f));
+	CHECK(sibXf.position.z == doctest::Approx(-2.f));
+
+	// CAnimBind converted: pos (0,0,1) -> (0,1,0), scale (1,2,3) -> (1,3,2).
+	const auto boneIt = res.entities.find("bone");
+	REQUIRE(boneIt != res.entities.end());
+	REQUIRE(ecs.hasComponent<rigkit::ecs::CAnimBind>(boneIt->second));
+	const auto& bind = ecs.getComponent<rigkit::ecs::CAnimBind>(boneIt->second);
+	CHECK(bind.position.x == doctest::Approx(0.f));
+	CHECK(bind.position.y == doctest::Approx(1.f));
+	CHECK(bind.position.z == doctest::Approx(0.f));
+	CHECK(bind.scale.x == doctest::Approx(1.f));
+	CHECK(bind.scale.y == doctest::Approx(3.f));
+	CHECK(bind.scale.z == doctest::Approx(2.f));
+
+	// CAnimSkin inverseBind translation (0,0,-1) -> (0,-1,0).
+	const auto skinIt = res.entities.find("skinned");
+	REQUIRE(skinIt != res.entities.end());
+	REQUIRE(ecs.hasComponent<rigkit::ecs::CAnimSkin>(skinIt->second));
+	const auto& skin = ecs.getComponent<rigkit::ecs::CAnimSkin>(skinIt->second);
+	REQUIRE(skin.inverseBind.size() == 16);
+	CHECK(skin.inverseBind[12] == doctest::Approx(0.f));
+	CHECK(skin.inverseBind[13] == doctest::Approx(-1.f));
+	CHECK(skin.inverseBind[14] == doctest::Approx(0.f));
+
+	// Unparented CAnimTrack targeting bone converted: (0,0,1) -> (0,1,0) and (0,2,0) -> (0,0,-2).
+	const auto trackIt = res.entities.find("track");
+	REQUIRE(trackIt != res.entities.end());
+	REQUIRE(ecs.hasComponent<rigkit::ecs::CAnimTrack>(trackIt->second));
+	const auto& track = ecs.getComponent<rigkit::ecs::CAnimTrack>(trackIt->second);
+	REQUIRE(track.values.size() == 6);
+	CHECK(track.values[0] == doctest::Approx(0.f));
+	CHECK(track.values[1] == doctest::Approx(1.f));
+	CHECK(track.values[2] == doctest::Approx(0.f));
+	CHECK(track.values[3] == doctest::Approx(0.f));
+	CHECK(track.values[4] == doctest::Approx(0.f));
+	CHECK(track.values[5] == doctest::Approx(-2.f));
 }

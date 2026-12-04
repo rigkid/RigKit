@@ -90,6 +90,8 @@ target_link_libraries(example-stage-tests PRIVATE
 	doctest::doctest
 	rigkit
 	rigComponent
+	rigAnimComponent
+	rigSystems
 	rigProject
 	rigProjectComponent
 	rigSimComponent
@@ -99,6 +101,8 @@ target_include_directories(example-stage-tests PRIVATE
 	"${RIGKIT_DIR}"
 	"${RIGKIT_DIR}/src"
 	"${RIGKIT_DIR}/packs/rigComponent/src"
+	"${RIGKIT_DIR}/packs/rigAnimComponent/src"
+	"${RIGKIT_DIR}/packs/rigSystems/src"
 	"${RIGKIT_DIR}/packs/rigProject/src"
 	"${RIGKIT_DIR}/packs/rigProjectComponent/src"
 	"${RIGKIT_DIR}/packs/rigSimComponent/src"
