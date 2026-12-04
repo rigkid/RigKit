@@ -169,7 +169,12 @@ void ShaderPreviewWindow::renderContents() {
 		m_preview.setSpeed(speed);
 	}
 	ImGui::SameLine();
-	ImGui::Text("FPS %.0f", static_cast<double>(m_preview.fps()));
+	const int fps = engine ? engine->getCurrentFrameRate() : 0;
+	if (fps > 0) {
+		ImGui::Text("FPS %d", fps);
+	} else {
+		ImGui::TextUnformatted("FPS --");
+	}
 
 	ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 	ImGui::TextWrapped("Pick an example here or in the Code Editor tabs - both show the same "

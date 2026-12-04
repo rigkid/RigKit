@@ -13,7 +13,12 @@ description: >-
   MEcs", or "pass the engine in again". It holds the mirror no-set-then-use rule
   (per-call data is a parameter, not retained state), which fires on "state
   machine", "retained state", "setter then draw", "intent flag", "call order",
-  "swappable renderer", or a field written but never read. Data rung before code.
+  "swappable renderer", or a field written but never read. It holds the no
+  behavior-demotion rule: never weaken a documented contract to silence a
+  compile/link error - match the existing owner pattern (Canvas m_engine,
+  IPack::getEngine) instead of inventing APIs or "callers must set X". Fires on
+  "undeclared identifier", "not a member", "workaround", "just default to 0",
+  or "green the build". Data rung before code.
 ---
 
 # RigKit minimal
@@ -125,10 +130,25 @@ Anti-example: `IMui::enableEditMode(bool)` made `RigKitEngine` push the flag int
 
 Correct: `RigKitEngine` owns `m_editModeEnabled` (capability); `Mui::editModeEnabled()` reads it through `m_engine`; `Mui` owns only `m_editMode` (transient). Pull also removes the ordering problem - no pending value, no apply-on-attach - as long as the read happens after `setup()`.
 
+## No behavior demotion
+
+**A green build that deletes or weakens documented behavior is a failed fix.** Compiling is a gate, not a license to shrink the contract.
+
+When a compile or link error blocks you:
+
+1. **Name the contract that must still hold.** Example: `setSamples(-1)` inherits `window().samples` (Compositor / Canvas docs). That sentence survives the fix.
+2. **Search for the same problem already solved** in this repo (`Canvas` + `m_engine`, `IPack::getEngine`, `ImGuiPanel::getEngine`). Match that pattern. Do not invent a static `RigKitEngine::getEngine()` or any other API that is not in the headers.
+3. **Fix where the type lives** (Commandment 7). If the type needs a host pointer, add `setEngine` / constructor arg on that type and wire callers. Do not push the burden to “callers must remember to call `setSamples(window().samples)`” unless that was already the documented API.
+4. **Refuse demotion.** Wrong: delete the inherit path and default to 0 so the file compiles. Wrong: app-side copy of a pack class. Right: same seam Canvas uses, then rebuild dependents.
+
+Anti-example: `Compositor::effectiveSamples` called a non-existent `RigKitEngine::getEngine()`. A dodge removed the inherit and told callers to set samples. The correct fix was `Compositor::setEngine(RigKitEngine*)` and resolve `m_engine->getApp()->window().samples` when samples stay `-1`, then `VectorArtboardOverlay` / the compositor example call `setEngine`.
+
+Before you claim done on a compile fix, answer in one line: **what documented behavior stayed the same?** If the answer is “callers must now remember X,” stop and restore the owner pattern.
+
 ## Not lazy about
 
-Understanding the real flow before climbing; trust-boundary validation; preventing data loss; security; **Pi compile + smooth runtime** (see `AGENTS.md` / pi-host); sensor calibration (hardware is not the ideal spec); anything the user explicitly requested.
+Understanding the real flow before climbing; trust-boundary validation; preventing data loss; security; **Pi compile + smooth runtime** (see `AGENTS.md` / pi-host); sensor calibration (hardware is not the ideal spec); anything the user explicitly requested; **keeping documented behavior intact while fixing compile errors**.
 
 ## Output
 
-Code first. Then at most a few short lines: what was skipped, when to add it.
+Code first. Then at most a few short lines: what was skipped, when to add it. On compile/link fixes, state what documented behavior stayed the same.

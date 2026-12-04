@@ -81,7 +81,7 @@ rig::makeCadBoolean(*ecs, rigkit::ecs::CCadBoolean::Op::Difference, {"stock", "c
 rig::makeCadDimension(*ecs, rigkit::ecs::CCadDimension::Kind::Horizontal, "stock", "cutter",
 					  4.f, false, "span");
 
-// Preset deck. examples/visualizer loads each .rig; rigSystems draws it.
+// Preset deck. packs/rigShowComponent/examples/visualizer loads each .rig; rigSystems draws it.
 auto deck = rig::makeVisualizer(*ecs, "data/presets");
 rig::addVisualizerPreset(*ecs, deck, "data/presets/warm.rig");
 auto listen = rig::makeAudioAnalysis(*ecs);

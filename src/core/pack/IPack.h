@@ -53,8 +53,9 @@ class IPack : public ISettings {
 	void setUrl(const std::string& url) { m_url = url; }
 	void setVersion(const std::string& version) { m_version = version; }
 
-	// Engine access
-	RigKitEngine* getEngine() const;
+	// Engine access (MPack stamps this in registerPack)
+	void setEngine(RigKitEngine* engine) { m_engine = engine; }
+	RigKitEngine* getEngine() const { return m_engine; }
 
 	// Utility functions for packs
 	template <typename T> T* getPack(const std::string& name);
@@ -99,6 +100,8 @@ class IPack : public ISettings {
 
 	// Settings storage
 	json m_settings;
+
+	RigKitEngine* m_engine = nullptr;
 
 	// Helper functions for packs
 	void log(const std::string& message);

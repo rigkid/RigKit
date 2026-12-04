@@ -55,11 +55,27 @@ No particular UI pack. No particular dock model. No GPU editor on light hosts.
 | `IApp::setWindowVisibility*` | Show windows by name |
 | `ImGuiPanel` + `MWindow` | Pack/app ImGui dock panels via `Mui::getWindowManager()` — fulfillment only, not a host `I*` |
 | Dock passthrough / central rect | On `Mui` (and TUI for the GL bed) |
-| File / export / undo / gizmo hooks | Author chrome |
-| `IMui::registerFileThumbnailDecoder` | Pack CPU decoders for file-browser Icons (e.g. **rigSvg** `.svg`) |
+| File / export / undo hooks | Author chrome on `IMui` |
+| Gizmo / About / Image / Item | Author chrome on `Mui` |
+| `Mui::registerFileThumbnailDecoder` | Pack CPU decoders for file-browser Icons (e.g. **rigSvg** `.svg`) — ImGui chrome only |
 | File > Open Recent | `IMui::noteRecentFile` + `setRecentFileOpenHandler`; persisted in `rigkit_settings.json` |
 | App > Workspace | Named dock layouts (`rigImGui` / `IMui::loadWorkspace`): save/load/delete `data/user/workspaces/<name>.ini` (docks + window visibility); active name in `rigkit_settings.json`; startup restores the session autosave, presets seed only the first session. A `[RigVisibility]` section hides every registered window, then shows only names marked visible. Visibility-only files (no `[Docking]`) re-seed docks from the workspace dock builder for that name. |
 | [`IMui::progress()`](../../src/core/util/Progress.h) | Progress chrome (status bar or floating); null when UI detached |
+
+### Standard chrome
+
+Findable host / pack window entry points (open the file, do not invent a parallel panel):
+
+| Entry | Register / open | File |
+|-------|-----------------|------|
+| Toolbar | `IMui::registerToolAction` | `Mui` tool rail |
+| Camera View | `registerCameraViewMenu` / `openCameraView` | `CameraViewWindow.*` |
+| Ortho views | existing helpers | `OrthoViewWindow.*` |
+| Host Layers | `Mui::addHostPanel(HostPanel::Layers)` | `LayersWindow.*` |
+| Host Scene | `Mui::addHostPanel(HostPanel::Scene)` | `SceneWindow.*` |
+| Stack / Layers chrome | row + footer helpers (preview, mask, fold, footer icons) | `StackListChrome.*`, `LayerEyeLock.*` |
+
+Domain Layers panels (`PlotterLayersPanel`, `PpLayersWindow`) stay in their `*Ui` packs and call `StackListChrome`. The Windows panel groups docks by `ImGuiPanel::getCategory()`.
 
 ### Progress
 

@@ -68,7 +68,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.io.bluetooth` | **firmware/esp** A2DP sink | `enabled`. The name is `rig.meta.named`. Classic Bluetooth on the original ESP32 only. ESP32-S3 omits the component. Pairing and PCM stay cache. |
 | `rig.pixel.effect_chain` | **rigPixelPlotComponent** - `CPixelEffectChain` | `stage` image/draw/generate + `effectId` / `enabled` + step `id` / `parentStep` / chain `nextId`. Step `blendMode` / `opacity` / `options` travel as `x.rigkit.pixel_effect_step`. |
 | `rig.pixel.canvas` | **rigPixelPlotComponent** - `CPixelCanvas` | `width` / `height` / `clearRgba` only. Title is `rig.meta.named` on the scene. `exportWithTimestamp` / `preferGpu` on `x.rigkit.pixel_canvas_meta`. |
-| `rig.pixel.source` | **(legacy fold)** → GENERATE step 0 on `rig.pixel.effect_chain` | Removed `CPixelSource`. Load still folds `rig.pixel.source` / `x.rigkit.pixel_source_ext` into feed steps (`image` / `sequence` / `webcam` / `video` / `cast` / synth). New saves never write it. |
+| `rig.pixel.source` | **(legacy fold)** to GENERATE step 0 on `rig.pixel.effect_chain` | Removed `CPixelSource`. Load still folds `rig.pixel.source` / `x.rigkit.pixel_source_ext` into feed steps (`image` / `sequence` / `webcam` / `video` / `cast` / synth). New saves never write it. |
 | `rig.pixel.layer` | **rigPixelPlotComponent** - `CPixelLayer` | `kind` / `rgba` / `maskSource` / entity refs (`image` / `maskAsset` / `maskLayer` / `maskPathEntity` / `groupParent`). No `name` / `visible` / `blendMode` / `opacity` / `index` on this object — those compose `named` + `spatial.layer` + `render.visibility` + `render.blend`. Plot guard is `x.rigkit.pixel_layer_ext.protected`. |
 | `rig.meta.named` | **rigComponent** - `CName` + `MEcs::entityName` | Display name / `stableId`. `ProjectSerializer` writes this from `entityName` — do not register a second codec. |
 | `rig.render.visibility` | **rigComponent** - `CRenderVisibility` | `visible`. Absent = shown. |
@@ -94,7 +94,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.mod.binding` | **rigAnimComponent** - `CModBinding` | `source` / `target` / `propertyKey` / `depth` / `additive` / optional `min` / `max`. |
 | `rig.music.clock` | **rigMusicComponent** - `CMusicClock` | `ticksPerQuarter` / `phaseTicks` / swing / `externalSync` + sync fields. Writers: **rigAudio**, **rigAbletonLink**. |
 | `rig.music.transport` | **rigMusicComponent** - `CMusicTransport` | `playing` / `bpm` / time signature / `positionBeats` / loop window. |
-| `rig.visualizer.deck` | **rigShowComponent** - `CVisualizer` | Playlist + `switchOn` + `output`. `examples/visualizer` loads `.rig` entries. |
+| `rig.visualizer.deck` | **rigShowComponent** - `CVisualizer` | Playlist + `switchOn` + `output`. `packs/rigShowComponent/examples/visualizer` loads `.rig` entries. |
 | `rig.audio.analysis` | **rigShowComponent** - `CAudioAnalysis` | Authored request (`source` / `bandCount` / `features`). Live values stay on the bus. |
 | `rig.picture.analysis` | **rigShowComponent** - `CPictureAnalysis` | Authored request pointed at `source`. |
 | `rig.vision.device` | **rigVisionComponent** - `CVisionDevice` | Authored backend preference only. Live presence is pack cache. |
@@ -164,7 +164,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.pixel.composite` | **rigPixelPlotComponent** - `CPixelComposite` as `x.rigkit.pixel_composite` | Local proposal: enabled / stack policy. |
 | `rig.pixel.map_output` | **rigPixelPlotComponent** - `CPixelMapOutput` as `x.rigkit.pixel_map_output` | Local proposal: projector frame size / enabled. |
 | `rig.pixel.video_texture` | **rigPixelPlotComponent** - `CPixelVideoTexture` as `x.rigkit.pixel_video_texture` | Local proposal: one video placed on the projector frame. |
-| `rig.pixel.source` `cast-receive` | **(legacy fold)** → GENERATE `cast` step | Folded on load; live grab is pack-level `setCastReceiveGrab`. |
+| `rig.pixel.source` `cast-receive` | **(legacy fold)** to GENERATE `cast` step | Folded on load; live grab is pack-level `setCastReceiveGrab`. |
 | `rig.pixel.raster` `derived` / `rebake` | working / output size-only extras | Local proposal so size-only documents validate without fake `rgba[]`. |
 | `rig.spatial.vertex` | No marker component. Pose is `rig.spatial.transform`. An unparented vertex is the scene root. |
 | `rig.paint.stroke_style` | Caps, joins, dash. No POD yet. |
@@ -221,7 +221,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 
 **rigImGui** fulfills **Rig + UI** (seam `IMui`). Show mode detaches it - Rig only. Pick helpers (`EntityPick`) live here; `CSelectable` data lives in **rigComponent**. **rigNodeEditor** dives nestable groups and publishes pins.
 
-**examples/example-esp32** presents `rig.ui.panel` / `rig.ui.control` / `rig.ui.action` from the scene document in a browser page (no `IMui`, no rigImGui). Preference sections come from NVS / `host.*`, not from those UI entities. `rig.ui.group` is not honored on that page yet.
+**examples/example-esp32** presents `rig.ui.panel` / `rig.ui.group` / `rig.ui.control` / `rig.ui.action` from the scene document in a browser page using the shared **rigWebUi** micro-lib (no `IMui`, no rigImGui). Preference sections come from NVS / `host.*` and render through the same widgets.
 
 ## Checklist
 

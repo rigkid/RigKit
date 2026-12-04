@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace rigkit {
 class IPack;
@@ -13,6 +14,8 @@ class PackRegistry {
 	static PackRegistry& instance();
 	void addFactory(const std::string& name, Factory f);
 	std::shared_ptr<IPack> create(const std::string& name) const;
+	/** @brief Names with a factory in this process (linked packs). */
+	std::vector<std::string> registeredNames() const;
 
   private:
 	std::unordered_map<std::string, Factory> m_factories;

@@ -21,6 +21,9 @@ enum class NotificationType { Info, Success, Warning, Error };
  * @brief Host seam for Rig + UI (no UI toolkit in core).
  * @details Surfaces edit ECS/schemas through this seam. Default UI pack is
  * rigImGui. Show/headless/embedded hosts omit UI and remain Rig-compliant.
+ * Gizmo, About, thumbnails, Image/Item menus, and monitor glyphs live on
+ * `Mui` (rigImGui). Central-dock present sizing stays on this seam so Draw
+ * packs can letterbox without linking ImGui.
  * @see docs/contract/seams.md
  * @see docs/contract/ui.md
  * @see https://github.com/rigkid/RigWorks/blob/main/docs/ui.md
@@ -28,20 +31,6 @@ enum class NotificationType { Info, Success, Warning, Error };
 class IMui {
   public:
 	using FileDialogCallback = std::function<void(const std::string& path)>;
-
-	/** @brief CPU RGBA for a file-browser Icons tile. Packs fill this off-thread. */
-	struct FileThumbnailPixels {
-		int w = 0;
-		int h = 0;
-		std::vector<std::uint8_t> rgba;
-	};
-
-	/**
-	 * @brief Decode one file to a thumbnail raster (long edge <= maxEdge).
-	 * @details UTF-8 path. Called on a worker thread. Return false to skip.
-	 */
-	using FileThumbnailDecoder =
-		std::function<bool(const std::string& path, int maxEdge, FileThumbnailPixels& out)>;
 
 	virtual ~IMui() = default;
 
@@ -93,28 +82,6 @@ class IMui {
 
 	/** @brief Active workspace name, or empty when the session layout is unnamed. */
 	virtual std::string currentWorkspace() const { return {}; }
-
-	/**
-	 * @brief When true, dock central node shows the GL framebuffer (plot bed).
-	 * @details Default off so non-plot apps keep a solid dock fill. rigImGui
-	 * maps this to ImGuiDockNodeFlags_PassthruCentralNode.
-	 */
-	virtual void setDockPassthroughCentral(bool enabled) { (void)enabled; }
-	virtual bool dockPassthroughCentral() const { return false; }
-
-	/**
-	 * @brief Window-client rect of the empty central dock (GL bed) when valid.
-	 * @details Origin is the window client top-left (same space as GLFW cursor).
-	 * One-frame lag is normal: dock layout updates during UI render after Draw.
-	 * @return false if unavailable (caller falls back to full window).
-	 */
-	virtual bool centralViewRect(float& outX, float& outY, float& outW, float& outH) const {
-		(void)outX;
-		(void)outY;
-		(void)outW;
-		(void)outH;
-		return false;
-	}
 
 	/**
 	 * @brief Bind app/document undo history for Edit menu and shortcuts.
@@ -189,18 +156,6 @@ class IMui {
 	 * @brief Set file-browser view ("icons" / "details") and persist it.
 	 */
 	virtual void setFileDialogView(const std::string& mode) { (void)mode; }
-
-	/**
-	 * @brief Register a CPU decoder for file-browser Icons (e.g. `.svg`).
-	 * @details Extension is case-insensitive (`.svg` / `svg`). Re-register replaces.
-	 * Default IMui is a no-op so headless hosts ignore it. Packs register from
-	 * `setup()` and `onUiAttached()`.
-	 */
-	virtual void registerFileThumbnailDecoder(const std::string& extension,
-											  FileThumbnailDecoder decoder) {
-		(void)extension;
-		(void)decoder;
-	}
 
 	/**
 	 * @brief Register a File menu row above Export (e.g. New / Open / Save).
@@ -308,43 +263,6 @@ class IMui {
 	}
 
 	/**
-	 * @brief Register an Image menu row (image/canvas operations, e.g. Image Size).
-	 * @details The host draws a top-level Image menu between Edit and View only
-	 *        when at least one row is registered. Same row shape as
-	 *        `registerEditAction`; re-registering the same label + group replaces.
-	 * @param label Menu label (e.g. "Image Size...").
-	 * @param shortcut Optional chord shown in the menu (display only unless also bound).
-	 * @param isEnabled Optional; when set, disables the item when false.
-	 * @param action Invoked when the item is chosen.
-	 * @param group Optional submenu label. Empty = top-level; non-empty nests under it.
-	 */
-	virtual void registerImageAction(const std::string& label, const std::string& shortcut,
-									 std::function<bool()> isEnabled, std::function<void()> action,
-									 const std::string& group = {}) {
-		(void)label;
-		(void)shortcut;
-		(void)isEnabled;
-		(void)action;
-		(void)group;
-	}
-
-	/**
-	 * @brief Register an Item menu row (page-item operations, e.g. Duplicate).
-	 * @details The host draws a top-level Item menu between Edit and Image only
-	 *        when at least one row is registered. Same row shape as
-	 *        `registerEditAction`; re-registering the same label + group replaces.
-	 */
-	virtual void registerItemAction(const std::string& label, const std::string& shortcut,
-									std::function<bool()> isEnabled, std::function<void()> action,
-									const std::string& group = {}) {
-		(void)label;
-		(void)shortcut;
-		(void)isEnabled;
-		(void)action;
-		(void)group;
-	}
-
-	/**
 	 * @brief Register a View menu row (e.g. Pages, or Camera faces under @p group).
 	 * @param label Menu label.
 	 * @param action Invoked when the item is chosen.
@@ -353,8 +271,7 @@ class IMui {
 	 * @param isChecked Optional; when set, the menu row shows a checkmark when true.
 	 */
 	virtual void registerViewAction(const std::string& label, std::function<void()> action,
-									const std::string& shortcut = {},
-									const std::string& group = {},
+									const std::string& shortcut = {}, const std::string& group = {},
 									std::function<bool()> isChecked = {}) {
 		(void)label;
 		(void)action;
@@ -379,53 +296,30 @@ class IMui {
 	}
 
 	/**
-	 * @brief Gizmo op (Select V, Move W, Rotate E, Scale R).
-	 * @details Toolbar rail rows show when Edit Mode is on or a gizmo drawer is set.
-	 * Registered tool actions replace them. Rulers and 2D handles show for a
-	 * bound content view or Edit Mode.
-	 */
-	enum class GizmoOp { Select, Translate, Rotate, Scale };
-	virtual void setGizmoOp(GizmoOp op) { (void)op; }
-	virtual GizmoOp gizmoOp() const { return GizmoOp::Select; }
-
-	/**
-	 * @brief Optional About dialog intro (Help to About). Empty = default blurb + app.json.
-	 * @details Header is always "RigKit" plus `rigkit::version()`. Empty intro keeps the
-	 * host blurb, then app name / version / description / license. Pass a non-empty
-	 * string to replace the intro block (not the RigKit header).
-	 */
-	virtual void setAboutIntro(std::string text) { (void)text; }
-	virtual const std::string& aboutIntro() const {
-		static const std::string empty;
-		return empty;
-	}
-
-	/**
 	 * @brief Progress chrome (status bar or floating). Null when UI is detached.
 	 * @details Thread-safe begin / tick / finish. Show mode to nullptr (Rig only).
 	 */
 	virtual Progress* progress() { return nullptr; }
 
 	/**
-	 * @brief One character on the monitor grid (character-grid chrome).
-	 * @details `x,y` is the cell top-left in window pixels, Y down. `w,h` is the cell.
+	 * @brief When true, present into the empty central dock (GL bed).
+	 * @details Default false. rigImGui `Mui` fulfills; present packs query this
+	 * without linking ImGui. Dock chrome itself stays on `Mui`.
 	 */
-	struct MonitorGlyph {
-		char32_t ch = 0;
-		float x = 0.f;
-		float y = 0.f;
-		float w = 0.f;
-		float h = 0.f;
-	};
+	virtual void setDockPassthroughCentral(bool enabled) { (void)enabled; }
+	virtual bool dockPassthroughCentral() const { return false; }
 
 	/**
-	 * @brief Copy non-space monitor cells into @p out, up to @p cap.
-	 * @return How many glyphs were written. 0 when this chrome is not a cell grid.
+	 * @brief Window-client rect of the empty central dock (GL bed) when valid.
+	 * @details Origin is the main viewport top-left (GLFW cursor space). Default
+	 * false. Present packs (e.g. rigRender3D) use this for the GLES viewport.
 	 */
-	virtual int copyMonitorGlyphs(MonitorGlyph* out, int cap) const {
-		(void)out;
-		(void)cap;
-		return 0;
+	virtual bool centralViewRect(float& outX, float& outY, float& outW, float& outH) const {
+		(void)outX;
+		(void)outY;
+		(void)outW;
+		(void)outH;
+		return false;
 	}
 };
 

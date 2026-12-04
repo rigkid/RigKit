@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "rendering/ITextBackend.h"
+
 namespace rigkit {
 
 enum class RendererType { OpenGL, Blend2D };
@@ -70,6 +72,12 @@ class IRenderer {
 
 	virtual void beginFrame() = 0;
 	virtual void endFrame() = 0;
+	/**
+	 * @brief Re-apply viewport / blend / ortho after a foreign present path.
+	 * @details Default calls `beginFrame()`. FPS overlay and similar host chrome
+	 * use this instead of a second "fake" frame begin.
+	 */
+	virtual void restorePresentState() { beginFrame(); }
 	virtual void clear(const glm::vec4& color) = 0;
 
 	/** @note Always strokes - a line has no interior, so Paint::mode is ignored. */
@@ -92,6 +100,11 @@ class IRenderer {
 	virtual void beginPath() = 0;
 	virtual void moveTo(float x, float y) = 0;
 	virtual void lineTo(float x, float y) = 0;
+	/**
+	 * @brief Cubic curve to (@p x, @p y). OpenGL approximates as `lineTo`.
+	 * @details Host path stroking does not tessellate Beziers; packs that need
+	 * true curves should flatten before the path or use a richer backend.
+	 */
 	virtual void curveTo(float cx1, float cy1, float cx2, float cy2, float x, float y) = 0;
 	virtual void closePath() = 0;
 	virtual void fill(const glm::vec4& color) = 0;
@@ -101,7 +114,14 @@ class IRenderer {
 	virtual void drawText(const std::string& text, float x, float y, const glm::vec4& color) = 0;
 	virtual glm::vec2 getTextBounds(const std::string& text) = 0;
 	/// True when a font pack (e.g. rigVarFont) installed filled text.
-	virtual bool hasFilledText() const { return false; }
+	virtual bool hasFilledText() const { return textBackend() != nullptr; }
+
+	/**
+	 * @brief Optional filled-text pack (e.g. rigVarFont). Null keeps the bar.
+	 * @details Attach through `IRenderer`, not a concrete OpenGLRenderer*.
+	 */
+	virtual void setTextBackend(ITextBackend* backend) { (void)backend; }
+	virtual ITextBackend* textBackend() const { return nullptr; }
 
 	virtual void pushMatrix() = 0;
 	virtual void popMatrix() = 0;

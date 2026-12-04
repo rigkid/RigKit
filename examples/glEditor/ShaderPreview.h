@@ -39,16 +39,7 @@ class ShaderPreview {
 		if (!m_paused) {
 			m_time += dt * m_speed;
 		}
-		m_fpsAccum += dt;
-		m_fpsFrames++;
-		if (m_fpsAccum >= 0.25f) {
-			m_fps = static_cast<float>(m_fpsFrames) / m_fpsAccum;
-			m_fpsAccum = 0.f;
-			m_fpsFrames = 0;
-		}
 	}
-
-	float fps() const { return m_fps; }
 
   private:
 	void ensureFbo(int width, int height);
@@ -72,7 +63,4 @@ class ShaderPreview {
 	bool m_paused = false;
 	float m_speed = 1.f;
 	float m_time = 0.f;
-	float m_fps = 0.f;
-	float m_fpsAccum = 0.f;
-	int m_fpsFrames = 0;
 };

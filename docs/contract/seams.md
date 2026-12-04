@@ -57,7 +57,7 @@ Keep on `IMui` what every chrome must honor: `init` / `shutdown` / `handleInput`
 
 That named-surface API is the portable “window” agreement on the host. Do **not** add `getWindowManager`, `createWindow`, or typed dock panels to `IMui` — that moves ImGui bloat onto the seam every chrome (TUI, ESP web) would have to fake. Do **not** register menu rows as fulfillment draw callbacks (`ImGui::MenuItem` inside a registrar lambda).
 
-Keep on **`Mui`** (rigImGui) what assumes Dear ImGui: tool-rail icon glyphs, dock passthrough and central-node rect, chrome kerning, `addHostPanel`, `setDockLayoutBuilder`, preferences drawers, notifications, `ImGuiPanel` / `MWindow`, viewport overlays. Author code uses `rigImGui::mui()` / `authorMui(engine)` or a held `Mui*`.
+Keep on **`Mui`** (rigImGui) what assumes Dear ImGui: tool-rail icon glyphs, dock passthrough and central-node rect, gizmo / About / monitor glyphs, file-browser thumbnails, Image and Item menus, chrome kerning, `addHostPanel`, `setDockLayoutBuilder`, preferences drawers, notifications, `ImGuiPanel` / `MWindow`, viewport overlays. Author code uses `rigImGui::mui()` / `authorMui(engine)` or a held `Mui*`.
 
 New work does not grow `IMui` with toolkit-shaped methods. When you touch one that still sits on the seam by accident, move it to `Mui` in the same change.
 

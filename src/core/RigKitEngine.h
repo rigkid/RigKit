@@ -62,6 +62,11 @@ class RigKitEngine : public ISettings {
 
 	// Graphics settings control (engine tracks frame rate)
 	void setTargetFrameRate(int fps);
+	/**
+	 * @brief Frames per second over the last half-second of wall time.
+	 * @return 0 until the first sample, and when the rate rounds below 1.
+	 * @details `getDeltaTime` is capped at 0.1s. This rate follows wall time.
+	 */
 	int getCurrentFrameRate() const { return m_currentFps; }
 	int getTargetFrameRate() const { return m_app->settings().graphics.targetFps; }
 	void setVerticalSync(bool enabled);
@@ -84,6 +89,12 @@ class RigKitEngine : public ISettings {
 	 * when sizes match. Keeps app.json 800x600 filling the window.
 	 */
 	void getPresentSize(int& designW, int& designH, int& fbW, int& fbH) const;
+	/**
+	 * @brief Simulation step for this frame, in seconds.
+	 * @details The wall gap between frames, capped at 0.1s. One stall does not
+	 * advance clocks, tweens, and video by more than that. Frame rate is
+	 * `getCurrentFrameRate()`.
+	 */
 	float getDeltaTime() const { return m_deltaTime; }
 
 	// Background clear colour used each frame (for apps without a Canvas)
@@ -139,10 +150,6 @@ class RigKitEngine : public ISettings {
 	IApp* getApp() { return m_app.get(); }
 	const IApp* getApp() const { return m_app.get(); }
 
-	// Global engine access
-	static RigKitEngine* getEngine() { return s_instance; }
-	static void setEngine(RigKitEngine* engine) { s_instance = engine; }
-
 	// ISettings interface
 	json getSettings() const override;
 	void setSettings(const json& settings) override;
@@ -167,6 +174,7 @@ class RigKitEngine : public ISettings {
 
 	uint64_t m_frameCount = 0;
 	float m_deltaTime = 0.0f;
+	int m_deltaClampWarnCount = 0;
 
 	std::unique_ptr<IApp> m_app;
 	std::unique_ptr<MEcs> m_ecsManager;
@@ -178,6 +186,8 @@ class RigKitEngine : public ISettings {
 
 	GLFWwindow* m_window = nullptr;
 	bool m_headless = false;
+	/** @brief True after SUDE Exit / pack cleanup (run or destructor). */
+	bool m_sudeExited = false;
 
 	int m_currentFps = 0;
 	// Tracks whether UI manager init() has been called (pack may call it).
@@ -200,8 +210,5 @@ class RigKitEngine : public ISettings {
 	int m_restoreY = 100;
 	int m_restoreW = 800;
 	int m_restoreH = 600;
-
-	// Global engine instance
-	static RigKitEngine* s_instance;
 };
 } // namespace rigkit

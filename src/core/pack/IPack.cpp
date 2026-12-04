@@ -3,7 +3,6 @@
 #include "MPack.h"
 #include "RigKitEngine.h"
 
-#include <iostream>
 #include <spdlog/spdlog.h>
 
 namespace rigkit {
@@ -122,10 +121,6 @@ void IPack::rigCleanup() {
 	this->cleanup();
 
 	m_initialized = false;
-}
-
-RigKitEngine* IPack::getEngine() const {
-	return RigKitEngine::getEngine();
 }
 
 IPack* IPack::lookupPack(const std::string& name) const {

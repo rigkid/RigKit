@@ -25,7 +25,6 @@
 #include "CPage.h"
 #include "CPath.h"
 #include "CProject.h"
-#include "DocumentEnvelope.h"
 #include "CRectangle.h"
 #include "CRelationship.h"
 #include "CRenderMaterial.h"
@@ -35,6 +34,7 @@
 #include "CTween.h"
 #include "CUiPanel.h"
 #include "ContractImport.h"
+#include "DocumentEnvelope.h"
 #include "ProjectSerializer.h"
 #include "fixture.h"
 #include "rig/create.h"
@@ -757,7 +757,7 @@ TEST_CASE("rigProject round-trips path layer asset text curve via pack codecs") 
 	ecs::CCurve curve;
 	curve.preset = ecs::CCurve::Preset::EaseInOut;
 	curve::applyPreset(curve, curve.preset);
-	CHECK(curve.interp == ecs::CCurve::Interp::Smooth);
+	CHECK(curve.interp == ecs::CCurve::Interp::Bezier);
 	ecs.addComponent<ecs::CCurve>(ramp, curve);
 
 	REQUIRE(docPack->serializer().save(ecs, path));
@@ -796,7 +796,7 @@ TEST_CASE("rigProject round-trips path layer asset text curve via pack codecs") 
 
 	REQUIRE(ecs.hasComponent<ecs::CCurve>(rampE));
 	CHECK(ecs.getComponent<ecs::CCurve>(rampE).preset == ecs::CCurve::Preset::EaseInOut);
-	CHECK(ecs.getComponent<ecs::CCurve>(rampE).interp == ecs::CCurve::Interp::Smooth);
+	CHECK(ecs.getComponent<ecs::CCurve>(rampE).interp == ecs::CCurve::Interp::Bezier);
 
 	std::filesystem::remove(path);
 }

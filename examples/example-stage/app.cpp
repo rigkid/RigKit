@@ -89,7 +89,7 @@ namespace {
 
 void dockEditor(rigkit::Mui* mui) {
 	mui->setDockPassthroughCentral(true);
-	mui->setGizmoOp(rigkit::IMui::GizmoOp::Translate);
+	mui->setGizmoOp(rigkit::Mui::GizmoOp::Translate);
 	if (auto* wm = mui->getWindowManager()) {
 		wm->hideWindow("Texture Paint");
 	}

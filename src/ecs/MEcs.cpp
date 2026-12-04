@@ -32,6 +32,16 @@ entt::entity MEcs::createEntity(const std::string& name) {
 	return entity;
 }
 
+void MEcs::trackEntity(entt::entity entity) {
+	if (entity == entt::null || !m_registry.valid(entity)) {
+		return;
+	}
+	if (std::find(m_entities.begin(), m_entities.end(), entity) != m_entities.end()) {
+		return;
+	}
+	m_entities.push_back(entity);
+}
+
 void MEcs::destroyEntity(entt::entity entity) {
 	for (auto it = m_namedEntities.begin(); it != m_namedEntities.end(); ++it) {
 		if (it->second == entity) {

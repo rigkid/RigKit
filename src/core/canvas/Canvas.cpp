@@ -20,9 +20,6 @@ struct Canvas::Impl {
 	GLuint colorTexture = 0;
 	GLuint colorRenderbuffer = 0;
 	GLuint depthRenderbuffer = 0;
-	GLuint shaderProgram = 0;
-	GLuint VAO = 0;
-	GLuint VBO = 0;
 	int appliedSamples = 1;
 	mutable bool resolveDirty = false;
 };
@@ -57,21 +54,11 @@ Canvas::Canvas(const CanvasSettings& settings, RigKitEngine* engine)
 	  m_impl(std::make_unique<Impl>()), m_graphics(std::make_shared<Graphics>()), m_engine(engine) {
 	m_graphics->setCanvasSize(m_width, m_height);
 	initFramebuffer();
-	initShaders();
 	clear(1.0f, 1.0f, 1.0f, 1.0f);
 }
 
 Canvas::~Canvas() {
 	destroyFramebuffer();
-	if (m_impl->shaderProgram) {
-		glDeleteProgram(m_impl->shaderProgram);
-	}
-	if (m_impl->VAO) {
-		glDeleteVertexArrays(1, &m_impl->VAO);
-	}
-	if (m_impl->VBO) {
-		glDeleteBuffers(1, &m_impl->VBO);
-	}
 }
 
 void Canvas::resize(int width, int height) {
@@ -231,90 +218,6 @@ void Canvas::initFramebuffer() {
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(prevFbo));
-}
-
-void Canvas::initShaders() {
-#if defined(RIGKIT_GLES)
-	// GLES2 / ANGLE / Pi - GLSL ES 1.00 (no layout qualifiers).
-	const char* vertexShaderSource = R"(
-		#version 100
-		attribute vec3 aPos;
-		attribute vec2 aTexCoord;
-		varying vec2 TexCoord;
-		uniform mat4 model;
-		uniform mat4 projection;
-		void main() {
-			gl_Position = projection * model * vec4(aPos, 1.0);
-			TexCoord = aTexCoord;
-		}
-	)";
-	const char* fragmentShaderSource = R"(
-		#version 100
-		precision mediump float;
-		varying vec2 TexCoord;
-		uniform sampler2D texture1;
-		void main() {
-			gl_FragColor = texture2D(texture1, TexCoord);
-		}
-	)";
-#else
-	const char* vertexShaderSource = R"(
-		#version 330 core
-		layout (location = 0) in vec3 aPos;
-		layout (location = 1) in vec2 aTexCoord;
-		out vec2 TexCoord;
-		uniform mat4 model;
-		uniform mat4 projection;
-		void main() {
-			gl_Position = projection * model * vec4(aPos, 1.0);
-			TexCoord = aTexCoord;
-		}
-	)";
-	const char* fragmentShaderSource = R"(
-		#version 330 core
-		out vec4 FragColor;
-		in vec2 TexCoord;
-		uniform sampler2D texture1;
-		void main() {
-			FragColor = texture(texture1, TexCoord);
-		}
-	)";
-#endif
-
-	GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-	glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-	glCompileShader(vertexShader);
-
-	GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-	glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-	glCompileShader(fragmentShader);
-
-	m_impl->shaderProgram = glCreateProgram();
-	glAttachShader(m_impl->shaderProgram, vertexShader);
-	glAttachShader(m_impl->shaderProgram, fragmentShader);
-#if defined(RIGKIT_GLES)
-	glBindAttribLocation(m_impl->shaderProgram, 0, "aPos");
-	glBindAttribLocation(m_impl->shaderProgram, 1, "aTexCoord");
-#endif
-	glLinkProgram(m_impl->shaderProgram);
-
-	glDeleteShader(vertexShader);
-	glDeleteShader(fragmentShader);
-
-	// Set up vertex data
-	glGenVertexArrays(1, &m_impl->VAO);
-	glGenBuffers(1, &m_impl->VBO);
-
-	glBindVertexArray(m_impl->VAO);
-	glBindBuffer(GL_ARRAY_BUFFER, m_impl->VBO);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 5, NULL, GL_DYNAMIC_DRAW);
-
-	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-	glEnableVertexAttribArray(1);
-	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-
-	glBindVertexArray(0);
 }
 
 void Canvas::switchRenderer(RendererType type) {

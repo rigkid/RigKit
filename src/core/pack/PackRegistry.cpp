@@ -14,3 +14,12 @@ std::shared_ptr<rigkit::IPack> rigkit::PackRegistry::create(const std::string& n
 	auto it = m_factories.find(name);
 	return it == m_factories.end() ? nullptr : it->second();
 }
+
+std::vector<std::string> rigkit::PackRegistry::registeredNames() const {
+	std::vector<std::string> names;
+	names.reserve(m_factories.size());
+	for (const auto& [name, _] : m_factories) {
+		names.push_back(name);
+	}
+	return names;
+}

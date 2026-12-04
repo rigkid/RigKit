@@ -76,7 +76,6 @@ class Canvas : public ISettings {
 	void initFramebuffer();
 	void resolveIfNeeded() const;
 	int requestedSamples() const;
-	void initShaders();
 
 	int m_width;
 	int m_height;

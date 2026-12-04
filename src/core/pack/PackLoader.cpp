@@ -32,20 +32,16 @@ bool rigkit::PackLoader::registerPack(MPack* packManager, const std::string& pac
 		return false;
 	}
 
-	// Use the PackRegistry to create the pack
 	auto pack = PackRegistry::instance().create(packName);
 	if (pack) {
 		packManager->registerPack(pack);
 		return true;
-	} else {
-		spdlog::error("[PackLoader] Unknown pack: {}", packName);
-		return false;
 	}
+	spdlog::error("[PackLoader] Unknown pack: {} (not in PackRegistry for this link)", packName);
+	return false;
 }
 
 std::vector<std::string> rigkit::PackLoader::getAvailablePackNames() {
-	// rigImGui = default UI pack. rigImTui = character-grid compositor. Not required by SUDE.
-	return {"rigImGui",		 "rigImTui",  "rigBlend2D",	 "rigRender3D",
-			"rigObj",		 "rigAssimp", "rigMeshEdit", "rigNodeComponent",
-			"rigNodeEditor", "rigOsc",	  "rigMarkdown", "rigTemplate"};
+	// Factories registered at static init for packs linked into this binary.
+	return PackRegistry::instance().registeredNames();
 }

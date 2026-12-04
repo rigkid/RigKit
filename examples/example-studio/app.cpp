@@ -26,7 +26,7 @@
 #include "CPath.h"
 #include "ParsedPathDoc.h"
 #include "PixelDoc.h"
-#include "PlotDoc.h"
+#include "VectorDoc.h"
 
 #include <spdlog/spdlog.h>
 
@@ -58,6 +58,7 @@ void StudioApp::seedVector() {
 	letter.paths.pathColors.push_back({0.2f, 0.45f, 0.9f, 1.f});
 	parsed.layers.push_back(std::move(letter));
 	m_plotter->doc().commitParsed(parsed, true);
+	m_plotter->doc().meta().name = "Studio";
 }
 
 void StudioApp::seedPixel() {

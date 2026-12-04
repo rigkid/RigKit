@@ -123,6 +123,7 @@ See [docs/authoring.md](docs/authoring.md).
 | FGF print PODs | **rigPrintComponent** - DATA ONLY (`CPrint*`, `rig.print.*`) |
 | Ginger CLI + Z compression | **rigSlice** - CODE / IO, **leaf**, desktop FGF (**Pi risk**) |
 | Moonraker / Klipper | **rigMoonraker** - CODE / IO, **leaf** on **rigNet** + **rigPrintComponent** |
+| OS web view | **rigWebView** - CODE, **leaf** (WebView2 on Windows; stub elsewhere) |
 | Mesh edit TRS on selection | **rigMeshEdit** - CODE (needs **rigImGui**) |
 | Properties / themes / fonts | **rigImGui** (catalog-driven Properties; style kit) |
 | Project envelope PODs | **rigProjectComponent** - DATA ONLY (`CProject`, `CPage`, `FaceInsets`) |
@@ -131,6 +132,7 @@ See [docs/authoring.md](docs/authoring.md).
 | Node graph editor UI | **rigNodeEditor** |
 | Color model, swatches, grey value / harmony / separation tools | **rigColorspace** - DATA + pure helpers |
 | FBO layer compositor + masks | **rigCompositor** |
+| XY oscilloscope | **rigScope** - CODE / IO leaf on **rigAudio** (`publishScopeLayer` + `XyScopeSynth`) |
 | Serial port + monitor | **rigSerial** - CODE / IO (`CSerial` / `rig.io.serial`; trunk for GRBL / Enttec) |
 | TCP / WebSocket streams | **rigNet** - CODE / IO (`TcpStream`, `WsClient`; trunk for **rigGrbl** Telnet / WS) |
 | DMX512 universe buffer | **rigDmx** - CODE / IO (trunk; no sockets, no USB) |
@@ -171,7 +173,7 @@ If you are an agent whose tool needs its own project-level rule or skill folder 
 - **DRY + instanced** - one function owns one behavior (no copy-paste drawers). Scene / document / graph / selection live on ECS entities and components — no process-wide static for live scene data. `MSettings` chrome prefs are OK. [docs/contributing.md](docs/contributing.md#style-rules).
 - **Format:** tabs, clang-format; exactly one blank line at EOF; `tools/format.*` on first-party code only - never `third_party/` (including pack vendored trees).
 - **In-org packs:** Basics as submodules - `rigComponent`, `rigSystems`, `rigProject`, `rigImGui`. Optional packs: local clone or CPM at `app.json` **`ref`**. New pack scaffold: [`templates/rigTemplate`](templates/rigTemplate/). No runtime git update in the host - `tools/rigpack.py` (developer / configure-time pin manager) / `tools/publish-template` ([packs/README.md](packs/README.md#pinning)).
-- **Fix shared code where it lives** (Commandment 7). A defect in `src/`, a pack, or a vendored tree (`packs/<pack>/third_party/`, a submodule) is fixed there and the app rebuilds against it; an app-side copy or workaround leaves the bug in every other RigKit app and forks the API. App-only behaviour still belongs in the app. Submodule: commit inside the submodule, then bump the pointer in the host; push both (pack CI runs from the pack repo).
+- **Fix shared code where it lives** (Commandment 7). A defect in `src/`, a pack, or a vendored tree (`packs/<pack>/third_party/`, a submodule) is fixed there and the app rebuilds against it; an app-side copy or workaround leaves the bug in every other RigKit app and forks the API. App-only behaviour still belongs in the app. Submodule: commit inside the submodule, then bump the pointer in the host; push both (pack CI runs from the pack repo). **No behavior demotion:** do not delete, weaken, or “callers must remember X” a documented contract to silence a compile/link error. Search for the same problem already solved (e.g. `Canvas` + `m_engine` for `window().samples`) and match that pattern; do not invent APIs that are not in the headers. If the type needs a host pointer or seam, add it where the type lives and wire callers. Detail: [rigkit-minimal](skills/rigkit-minimal/SKILL.md#no-behavior-demotion).
 - **Naming:** host interfaces `I*` live in RigKit `src/`; managers `M*`; files match type names. Capability unit = **pack** (`packs/`, `pack.json`, `IPack` / `MPack`) - never “addon”. **One id:** spoken name = folder = `pack.json` `"name"` = `app.json` `"name"`. The CMake target matches that id for a product. An app whose parent folder is `examples/` builds as `example-<name>` unless the name already starts with `example-` or `example_` (`add_rigkit_application`), so a demo exe is never a bare short name. Product apps use a brand id (no `app-` / `example-` prefix). Survey [docs/packs_catalog.md](docs/packs_catalog.md) before scaffolding a new pack. Suffixes: `*Component` = data, `*Edit` = CODE ops, `*Ui` = IMui chrome (named after the engine or domain). New data packs use `*Component`. Shipped data packs that do not: `rigColorspace`, `rigComposition`. Code packs should ship an example; data packs do not need one. Historical `*Editor` ids stay. [packs/README.md](packs/README.md#naming). **Host** = runtime pillar; **Canvas** = render surface / FBO type. See [docs/apps_creating.md](docs/apps_creating.md).
 - **UI text:** no emoji in UI or comments (IconFont ok in `rigImGui`). No unicode arrows in Markdown - write “to”, “then”, or “>” for menus ([rigkit-comments](skills/rigkit-comments/SKILL.md)).
 - **Public API docs:** Doxygen-compatible tags (`@brief`, `@param`, `@return`, ...); usage first, and say what it does not do ([rigkit-comments](skills/rigkit-comments/SKILL.md)). Generate HTML: `cmake --build build --target docs` writes `build/docs/api/html/index.html`. **Next-year rule:** write as if someone reads this next year - never “day-one”, formerly, or rename archaeology.
@@ -184,7 +186,7 @@ If you are an agent whose tool needs its own project-level rule or skill folder 
 | [rigkit-data](skills/rigkit-data/SKILL.md) | Components, properties, schemas, data vs code, **which pack owns a component** |
 | [rigkit-contract](skills/rigkit-contract/SKILL.md) | SUDE-ECS-UI Contract, Host, IMui, host seams / `I*`, Pi/ESP32, packs |
 | [rigkit-build](skills/rigkit-build/SKILL.md) | CMake, format, hooks, Pi verify, fast rebuild habits, **local CI before commit**, git commits (no trailers), **PRs against `main`** |
-| [rigkit-minimal](skills/rigkit-minimal/SKILL.md) | Avoid over-build; data before code; Pi-light; rebuild-cheap |
+| [rigkit-minimal](skills/rigkit-minimal/SKILL.md) | Avoid over-build; data before code; Pi-light; rebuild-cheap; **no behavior demotion** on compile fixes |
 | [rigkit-deslop](skills/rigkit-deslop/SKILL.md) | `deslop` / clean AI or migration leftovers; finish vs delete |
 | [rigkit-comments](skills/rigkit-comments/SKILL.md) | Usage first, clear limits, Doxygen; first-party docs (next-year rule; no archaeology) |
 | [rigkit-git-safety](skills/rigkit-git-safety/SKILL.md) | Secrets/PII/copyright checklist before staging, committing, or pushing |

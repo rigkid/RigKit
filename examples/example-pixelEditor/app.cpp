@@ -3,29 +3,29 @@
 #include "rendering/U_gladGlfw.h"
 #include "core/IMui.h"
 #include "core/RigKitEngine.h"
+#include "core/json.h"
 #include "core/pack/MPack.h"
 #include "core/util/AppPaths.h"
 #include "core/util/CommandLineArgs.h"
-#include "packs/rigColorspace/src/ColorProfiles.h"
-#include "packs/rigColorspace/src/rigColorspace.h"
+#include "ecs/MEcs.h"
 #include "packs/rigColibri/src/ColibriChat.h"
 #include "packs/rigColibri/src/rigColibri.h"
+#include "packs/rigColorspace/src/ColorProfiles.h"
+#include "packs/rigColorspace/src/rigColorspace.h"
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigGenImage/src/GenImageModels.h"
 #include "packs/rigGenImage/src/GenImageRequest.h"
 #include "packs/rigGenImage/src/GenImageService.h"
 #include "packs/rigGenImage/src/rigGenImage.h"
-#include "packs/rigPixelPlotter/src/RasterIO.h"
 #include "packs/rigImGui/src/rigImGui.h"
 #include "packs/rigPixelPlotComponent/src/rigPixelPlotComponent.h"
+#include "packs/rigPixelPlotter/src/RasterIO.h"
 #include "packs/rigPixelPlotter/src/rigPixelPlotter.h"
 #include "packs/rigPixelPlotterUi/src/rigPixelPlotterUi.h"
 #include "packs/rigProject/src/Rigz.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigPsd/src/rigPsd.h"
 #include "packs/rigSystems/src/rigSystems.h"
-#include "core/json.h"
-#include "ecs/MEcs.h"
 #include "CAssetRef.h"
 #include "CCurve.h"
 #include "CPixelAdjustment.h"
@@ -372,10 +372,9 @@ bool PixelEditorApp::runSmoke() {
 			doc.bumpLayerContent(paint);
 			(void)doc.render();
 			// Full paint must differ from both zero-fill and zero-opacity presents.
-			const bool fillWorked =
-				full != emptyFill && emptyFill == emptyOp &&
-				(full[0] != emptyFill[0] || full[1] != emptyFill[1] || full[2] != emptyFill[2] ||
-				 full[3] != emptyFill[3]);
+			const bool fillWorked = full != emptyFill && emptyFill == emptyOp &&
+									(full[0] != emptyFill[0] || full[1] != emptyFill[1] ||
+									 full[2] != emptyFill[2] || full[3] != emptyFill[3]);
 			if (!fillWorked) {
 				spdlog::error("pixelEditor smoke: Fill does not affect present "
 							  "(full={},{},{},{} zeroFill={},{},{},{} zeroOp={},{},{},{})",
@@ -481,7 +480,7 @@ bool PixelEditorApp::runSmoke() {
 			const std::string tipPath = AppPaths::joinPath(tipDir, "tip.png");
 			auto tipBrush = brush;
 			tipBrush.tipPath = tipPath;
-			if (!doc.exportPng(tipPath) || !doc.paintDab(paint, 250.f, 200.f, tipBrush)) {
+			if (!doc.exportFile(tipPath) || !doc.paintDab(paint, 250.f, 200.f, tipBrush)) {
 				spdlog::error("pixelEditor smoke: tip dab failed");
 				return false;
 			}
@@ -605,17 +604,17 @@ bool PixelEditorApp::runSmoke() {
 	const std::string exportDir = AppPaths::joinPath(AppPaths::getDataDir(), "export");
 	std::filesystem::create_directories(exportDir);
 	const std::string png = AppPaths::joinPath(exportDir, "smoke.png");
-	if (!doc.exportPng(png) || !std::filesystem::exists(png)) {
+	if (!doc.exportFile(png) || !std::filesystem::exists(png)) {
 		spdlog::error("pixelEditor smoke: PNG export failed");
 		return false;
 	}
 	// PSD before .rig: paint rasters live in memory / GPU, not in the project envelope.
 	const std::string psd = AppPaths::joinPath(exportDir, "smoke.psd");
-	if (!doc.savePsd(psd) || !std::filesystem::exists(psd)) {
+	if (!doc.exportFile(psd) || !std::filesystem::exists(psd)) {
 		spdlog::error("pixelEditor smoke: PSD write failed");
 		return false;
 	}
-	if (!doc.loadPsd(psd)) {
+	if (!doc.importFile(psd)) {
 		spdlog::error("pixelEditor smoke: PSD read failed");
 		return false;
 	}
@@ -655,11 +654,11 @@ bool PixelEditorApp::runSmoke() {
 		cR.rgba[3] = 40;
 		++doc.ecs().getComponent<rigkit::ecs::CPixelLayer>(cmykPaint).contentVersion;
 		const std::string cmykPsd = AppPaths::joinPath(exportDir, "smoke_cmyk.psd");
-		if (!doc.savePsd(cmykPsd) || !std::filesystem::exists(cmykPsd)) {
+		if (!doc.exportFile(cmykPsd) || !std::filesystem::exists(cmykPsd)) {
 			spdlog::error("pixelEditor smoke: CMYK PSD write failed");
 			return false;
 		}
-		if (!doc.loadPsd(cmykPsd) || !doc.canvas().isCmyk()) {
+		if (!doc.importFile(cmykPsd) || !doc.canvas().isCmyk()) {
 			spdlog::error("pixelEditor smoke: CMYK PSD read failed mode={}",
 						  doc.canvas().colorMode);
 			return false;
@@ -728,9 +727,9 @@ bool PixelEditorApp::runSmoke() {
 		auto& live = m_plotter->doc();
 		if (live.canvas().title != "smoke" || live.canvas().width != file.w ||
 			live.canvas().height != file.h || !live.render()) {
-			spdlog::error(
-				"pixelEditor smoke: File Open image bad title='{}' {}x{} (file {}x{})",
-				live.canvas().title, live.canvas().width, live.canvas().height, file.w, file.h);
+			spdlog::error("pixelEditor smoke: File Open image bad title='{}' {}x{} (file {}x{})",
+						  live.canvas().title, live.canvas().width, live.canvas().height, file.w,
+						  file.h);
 			return false;
 		}
 		bool imageOn = false;
@@ -976,19 +975,20 @@ bool PixelEditorApp::runSmoke() {
 				return false;
 			}
 			const std::string tif = AppPaths::joinPath(exportDir, "smoke_cmyk.tif");
-			if (!live.exportImage(tif) || !std::filesystem::exists(tif)) {
+			if (!live.exportFile(tif) || !std::filesystem::exists(tif)) {
 				spdlog::error("pixelEditor smoke: CMYK TIFF export failed");
 				return false;
 			}
 			const std::string cmykPsdIcc = AppPaths::joinPath(exportDir, "smoke_cmyk_icc.psd");
-			if (!live.savePsd(cmykPsdIcc) || !live.loadPsd(cmykPsdIcc) || !live.canvas().isCmyk()) {
+			if (!live.exportFile(cmykPsdIcc) || !live.importFile(cmykPsdIcc) ||
+				!live.canvas().isCmyk()) {
 				spdlog::error("pixelEditor smoke: CMYK PSD (ICC path) failed");
 				return false;
 			}
 			spdlog::info("pixelEditor smoke: CMYK mode + TIFF + PSD ok");
 
 			const std::string pdfPath = AppPaths::joinPath(exportDir, "smoke_pdfx.pdf");
-			if (!live.exportPdf(pdfPath) || !std::filesystem::exists(pdfPath)) {
+			if (!live.exportFile(pdfPath) || !std::filesystem::exists(pdfPath)) {
 				spdlog::error("pixelEditor smoke: Export PDF/X failed");
 				return false;
 			}

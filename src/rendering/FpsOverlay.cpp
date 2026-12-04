@@ -10,10 +10,6 @@
 namespace rigkit {
 namespace {
 
-int g_shown = 0;
-int g_frames = 0;
-float g_age = 0.f;
-
 uint16_t glyphBits(char c) {
 	switch (c) {
 	case '0':
@@ -108,24 +104,12 @@ void drawFps(IRenderer& r, int fps) {
 
 } // namespace
 
-void presentFpsOverlay(IRenderer& renderer, int instantFps, float dt) {
-	if (dt > 0.f) {
-		++g_frames;
-		g_age += dt;
-		if (g_age >= 0.25f) {
-			g_shown = static_cast<int>(static_cast<float>(g_frames) / g_age + 0.5f);
-			g_age = 0.f;
-			g_frames = 0;
-		}
-	}
-	if (g_shown <= 0) {
-		g_shown = instantFps;
-	}
-	if (g_shown <= 0) {
+void presentFpsOverlay(IRenderer& renderer, int fps) {
+	if (fps <= 0) {
 		return;
 	}
 	renderer.resetMatrix();
-	drawFps(renderer, g_shown);
+	drawFps(renderer, fps);
 }
 
 } // namespace rigkit

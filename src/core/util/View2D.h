@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 #include <algorithm>
+#include <cmath>
 
 namespace rigkit {
 
@@ -61,7 +62,10 @@ struct View2D {
 	void applyScrollZoom(float scrollDelta, float pivotSx, float pivotSy) {
 		updateDerived();
 		const glm::vec2 contentUnder = toContent(pivotSx, pivotSy);
-		zoom *= (scrollDelta > 0.f) ? 1.1f : (1.f / 1.1f);
+		// One notch (delta ±1) is 10%. A coalesced wheel keeps every notch;
+		// the sign-only step threw the rest away and made a fast scroll crawl.
+		const float notches = (std::clamp)(scrollDelta, -32.f, 32.f);
+		zoom *= std::pow(1.1f, notches);
 		zoom = (std::clamp)(zoom, zoomMin, zoomMax);
 		updateDerived();
 		const glm::vec2 screenAfter = toScreen(contentUnder.x, contentUnder.y);

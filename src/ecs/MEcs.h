@@ -15,7 +15,6 @@
 #include "rendering/IRenderer.h"
 
 namespace rigkit {
-class MRendering;
 
 /// Logged once per data type whose fields never reach the inspector. Out of
 /// line so no header pulls a logger in behind it.
@@ -23,9 +22,10 @@ void warnComponentHasNoProperties(const std::string& name);
 
 /**
  * @brief One parked entity world.
- * @details The registry, `createEntity` names, and the entity list move
- * together. The component catalog, systems, and the event bus stay on `MEcs`.
- * Dropping this object runs component destructors for the parked world.
+ * @details The registry (including per-document `registry.ctx()`), `createEntity`
+ * names, and the entity list move together. The component catalog, systems,
+ * `hostCtx()`, and the event bus stay on `MEcs`. Dropping this object runs
+ * component destructors for the parked world.
  */
 struct EcsDocument {
 	entt::registry registry;
@@ -47,6 +47,13 @@ class MEcs : public ISettings {
 	void shutdown() {}
 
 	entt::entity createEntity(const std::string& name = "");
+	/**
+	 * @brief Remember an entity created on registry() outside createEntity.
+	 * @details Document load builds resource rows with registry().create().
+	 * They are real entities; this puts them on the host list. A second call
+	 * for the same entity does nothing.
+	 */
+	void trackEntity(entt::entity entity);
 	void destroyEntity(entt::entity entity);
 	entt::entity findEntity(const std::string& name);
 
@@ -99,8 +106,8 @@ class MEcs : public ISettings {
 
 	/**
 	 * @brief Swap the live entity world with a parked one.
-	 * @details Does not touch systems, the component catalog, or the event bus.
-	 * Use `clear()` on the live world to destroy its entities.
+	 * @details Does not touch systems, the component catalog, `hostCtx()`, or
+	 * the event bus. Use `clear()` on the live world to destroy its entities.
 	 */
 	void exchangeDocument(EcsDocument& parked);
 
@@ -111,15 +118,19 @@ class MEcs : public ISettings {
 	entt::registry& registry() { return m_registry; }
 	const entt::registry& registry() const { return m_registry; }
 
+	/**
+	 * @brief Host-scoped EnTT context that survives `clear()` and `exchangeDocument()`.
+	 * @details Use for pack capability/service registries filled once in `setup()`
+	 * (format codecs, finder/pipeline/emit dispatch). Per-document runtime state
+	 * that should travel with a parked world belongs on `registry().ctx()`.
+	 */
+	entt::registry::context& hostCtx() { return m_hostCtx; }
+	const entt::registry::context& hostCtx() const { return m_hostCtx; }
+
 	/** @brief Name passed to createEntity, or empty if unnamed. */
 	std::string entityName(entt::entity entity) const;
 	/** @brief Bind `rig.meta.named` — unique among live entities (suffix on clash). */
 	void setEntityName(entt::entity entity, const std::string& name);
-
-	void setRenderingManager(MRendering* renderingManager) {
-		m_renderingManager = renderingManager;
-	}
-	MRendering* getRenderingManager() const { return m_renderingManager; }
 
 	void setPresentRenderer(IRenderer* renderer) { m_presentRenderer = renderer; }
 	IRenderer* getPresentRenderer() const { return m_presentRenderer; }
@@ -135,10 +146,10 @@ class MEcs : public ISettings {
 	void storeSystem(const std::string& name, SystemPhase phase, SystemFn fn);
 
 	entt::registry m_registry;
+	entt::registry::context m_hostCtx{entt::registry::allocator_type{}};
 	std::unordered_map<std::string, entt::entity> m_namedEntities;
 	std::vector<entt::entity> m_entities;
 
-	MRendering* m_renderingManager = nullptr;
 	IRenderer* m_presentRenderer = nullptr;
 	std::unique_ptr<ecs::SEvent> m_eventSystem;
 

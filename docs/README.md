@@ -36,9 +36,19 @@ Portable Rig rules (with RigKit notes). Full intro: [contract/README.md](contrac
 | [packs_catalog.md](packs_catalog.md) | Known and planned packs |
 | [packs.md](packs.md) | What a pack is; layout and naming |
 | [packs_using.md](packs_using.md) | Using ECS packs from apps and other packs |
-| [pack_boundary_plan.md](pack_boundary_plan.md) | Pack data/code boundary repair: decisions and phased work |
-| [rigplotterui_mui_plan.md](rigplotterui_mui_plan.md) | rigPlotterUi Mui API repair: grouped actions, Fit Curves preference |
 | [../packs/README.md](../packs/README.md) | pinning, examples, CI, scaffold |
+| [TODO.md](TODO.md) | Working list: plan index + non-plan backlog |
+
+## Plans
+
+Long-form living checklists. Progress summary: [TODO.md](TODO.md).
+
+| Doc | Purpose |
+|-----|---------|
+| [plan_pack_public.md](plan_pack_public.md) | Pack public graduation waves |
+
+Boundary policy: [packs_using.md](packs_using.md). Near-term tasks:
+[TODO.md](TODO.md). Observations: [notes.md](notes.md).
 
 ## Apps and examples
 

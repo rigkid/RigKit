@@ -90,15 +90,28 @@ void applyWindowIcon(GLFWwindow* window, const WindowSettings& ws, const std::st
 
 } // namespace
 
-// Initialize static member
-RigKitEngine* RigKitEngine::s_instance = nullptr;
-
 RigKitEngine::~RigKitEngine() {
 	if (m_settingsManager) {
 		m_settingsManager->saveToDisk();
 	}
-	// Clear global engine instance
-	s_instance = nullptr;
+	// Headless / never-ran: still run Exit + pack cleanup once.
+	if (!m_sudeExited) {
+		if (m_app) {
+			m_app->rigExit();
+		}
+		if (m_packManager) {
+			m_packManager->cleanupAll();
+		}
+		m_sudeExited = true;
+	}
+	if (m_window) {
+		detachUiManager();
+		m_canvasManager.reset();
+		m_renderingManager.reset();
+		glfwDestroyWindow(m_window);
+		m_window = nullptr;
+		glfwTerminate();
+	}
 }
 
 RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app) : RigKitEngine(std::move(app), json{}) {}
@@ -116,8 +129,6 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 	  m_renderingManager(std::make_unique<MRendering>()),
 	  m_canvasManager(std::make_unique<MCanvas>(this)),
 	  m_settingsManager(std::make_unique<MSettings>()), m_window(nullptr), m_headless(headless) {
-
-	s_instance = this;
 
 	// Anchor shipped data to `<exeDir>/data`; user prefs may redirect via Data Path.
 	AppPaths::init(argc, argv);
@@ -192,8 +203,6 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 	setSettings(settings);
 
 	WindowSettings ws = m_app ? m_app->settings().window : WindowSettings{};
-
-	m_ecsManager->setRenderingManager(m_renderingManager.get());
 
 	if (m_headless) {
 		spdlog::info("[RigKitEngine] headless - no GLFW/GL present");
@@ -350,23 +359,33 @@ void RigKitEngine::run() {
 
 	using clock = std::chrono::high_resolution_clock;
 	auto lastTime = clock::now();
+	auto fpsWindowStart = lastTime;
+	int fpsFrames = 0;
+	bool fpsSettled = false;
 
 	while (!glfwWindowShouldClose(m_window)) {
 		auto frameStart = clock::now();
-		m_deltaTime = std::chrono::duration<float>(frameStart - lastTime).count();
-		// One stall (shader compile, device open, OS hiccup) must not inject a
-		// multi-second step into every clock, tween and video time at once.
-		// Long-running shows care about this more than about one slow frame.
+		const float wallDt = std::chrono::duration<float>(frameStart - lastTime).count();
+		m_deltaTime = wallDt;
+		// Cap the simulation step. One stall must not jump every clock, tween, and video.
+		// The frame-rate sample below uses the wall gap, so a slow frame stays slow.
 		if (m_deltaTime > 0.1f) {
-			static int clampCount = 0;
-			if (++clampCount == 1 || clampCount % 300 == 0) {
-				spdlog::warn("[RigKitEngine] frame gap {:.3f}s clamped to 0.1s (x{})", m_deltaTime,
-							 clampCount);
+			++m_deltaClampWarnCount;
+			if (m_deltaClampWarnCount == 1 || m_deltaClampWarnCount % 300 == 0) {
+				spdlog::warn("[RigKitEngine] frame gap {:.3f}s clamped to 0.1s (x{})", wallDt,
+							 m_deltaClampWarnCount);
 			}
 			m_deltaTime = 0.1f;
 		}
-		if (m_deltaTime > 0.0f) {
-			m_currentFps = static_cast<int>(1.0f / m_deltaTime);
+		++fpsFrames;
+		const float windowSec = std::chrono::duration<float>(frameStart - fpsWindowStart).count();
+		if (windowSec > 0.f && (!fpsSettled || windowSec >= 0.5f)) {
+			m_currentFps = static_cast<int>(static_cast<float>(fpsFrames) / windowSec + 0.5f);
+			if (windowSec >= 0.5f) {
+				fpsWindowStart = frameStart;
+				fpsFrames = 0;
+				fpsSettled = true;
+			}
 		}
 		lastTime = frameStart;
 
@@ -374,15 +393,16 @@ void RigKitEngine::run() {
 		glfwPollEvents();
 		m_app->rigUpdate(m_deltaTime);
 
-		// Clear window with user-defined clear colour before custom drawing
-		glm::vec4 cc = m_app->settings().graphics.clearColor;
-		glClearColor(cc.r, cc.g, cc.b, cc.a);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		// Clear through the main present path (not a raw GL call beside IRenderer).
+		if (m_renderingManager) {
+			if (auto main = m_renderingManager->getMainRenderer()) {
+				main->clear(m_app->settings().graphics.clearColor);
+			}
+		}
 
 		m_app->rigDraw();
 		glfwSwapBuffers(m_window);
 		flushPendingUiChrome();
-		glfwPollEvents();
 
 		// Frame rate limiting when VSync is off. With VSync on the swap already
 		// paces the loop; sleeping on top of it overshoots by the OS timer
@@ -402,12 +422,25 @@ void RigKitEngine::run() {
 	if (m_app) {
 		m_app->rigExit();
 	}
+	if (m_packManager) {
+		m_packManager->cleanupAll();
+	}
+	m_sudeExited = true;
 
 	if (m_settingsManager) {
 		m_settingsManager->saveToDisk();
 	}
 
-	glfwDestroyWindow(m_window);
+	// Drop GL owners while the context is still current. Destroying them after
+	// glfwTerminate (unique_ptr member teardown) faults on glDelete*.
+	detachUiManager();
+	m_canvasManager.reset();
+	m_renderingManager.reset();
+
+	if (m_window) {
+		glfwDestroyWindow(m_window);
+		m_window = nullptr;
+	}
 	glfwTerminate();
 }
 

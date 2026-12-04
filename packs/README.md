@@ -105,7 +105,7 @@ python tools/rigpack.py check <app.json> --pinned          # product release: fl
 |------|------|
 | **rigComponent** | Generic POD data |
 | **rigSystems** | Update/Draw systems |
-| **rigProject** | Host project envelope + `.rig` document IO |
+| **rigProject** | `.rig` document IO and the host project session |
 | **rigImGui** | Default **Rig + UI** fulfillment. Dear ImGui is a nested submodule ([GitBruno/imgui](https://github.com/GitBruno/imgui) until [ocornut/imgui#9516](https://github.com/ocornut/imgui/pull/9516) merges); init with `--recursive`. |
 | **rigImTui** | Alternate **Rig + UI** fulfillment - GPU character-grid compositor (local `packs/rigImTui` until published as its own remote). |
 

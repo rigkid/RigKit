@@ -443,7 +443,7 @@ void OpenGLRenderer::endFrame() {
 void OpenGLRenderer::clear(const glm::vec4& color) {
 	flush();
 	glClearColor(color.r, color.g, color.b, color.a);
-	glClear(GL_COLOR_BUFFER_BIT);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
 void OpenGLRenderer::openBatch(unsigned mode, float lineWidth) {

@@ -378,7 +378,7 @@ PY
 	fi
 fi
 
-# --- 1/4. rigProject codec boundary (docs/pack_boundary_plan.md, Phase 1) ------
+# --- 1/4. rigProject codec boundary (docs/packs_using.md) ------
 # rigProject writes portable documents; it must not see domain PODs. Every bare
 # "C*.h" include in its sources must resolve in an allowed home: its own src,
 # the envelope data pack (rigProjectComponent), the floor data pack
@@ -395,7 +395,7 @@ if [[ -d packs/rigProject/src ]]; then
 			fi
 		done
 		if [[ "$found" -eq 0 ]]; then
-			hit "rigProject includes domain header \"$inc\" — codecs own domain PODs, rigProject owns the registry (see docs/pack_boundary_plan.md)"
+			hit "rigProject includes domain header \"$inc\" — codecs own domain PODs, rigProject owns the registry (see docs/packs_using.md)"
 		fi
 	done < <(grep -rhoE '#[[:space:]]*include[[:space:]]*"C[A-Za-z0-9_]+\.h"' \
 		packs/rigProject/src --include='*.cpp' --include='*.h' 2>/dev/null \
@@ -406,7 +406,7 @@ if [[ -f packs/rigProject/CMakeLists.txt ]]; then
 	domain_refs="$(grep -nE 'rig(Cad|Anim|Music|Show|Node|Pixel|Layout|Story|Font|Plot)(Component|Editor)?\b' \
 		packs/rigProject/CMakeLists.txt || true)"
 	if [[ -n "$domain_refs" ]]; then
-		hit "rigProject CMake references a sibling domain pack — the basics-only tree must configure (see docs/pack_boundary_plan.md)"
+		hit "rigProject CMake references a sibling domain pack — the basics-only tree must configure (see docs/packs_using.md)"
 		echo "$domain_refs" >&2
 	fi
 fi

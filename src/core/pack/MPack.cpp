@@ -588,6 +588,7 @@ void rigkit::MPack::registerPack(std::shared_ptr<rigkit::IPack> pack) {
 		spdlog::warn("Pack '{}' already registered, replacing", name);
 	}
 
+	pack->setEngine(m_engine);
 	m_packs[name] = pack;
 	m_packOrder.push_back(name);
 

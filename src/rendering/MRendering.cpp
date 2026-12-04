@@ -1,7 +1,5 @@
 #include "rendering/MRendering.h"
 
-#include "core/ISettings.h"
-#include "core/canvas/Canvas.h"
 #include "rendering/RendererRegistry.h"
 
 #include <string>
@@ -15,59 +13,12 @@ MRendering::~MRendering() {
 	cleanup();
 }
 
-std::shared_ptr<IRenderer> MRendering::getRenderer(entt::entity entity) {
-	auto it = m_renderers.find(entity);
-	if (it != m_renderers.end()) {
-		return it->second;
-	}
-	return nullptr;
-}
-
-std::shared_ptr<IRenderer> MRendering::createRenderer(entt::entity entity, RendererType type,
-													  int width, int height) {
-	auto uniqueRenderer = RendererRegistry::instance().create(type);
-	if (uniqueRenderer && uniqueRenderer->initialize(width, height)) {
-		std::shared_ptr<IRenderer> renderer = std::move(uniqueRenderer);
-		m_renderers[entity] = renderer;
-		return renderer;
-	}
-	return nullptr;
-}
-
-void MRendering::destroyRenderer(entt::entity entity) {
-	auto it = m_renderers.find(entity);
-	if (it != m_renderers.end()) {
-		m_renderers.erase(it);
-	}
-}
-
 void MRendering::cleanup() {
-	m_renderers.clear();
-	m_graphics.clear();
-}
-
-// Graphics management
-std::shared_ptr<Graphics> MRendering::getGraphics(entt::entity entity) {
-	auto it = m_graphics.find(entity);
-	if (it != m_graphics.end()) {
-		return it->second;
-	}
-	return nullptr;
-}
-
-void MRendering::addGraphics(entt::entity entity, std::shared_ptr<Graphics> graphics) {
-	m_graphics[entity] = graphics;
-}
-
-void MRendering::removeGraphics(entt::entity entity) {
-	auto it = m_graphics.find(entity);
-	if (it != m_graphics.end()) {
-		m_graphics.erase(it);
-	}
+	m_mainRenderer.reset();
 }
 
 void MRendering::setMainRenderer(std::shared_ptr<IRenderer> renderer) {
-	m_mainRenderer = renderer;
+	m_mainRenderer = std::move(renderer);
 }
 
 std::shared_ptr<IRenderer> MRendering::getMainRenderer() const {
@@ -75,30 +26,18 @@ std::shared_ptr<IRenderer> MRendering::getMainRenderer() const {
 }
 
 rigkit::json MRendering::getSettings() const {
-	// Association metadata only - not the main window renderer, Graphics
-	// wrappers, or ECS scene (those are engine / runtime / rigProject).
+	// Main renderer type only - not ECS scene or Graphics wrappers.
 	rigkit::json j;
-	j["renderers"] = rigkit::json::array();
-	for (const auto& [entity, renderer] : m_renderers) {
-		if (renderer) {
-			rigkit::json rj;
-			rj["entity"] = static_cast<uint32_t>(entity);
-			rj["type"] = static_cast<int>(renderer->getType());
-			j["renderers"].push_back(rj);
-		}
+	if (m_mainRenderer) {
+		j["mainType"] = static_cast<int>(m_mainRenderer->getType());
 	}
 	return j;
 }
 
 void MRendering::setSettings(const rigkit::json& settings) {
-	m_renderers.clear();
-	if (settings.contains("renderers")) {
-		for (const auto& rj : settings["renderers"]) {
-			entt::entity entity = static_cast<entt::entity>(rj["entity"].get<uint32_t>());
-			RendererType type = static_cast<RendererType>(rj["type"].get<int>());
-			createRenderer(entity, type, CanvasSettings().width, CanvasSettings().height);
-		}
-	}
+	(void)settings;
+	// Main renderer is created by the engine from window / registry, not from
+	// this blob. Association metadata for deleted entity maps is ignored.
 }
 
 std::shared_ptr<IRenderer> createRenderer(RendererType type) {
@@ -111,7 +50,7 @@ RendererType getRendererTypeFromString(const std::string& name) {
 	} else if (name == "blend2d" || name == "Blend2D") {
 		return RendererType::Blend2D;
 	}
-	return RendererType::OpenGL; // Default
+	return RendererType::OpenGL;
 }
 
 std::vector<std::string> getAvailableRendererNames() {

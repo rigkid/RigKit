@@ -3,9 +3,11 @@
 Layered raster editor on **rigPixelPlotter** + **rigPixelPlotterUi**. Paint on overlay layers with Rig brush packs. File Open takes a still image (PNG, JPEG, BMP, TGA, GIF, HDR, PIC, PNM), a layered 8-bit RGB PSD via **rigPsd**, or a `.rig` document. Save writes `.rig`; Save As also offers PNG / JPG / BMP / TIFF (image picks export the composite and leave the document path alone). File > Export... is the same image path; Export PDF/X writes a single-page sheet via **rigPdfWrite**. Save PSD writes the layers. File New / Open open parallel documents via `MEcs::exchangeDocument` (one live world for Update/Draw; parked sessions keep their own `PixelDoc` + GPU).
 
 The Pixel workspace starts with no document; File New / Open creates a document
-window in the center. Layers, Adjustments, Brushes, Colour, and Properties stay
-docked. Canvas, Resources, and Projection stay in the Windows menu. The document
-is the picture - there is no separate Source panel.
+window in the center. Layers lists the picture (a thumbnail of its pixels) under
+any paint layers. Document lists the open documents and the live image's size,
+mode, file, and colour profiles. Layers, Adjustments, Brushes, Colour, Document,
+and Properties stay docked. Canvas, Resources, and Projection stay in the Windows
+menu. The document is the picture - there is no separate Source panel.
 
 ## Colour / print
 

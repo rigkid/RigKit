@@ -21,6 +21,7 @@
 
 - CMake 3.19 or higher
 - C++20 compatible compiler (MSVC, clang, or gcc)
+- Contributor tooling (clang-format on PATH, Git Bash for hooks / `check-invariants`, Python for `tools/rigpack.py`): [docs/contributing.md](docs/contributing.md) and [packs/README.md Style](packs/README.md#style)
 
 ## Quick Start
 

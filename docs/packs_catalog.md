@@ -92,8 +92,8 @@ Integration app: `packs/rigPlotter/examples/plot`. SVG IO pack example: `packs/r
 |------|--------|------|
 | **rigPixelPlotComponent** | [rigkid/rigPixelPlotComponent](https://github.com/rigkid/rigPixelPlotComponent) | Pixel-plot PODs (source, canvas, effect chain, rasters, `CPixelBrush`). DATA ONLY |
 | **rigPainty** | [rigkid/rigPainty](https://github.com/rigkid/rigPainty) (local `packs/` until published) | Painterly ETF / flow-based DoG / Hertzmann canvas SBR. CODE. Native `paintPicture` does not use finders or DoG. Optional lindemeier/painty submodule. Links **rigPlotFinders** (**GPL-2.0-or-later**) |
-| **rigPixelPlotter** | [rigkid/rigPixelPlotter](https://github.com/rigkid/rigPixelPlotter) | PixelDoc pipeline (IMAGE/DRAW, GPU, layers, PNG) |
-| **rigPixelPlotterUi** | [rigkid/rigPixelPlotterUi](https://github.com/rigkid/rigPixelPlotterUi) | Kit UI panels (Main View, Canvas, Resources, Layers, Brushes). `Options::ownShell=false` for hosts that keep their own shell |
+| **rigPixelPlotter** | [rigkid/rigPixelPlotter](https://github.com/rigkid/rigPixelPlotter) | PixelDoc pipeline (IMAGE/DRAW, GPU, layers, PNG). Optional leaves when the app links them: **rigPsd**, **rigPdfWrite** (`RIGKIT_HAS_RIGPDFWRITE`), **rigObj** (`RIGKIT_HAS_RIGOBJ`), **rigPainty** (`RIGKIT_HAS_RIGPAINTY`, GPL). Pack CI: hero + `example-pixelEditor` `--smoke` |
+| **rigPixelPlotterUi** | [rigkid/rigPixelPlotterUi](https://github.com/rigkid/rigPixelPlotterUi) | Kit UI panels (document windows, Canvas, Layers, Brushes, …). `Options::ownShell=false` for hosts that keep their own shell. Optional **rigObj** for Model Preview |
 | **rigPsd** | [rigkid/rigPsd](https://github.com/rigkid/rigPsd) (local `packs/` until published) | Layered 8-bit RGB PSD read/write. Format model only. **Leaf.** |
 | **rigGenImage** | [rigkid/rigGenImage](https://github.com/rigkid/rigGenImage) (local `packs/` until published) | Cloud text / edit / fill via Hugging Face Inference (FLUX.1-schnell / Kontext-dev / Fill-dev). `GenImageService` + libcurl HTTPS. Token from `HF_TOKEN` env only. **Leaf.** Opt-in; Pi needs libcurl. |
 
@@ -121,7 +121,7 @@ Product apps **RigSlicer** (mesh/STEP slice) and **FCG-Designer** (FullControl-s
 
 | Pack | Remote | Role |
 |------|--------|------|
-| **rigShowComponent** | [rigkid/rigShowComponent](https://github.com/rigkid/rigShowComponent) (local `packs/` until published) | Show deck + analysis PODs (`CVisualizer` / `CAudioAnalysis` / `CPictureAnalysis`). DATA ONLY. Files `rig.visualizer.deck`, `rig.audio.analysis`, and `rig.picture.analysis`. `examples/visualizer` plays `.rig` presets. |
+| **rigShowComponent** | [rigkid/rigShowComponent](https://github.com/rigkid/rigShowComponent) (local `packs/` until published) | Show deck + analysis PODs (`CVisualizer` / `CAudioAnalysis` / `CPictureAnalysis`). DATA ONLY. Files `rig.visualizer.deck`, `rig.audio.analysis`, and `rig.picture.analysis`. `packs/rigShowComponent/examples/visualizer` plays `.rig` presets. |
 | **rigVisionComponent** | [rigkid/rigVisionComponent](https://github.com/rigkid/rigVisionComponent) (local `packs/` until published) | Vision NPU request PODs (`CVisionDevice` / `CVisionModel` / `CVisionDetect` / `CVisionSegment` / `CVisionPose`). DATA ONLY. Speaks `rig.vision.*`. Planned CODE leaves: **rigHailo** (HEF), **rigHailoGenAI** (`hailo-ollama` on Pi 10H). |
 | **rigMusicComponent** | [rigkid/rigMusicComponent](https://github.com/rigkid/rigMusicComponent) (local `packs/` until published) | Music clock / transport PODs (`CMusicClock` / `CMusicTransport`). DATA ONLY. Speaks `rig.music.*`. Codecs file from **rigAudio**. |
 | **rigAnimComponent** | [rigkid/rigAnimComponent](https://github.com/rigkid/rigAnimComponent) (local `packs/` until published) | Tween / LFO / binding PODs (`CTween` / `CModLfo` / `CModBinding`). DATA ONLY. Advance and codecs are **rigSystems**. `CCurve` stays on **rigComponent**. |
