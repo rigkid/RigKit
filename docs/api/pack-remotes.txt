@@ -16,6 +16,8 @@ rigDocumentShell	https://github.com/rigkid/rigDocumentShell.git	main
 rigDxf	https://github.com/rigkid/rigDxf.git	main
 rigImage	https://github.com/rigkid/rigImage.git	main
 rigImGui	https://github.com/rigkid/rigImGui.git	main
+rigLayout	https://github.com/rigkid/rigLayout.git	main
+rigLayoutComponent	https://github.com/rigkid/rigLayoutComponent.git	main
 rigNetScan	https://github.com/rigkid/rigNetScan.git	main
 rigNodeComponent	https://github.com/rigkid/rigNodeComponent.git	main
 rigNodeEditor	https://github.com/rigkid/rigNodeEditor.git	main
@@ -25,6 +27,7 @@ rigProject	https://github.com/rigkid/rigProject.git	main
 rigProjectComponent	https://github.com/rigkid/rigProjectComponent.git	main
 rigPsd	https://github.com/rigkid/rigPsd.git	main
 rigRender3D	https://github.com/rigkid/rigRender3D.git	main
+rigStoryComponent	https://github.com/rigkid/rigStoryComponent.git	main
 rigSvg	https://github.com/rigkid/rigSvg.git	main
 rigSystems	https://github.com/rigkid/rigSystems.git	main
 rigVolca	https://github.com/rigkid/rigVolca.git	main

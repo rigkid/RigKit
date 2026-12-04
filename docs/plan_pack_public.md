@@ -51,9 +51,9 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 
 **NEAR:** `rigPixelPlotterUi` — add `examples/example-*`.
 
-**FAR (scaffold CI+docs; public-deps potential):** `rigComposition`, `rigMusicComponent`, `rigPrintComponent`, `rigShowComponent`, `rigSimComponent`, `rigStoryComponent`, `rigDmx`, `rigScreenCast`, `rigPdfRead`, `rigAtlas`, `rigVarFont`, `rigVideo`, `rigCast`, `rigSlice`, `rigAssetLib`.
+**FAR (scaffold CI+docs; public-deps potential):** `rigComposition`, `rigMusicComponent`, `rigPrintComponent`, `rigShowComponent`, `rigSimComponent`, `rigDmx`, `rigScreenCast`, `rigPdfRead`, `rigAtlas`, `rigVarFont`, `rigVideo`, `rigCast`, `rigSlice`, `rigAssetLib`.
 
-**FAR (scaffold CI; wait on parents):** `rigLayout`, `rigLayoutComponent`, `rigFont`, `rigUfo`, `rigJolt`, `rigPhysics`, `rigEnttec`, `rigSacn`, `rigTrace`, `rigTraceUi`, `rigAudioUi`, `rigAssetUi`, `rigOpen303`, `rigMidi`.
+**FAR (scaffold CI; wait on parents):** `rigFont`, `rigUfo`, `rigJolt`, `rigPhysics`, `rigEnttec`, `rigSacn`, `rigTrace`, `rigTraceUi`, `rigAudioUi`, `rigAssetUi`, `rigOpen303`, `rigMidi`.
 
 ### Wave 5 — Product stacks
 
@@ -110,7 +110,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 | rigVectorEditor | rigPlotComponent, rigTrueType | Wave 2 |
 | rigPainty | plot + finders | Wave 2 |
 | rigImTui | rigTrueType | Wave 2 |
-| rigPdfWrite | rigColorspace | Wave 2 |
+| rigPdfWrite | unblocked (deps public: rigColorspace, rigLayoutComponent, rigLayout, rigImage) | Wave 2 - list rigLayout/rigImage in pack.json, green CI, then flip |
 | rigAudio | rigNode, rigMusicComponent | Wave 2 after music |
 | rigDexed | rigAudio | After audio |
 | rigPlotter | plot family | Wave 5 |
@@ -148,7 +148,7 @@ Flip these private remotes to **public**, then enable Pages (GitHub Actions). Af
 | rigAgentty | Leaf |
 | rigPixelPlotComponent | Pixel data |
 
-Already public and now listed in `pack-remotes.txt`: rigAbletonLink, rigArtboards, rigCadComponent, rigColorspace, rigDocumentShell, rigNetScan.
+Already public and now listed in `pack-remotes.txt`: rigAbletonLink, rigArtboards, rigCadComponent, rigColorspace, rigDocumentShell, rigLayout, rigLayoutComponent, rigNetScan, rigStoryComponent.
 
 **Not ready yet (CI red / deeper fixes):** rigPlotComponent (example API drift), rigBlend2D (third_party header on CI), remaining Wave 3 isolates, Wave 2 leaves until trunks above are public.
 
