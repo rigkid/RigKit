@@ -92,7 +92,6 @@ skip the screenshot.
 | rigAssetUi | Content browser (host owns the dock) |
 | rigCast | App-to-app AV peer |
 | rigSlice | Desktop FGF CLI / smoke (not a Pi GUI) |
-| rigPsd | Smoke that reads and writes a layered RGB fixture. No window required |
 | rigAssetLib | Catalog smoke. No window; **rigAssetUi** is the picture |
 
 #### Note only - trunk example already shows the wire

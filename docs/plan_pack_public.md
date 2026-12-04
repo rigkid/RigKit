@@ -51,7 +51,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 
 **NEAR:** `rigPixelPlotterUi` — add `examples/example-*`.
 
-**FAR (scaffold CI+docs; public-deps potential):** `rigComposition`, `rigMusicComponent`, `rigPrintComponent`, `rigShowComponent`, `rigSimComponent`, `rigStoryComponent`, `rigDmx`, `rigScreenCast`, `rigPdfRead`, `rigAtlas`, `rigVarFont`, `rigVideo`, `rigPsd`, `rigCast`, `rigSlice`, `rigAssetLib`.
+**FAR (scaffold CI+docs; public-deps potential):** `rigComposition`, `rigMusicComponent`, `rigPrintComponent`, `rigShowComponent`, `rigSimComponent`, `rigStoryComponent`, `rigDmx`, `rigScreenCast`, `rigPdfRead`, `rigAtlas`, `rigVarFont`, `rigVideo`, `rigCast`, `rigSlice`, `rigAssetLib`.
 
 **FAR (scaffold CI; wait on parents):** `rigLayout`, `rigLayoutComponent`, `rigFont`, `rigUfo`, `rigJolt`, `rigPhysics`, `rigEnttec`, `rigSacn`, `rigTrace`, `rigTraceUi`, `rigAudioUi`, `rigAssetUi`, `rigOpen303`, `rigMidi`.
 

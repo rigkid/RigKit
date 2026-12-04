@@ -23,6 +23,7 @@ rigObj	https://github.com/rigkid/rigObj.git	main
 rigOsc	https://github.com/rigkid/rigOsc.git	main
 rigProject	https://github.com/rigkid/rigProject.git	main
 rigProjectComponent	https://github.com/rigkid/rigProjectComponent.git	main
+rigPsd	https://github.com/rigkid/rigPsd.git	main
 rigRender3D	https://github.com/rigkid/rigRender3D.git	main
 rigSvg	https://github.com/rigkid/rigSvg.git	main
 rigSystems	https://github.com/rigkid/rigSystems.git	main
