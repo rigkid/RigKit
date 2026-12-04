@@ -420,7 +420,7 @@ fi
 # --- 1/4. Data packs register components, never systems -------------------------
 # Host-side sweep covers packs that are checked out; each pack's own CI runs
 # the same guard for itself (templates/rigTemplate workflow).
-for data_pack in rigNodeComponent rigProjectComponent rigPixelPlotComponent \
+for data_pack in rigNodeComponent rigProjectComponent rigPixelComponent \
 	rigLayoutComponent rigStoryComponent rigFontComponent rigCadComponent \
 	rigAnimComponent rigMusicComponent rigShowComponent rigPlotComponent; do
 	if [[ -d "packs/$data_pack/src" ]]; then

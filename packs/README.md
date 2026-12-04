@@ -10,7 +10,7 @@ Say and write the same camelCase token (e.g. **rigImGui** is `packs/rigImGui/`).
 
 | Pattern | Role | Examples |
 |---------|------|----------|
-| `*Component` | **Data pack** - domain POD components | `rigComponent`, `rigPlotComponent`, `rigNodeComponent`, `rigPixelPlotComponent` |
+| `*Component` | **Data pack** - domain POD components | `rigComponent`, `rigPlotComponent`, `rigNodeComponent`, `rigPixelComponent` |
 | `*Edit` | CODE **ops** over existing POD. No dock, no product menus. Headless callers can link it. | `rigMeshEdit` |
 | `*Ui` | IMui **chrome** - one panel or a Kit. Named after the engine or domain, never a file format. | `rigPlotterUi`, `rigTraceUi`, `rigVectorUi` |
 | Short / verb name | Single-purpose code, I/O, present, or transport | `rigSvg`, `rigObj`, `rigSystems`, `rigRender3D`, `rigSerial`, `rigGrbl`, `rigOsc`, `rigCompositor` |
@@ -56,7 +56,7 @@ A **data pack** owns portable entity meaning. It is **not** “only `.h` structs
 
 `.rig` codecs are filed by the **code** pack that fulfills the PODs (exceptions: `rigPlotComponent`, `rigShowComponent`, `rigColorspace`) - see [docs/packs_using.md](../docs/packs_using.md#component-authority-where-types-live).
 
-Examples: **rigComponent**, **rigPlotComponent**, **rigNodeComponent** (PODs + pure graph helpers), **rigPixelPlotComponent**, **rigColorspace**, **rigComposition**. The project envelope is **rigProjectComponent** (PODs); **rigProject** is `.rig` document IO (the document is portable Contract JSON, a `.rig` file or a `.rigz` ZIP when sidecars travel with it; this pack writes the JSON). Engines that *run* pipelines (`rigPlotter`, `rigPixelPlotter`) and editors/UI (`rigNodeEditor`, `rigPlotterUi`) are **code packs**. A data pack does not ship a host example.
+Examples: **rigComponent**, **rigPlotComponent**, **rigNodeComponent** (PODs + pure graph helpers), **rigPixelComponent**, **rigColorspace**, **rigComposition**. The project envelope is **rigProjectComponent** (PODs); **rigProject** is `.rig` document IO (the document is portable Contract JSON, a `.rig` file or a `.rigz` ZIP when sidecars travel with it; this pack writes the JSON). Engines that *run* pipelines (`rigPlotter`, `rigPixelPlotter`) and editors/UI (`rigNodeEditor`, `rigPlotterUi`) are **code packs**. A data pack does not ship a host example.
 
 See [docs/packs_using.md](../docs/packs_using.md) and [rigkit-data](../skills/rigkit-data/SKILL.md).
 

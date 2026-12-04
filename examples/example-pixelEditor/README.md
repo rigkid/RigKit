@@ -97,7 +97,7 @@ is not supported (no public API).
 
 ## Packs
 
-- **rigPixelPlotComponent** - layer / canvas / brush POD
+- **rigPixelComponent** - layer / canvas / brush POD
 - **rigPixelPlotter** - PixelDoc, paint, PNG/JPG/BMP/TIFF export / PSD map
 - **rigPixelPlotterUi** - docks (document windows, Layers, Adjustments, Brushes, Colour, Generate)
 - **rigGenImage** - Hugging Face text / edit / fill (libcurl, `HF_TOKEN`)

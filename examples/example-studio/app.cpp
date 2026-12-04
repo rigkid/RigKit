@@ -12,7 +12,7 @@
 #include "packs/rigDxf/src/rigDxf.h"
 #include "packs/rigImGui/src/rigImGui.h"
 #include "packs/rigImage/src/rigImage.h"
-#include "packs/rigPixelPlotComponent/src/rigPixelPlotComponent.h"
+#include "packs/rigPixelComponent/src/rigPixelComponent.h"
 #include "packs/rigPixelPlotter/src/rigPixelPlotter.h"
 #include "packs/rigPixelPlotterUi/src/rigPixelPlotterUi.h"
 #include "packs/rigPlotComponent/src/rigPlotComponent.h"
@@ -100,7 +100,7 @@ void StudioApp::setup() {
 	packs->registerPack<rigkit::rigImage>();
 	packs->registerPack<rigkit::rigPlotter>();
 	packs->registerPack<rigkit::rigPsd>();
-	packs->registerPack<rigkit::rigPixelPlotComponent>();
+	packs->registerPack<rigkit::rigPixelComponent>();
 	packs->registerPack<rigkit::rigPixelPlotter>();
 	packs->registerPack<rigkit::rigImGui>();
 	packs->registerPack<rigkit::rigVectorUi>();

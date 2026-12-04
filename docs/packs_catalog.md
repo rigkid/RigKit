@@ -91,7 +91,7 @@ Integration app: `packs/rigPlotter/examples/plot`. SVG IO pack example: `packs/r
 
 | Pack | Remote | Role |
 |------|--------|------|
-| **rigPixelPlotComponent** | [rigkid/rigPixelPlotComponent](https://github.com/rigkid/rigPixelPlotComponent) | Pixel-plot PODs (source, canvas, effect chain, rasters, `CPixelBrush`). DATA ONLY |
+| **rigPixelComponent** | [rigkid/rigPixelComponent](https://github.com/rigkid/rigPixelComponent) | Pixel-plot PODs (source, canvas, effect chain, rasters, `CPixelBrush`). DATA ONLY |
 | **rigPainty** | [rigkid/rigPainty](https://github.com/rigkid/rigPainty) (local `packs/` until published) | Painterly ETF / flow-based DoG / Hertzmann canvas SBR. CODE. Native `paintPicture` does not use finders or DoG. Optional lindemeier/painty submodule. Links **rigPlotFinders** (**GPL-2.0-or-later**) |
 | **rigPixelPlotter** | [rigkid/rigPixelPlotter](https://github.com/rigkid/rigPixelPlotter) | PixelDoc pipeline (IMAGE/DRAW, GPU, layers, PNG). Optional leaves when the app links them: **rigPsd** (`RIGKIT_HAS_RIGPSD`), **rigPdfWrite** (`RIGKIT_HAS_RIGPDFWRITE`), **rigObj** (`RIGKIT_HAS_RIGOBJ`), **rigPainty** (`RIGKIT_HAS_RIGPAINTY`, GPL). Pack CI: hero + `example-pixelEditor` `--smoke` |
 | **rigPixelPlotterUi** | [rigkid/rigPixelPlotterUi](https://github.com/rigkid/rigPixelPlotterUi) | Kit UI panels (document windows, Canvas, Layers, Brushes, …). `Options::ownShell=false` for hosts that keep their own shell. Optional **rigObj** for Model Preview |

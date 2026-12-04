@@ -66,10 +66,10 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.io.wifi` | **example-esp32** - `host.radio` | `mode` / `apSsid` / `staSsid` / `channel`. Password, link, address, and RSSI stay host cache. The sample stores the section in NVS, not on a scene entity. |
 | `rig.io.espnow` | **rigEspnow** - `Endpoint` | `enabled` / `peer` / `channel` / `payload`. `espnow.send` queues one frame. `pending` and `lastResult` stay in `Cache`. |
 | `rig.io.bluetooth` | **firmware/esp** A2DP sink | `enabled`. The name is `rig.meta.named`. Classic Bluetooth on the original ESP32 only. ESP32-S3 omits the component. Pairing and PCM stay cache. |
-| `rig.pixel.effect_chain` | **rigPixelPlotComponent** - `CPixelEffectChain` | `stage` image/draw/generate + `effectId` / `enabled` + step `id` / `parentStep` / chain `nextId`. Step `blendMode` / `opacity` / `options` travel as `x.rigkit.pixel_effect_step`. |
-| `rig.pixel.canvas` | **rigPixelPlotComponent** - `CPixelCanvas` | `width` / `height` / `clearRgba` only. Title is `rig.meta.named` on the scene. `exportWithTimestamp` / `preferGpu` on `x.rigkit.pixel_canvas_meta`. |
+| `rig.pixel.effect_chain` | **rigPixelComponent** - `CPixelEffectChain` | `stage` image/draw/generate + `effectId` / `enabled` + step `id` / `parentStep` / chain `nextId`. Step `blendMode` / `opacity` / `options` travel as `x.rigkit.pixel_effect_step`. |
+| `rig.pixel.canvas` | **rigPixelComponent** - `CPixelCanvas` | `width` / `height` / `clearRgba` only. Title is `rig.meta.named` on the scene. `exportWithTimestamp` / `preferGpu` on `x.rigkit.pixel_canvas_meta`. |
 | `rig.pixel.source` | **(legacy fold)** to GENERATE step 0 on `rig.pixel.effect_chain` | Removed `CPixelSource`. Load still folds `rig.pixel.source` / `x.rigkit.pixel_source_ext` into feed steps (`image` / `sequence` / `webcam` / `video` / `cast` / synth). New saves never write it. |
-| `rig.pixel.layer` | **rigPixelPlotComponent** - `CPixelLayer` | `kind` / `rgba` / `maskSource` / entity refs (`image` / `maskAsset` / `maskLayer` / `maskPathEntity` / `groupParent`). No `name` / `visible` / `blendMode` / `opacity` / `index` on this object — those compose `named` + `spatial.layer` + `render.visibility` + `render.blend`. Plot guard is `x.rigkit.pixel_layer_ext.protected`. |
+| `rig.pixel.layer` | **rigPixelComponent** - `CPixelLayer` | `kind` / `rgba` / `maskSource` / entity refs (`image` / `maskAsset` / `maskLayer` / `maskPathEntity` / `groupParent`). No `name` / `visible` / `blendMode` / `opacity` / `index` on this object — those compose `named` + `spatial.layer` + `render.visibility` + `render.blend`. Plot guard is `x.rigkit.pixel_layer_ext.protected`. |
 | `rig.meta.named` | **rigComponent** - `CName` + `MEcs::entityName` | Display name / `stableId`. `ProjectSerializer` writes this from `entityName` — do not register a second codec. |
 | `rig.render.visibility` | **rigComponent** - `CRenderVisibility` | `visible`. Absent = shown. |
 | `rig.render.blend` | **rigComponent** - `CRenderBlend` | Compositing-1 tokens + `add` / `subtract` / `disabled`, plus `opacity`. Defaults omitted. |
@@ -115,7 +115,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.geometry.polygon` | **rigComponent** - `CPolygon` | `points` / `closed`. `fillRule` is not stored. |
 | `rig.layout.frame` | **rigLayoutComponent** - `CTextFrame` | Per-edge insets, `columns`, `gutter` on a rectangle. Schema wants `width` / `height`, inset channels, `firstBaseline`. `overset` is host state. |
 | `rig.book.publication` | **rigLayoutComponent** - `CBookPublication` | `pageCount` and `productForm`. |
-| `rig.pixel.raster` | **rigPixelPlotComponent** - working / output rasters | Size only (`x.rigkit.pixel_*_raster`). Contract `rgba[]` is not written - derived from source + chain. Do not mark Close. |
+| `rig.pixel.raster` | **rigPixelComponent** - working / output rasters | Size only (`x.rigkit.pixel_*_raster`). Contract `rgba[]` is not written - derived from source + chain. Do not mark Close. |
 | `rig.paint.solid` | **rigColorspace** - `CColor` | `rgba` + optional `cmyk` + optional `ink` + optional overprint flags. `model` / `space` are host authoring lanes. |
 | `rig.paint.fill` | **rigColorspace** - `CPaintFill` | Entity paint ref. |
 | `rig.paint.stroke` | **rigColorspace** - `CPaintStroke` | Entity paint ref; `width` on the stroke POD. |
@@ -159,11 +159,11 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.book.*` | Remaining book records (`identifier` / `title` / `contribution` / `cover` / `subject`). Binding is Close; publication extent is Partial on **rigLayoutComponent**. |
 | LAN host / TCP scan (no `rig.*` id yet) | **rigNetScan** - `CNetScan` / `CNetHost` as `x.rigkit.net_scan` / `x.rigkit.net_host` |
 | TCP / WebSocket stream (no `rig.*` id yet) | **rigNet** - `TcpStream` / `WsClient`; **rigGrbl** Telnet / WS session prefs stay host-local |
-| `rig.pixel.region` | **rigPixelPlotComponent** - `CPixelRegion` as `x.rigkit.pixel_region` | Local proposal: fit / fill / brush / color. |
-| `rig.pixel.mask_path` | **rigPixelPlotComponent** - `CPixelMaskPath` as `x.rigkit.pixel_mask_path` | Local proposal; polygon may later compose `rig.geometry.path`. |
-| `rig.pixel.composite` | **rigPixelPlotComponent** - `CPixelComposite` as `x.rigkit.pixel_composite` | Local proposal: enabled / stack policy. |
-| `rig.pixel.map_output` | **rigPixelPlotComponent** - `CPixelMapOutput` as `x.rigkit.pixel_map_output` | Local proposal: projector frame size / enabled. |
-| `rig.pixel.video_texture` | **rigPixelPlotComponent** - `CPixelVideoTexture` as `x.rigkit.pixel_video_texture` | Local proposal: one video placed on the projector frame. |
+| `rig.pixel.region` | **rigPixelComponent** - `CPixelRegion` as `x.rigkit.pixel_region` | Local proposal: fit / fill / brush / color. |
+| `rig.pixel.mask_path` | **rigPixelComponent** - `CPixelMaskPath` as `x.rigkit.pixel_mask_path` | Local proposal; polygon may later compose `rig.geometry.path`. |
+| `rig.pixel.composite` | **rigPixelComponent** - `CPixelComposite` as `x.rigkit.pixel_composite` | Local proposal: enabled / stack policy. |
+| `rig.pixel.map_output` | **rigPixelComponent** - `CPixelMapOutput` as `x.rigkit.pixel_map_output` | Local proposal: projector frame size / enabled. |
+| `rig.pixel.video_texture` | **rigPixelComponent** - `CPixelVideoTexture` as `x.rigkit.pixel_video_texture` | Local proposal: one video placed on the projector frame. |
 | `rig.pixel.source` `cast-receive` | **(legacy fold)** to GENERATE `cast` step | Folded on load; live grab is pack-level `setCastReceiveGrab`. |
 | `rig.pixel.raster` `derived` / `rebake` | working / output size-only extras | Local proposal so size-only documents validate without fake `rgba[]`. |
 | `rig.spatial.vertex` | No marker component. Pose is `rig.spatial.transform`. An unparented vertex is the scene root. |

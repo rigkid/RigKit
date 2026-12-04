@@ -45,7 +45,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 
 ### Wave 3 — Remaining READY isolates
 
-`rigAgentty`, `rigEthereum`, `rigManifold`, `rigOpenCV`, `rigPython`, `rigPixelPlotComponent`, `rigSolveSpace`, `rigTouch`, `rigVaseRenderer` (+ any Wave 1b still red once fixed).
+`rigAgentty`, `rigEthereum`, `rigManifold`, `rigOpenCV`, `rigPython`, `rigPixelComponent`, `rigSolveSpace`, `rigTouch`, `rigVaseRenderer` (+ any Wave 1b still red once fixed).
 
 ### Wave 4 — FAR / NEAR +1 tier
 
@@ -92,7 +92,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 | rigManifold | Wave 3 |
 | rigOpenCV | Wave 3 (no recent runs — trigger CI) |
 | rigPython | Wave 3 |
-| rigPixelPlotComponent | Wave 3 |
+| rigPixelComponent | Wave 3 |
 | rigSolveSpace | Wave 3 |
 | rigTouch | Wave 3 |
 | rigVaseRenderer | Wave 3 |
@@ -146,7 +146,7 @@ Flip these private remotes to **public**, then enable Pages (GitHub Actions). Af
 | rigJoystick | Leaf |
 | rigTouch | Leaf |
 | rigAgentty | Leaf |
-| rigPixelPlotComponent | Pixel data |
+| rigPixelComponent | Pixel data |
 
 Already public and now listed in `pack-remotes.txt`: rigAbletonLink, rigArtboards, rigCadComponent, rigColorspace, rigDocumentShell, rigLayout, rigLayoutComponent, rigNetScan, rigPdfWrite, rigStoryComponent.
 

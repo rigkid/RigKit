@@ -43,7 +43,7 @@ On-demand per-`MEcs` tables on `ecs.registry().ctx()` - not ECS Update/Draw syst
 | `PlotFormatRegistry` | **rigPlotComponent** | `rigSvg` / `rigDxf` / `rigGCode` `setup()` (`registerPlotFormats` / `registerPlotImport`) | `VectorDoc::importFile` / `exportFile` |
 | `PlotPipelineRegistry` | **rigPlotComponent** | `rigPlotFinders` / `rigPlotProcessors` / `rigPlotGenerators` `setup()` (`registerPlotPipeline`) | `VectorDoc` generate / prepare / stamp paths |
 | `PlotEmitRegistry` | **rigPlotComponent** | `rigGCode` `setup()` (`registerPlotEmit`) | `VectorDoc::exportGCode` / `PlotInjections` snippet preview |
-| `PixelFormatRegistry` | **rigPixelPlotComponent** | `rigPixelPlotter` `setup()` (still + PSD / PDF when linked) | `PixelDoc::importFile` / `exportFile` |
+| `PixelFormatRegistry` | **rigPixelComponent** | `rigPixelPlotter` `setup()` (still + PSD / PDF when linked) | `PixelDoc::importFile` / `exportFile` |
 
 Apps opt into format, pipeline, and emit packs via `registerPack` (or `app.json` deps). **rigPlotter** stays thin: **rigPlotComponent** + **rigProject** (no hard **rigGCode**). SVG / DXF / finders / processors / generators / G-code emit register when those packs load. UI gates Import/Export with `canImportFormat` / `canExportFormat` and G-code Output with `canEmitGCode`. Plot and Pixel stay parallel domain sessions - not one shared doc interface.
 

@@ -18,7 +18,7 @@
 #include "packs/rigGenImage/src/GenImageService.h"
 #include "packs/rigGenImage/src/rigGenImage.h"
 #include "packs/rigImGui/src/rigImGui.h"
-#include "packs/rigPixelPlotComponent/src/rigPixelPlotComponent.h"
+#include "packs/rigPixelComponent/src/rigPixelComponent.h"
 #include "packs/rigPixelPlotter/src/RasterIO.h"
 #include "packs/rigPixelPlotter/src/rigPixelPlotter.h"
 #include "packs/rigPixelPlotterUi/src/rigPixelPlotterUi.h"
@@ -242,7 +242,7 @@ void PixelEditorApp::setup() {
 	packs->registerPack<rigkit::rigProject>();
 	packs->registerPack<rigkit::rigColorspace>();
 	packs->registerPack<rigkit::rigPsd>();
-	packs->registerPack<rigkit::rigPixelPlotComponent>();
+	packs->registerPack<rigkit::rigPixelComponent>();
 	packs->registerPack<rigkit::rigPixelPlotter>();
 	packs->registerPack<rigkit::rigImGui>();
 	packs->registerPack<rigkit::rigGenImage>();
