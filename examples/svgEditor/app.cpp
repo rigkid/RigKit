@@ -24,7 +24,7 @@
 #include "packs/rigPlotComponent/src/ParsedPathDoc.h"
 #include "packs/rigPlotComponent/src/PathFlatten.h"
 #include "packs/rigPlotComponent/src/rigPlotComponent.h"
-#include "packs/rigPlotter/src/PlotDoc.h"
+#include "packs/rigPlotter/src/VectorDoc.h"
 #include "packs/rigPlotter/src/rigPlotter.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigSvg/src/rigSvg.h"
@@ -39,6 +39,7 @@
 #include "packs/rigVectorEditor/src/SoftMaskOps.h"
 #include "packs/rigVectorEditor/src/TextOutlineOps.h"
 #include "packs/rigVectorEditor/src/rigVectorEditor.h"
+#include "packs/rigVectorUi/src/VectorArtboardOverlay.h"
 #include "packs/rigVectorUi/src/VectorDocumentCommands.h"
 #include "packs/rigVectorUi/src/VectorEditUndo.h"
 #include "packs/rigVectorUi/src/rigVectorUi.h"
@@ -167,7 +168,16 @@ void SvgEditorApp::setup() {
 	m_document = packs->getPack<rigkit::rigProject>();
 	m_plotter = packs->getPack<rigkit::rigPlotter>();
 	m_traceUi = packs->getPack<rigkit::rigTraceUi>();
+	if (m_mui) {
+		if (!m_mui->loadWorkspace("Vector", false)) {
+			spdlog::warn("svgEditor - Vector workspace missing; using session layout");
+		}
+	}
 	if (auto vectorUi = packs->getPack<rigkit::rigVectorUi>()) {
+		if (auto* board = vectorUi->artboard()) {
+			board->setVisible(true);
+			board->requestDockInCentral();
+		}
 		if (auto* cmd = vectorUi->documentCommands()) {
 			cmd->registerPathLoader(".dxf",
 									[](const std::string& path, rigkit::plot::ParsedPathDoc& out) {
@@ -242,7 +252,7 @@ void SvgEditorApp::setup() {
 	if (m_smoke) {
 		// Assertions are written against the compact Letter/Blob document.
 		const std::string demoPath = AppPaths::joinPath(AppPaths::getDataDir(), "demo.svg");
-		if (doc.importSvg(demoPath)) {
+		if (doc.importFile(demoPath)) {
 			doc.meta().name = "demo";
 			doc.meta().workingSvgPath = demoPath;
 			doc.ensureProjectEnvelope(documentPathHint());
@@ -483,7 +493,7 @@ bool SvgEditorApp::runSmoke() {
 	const std::string fixture =
 		AppPaths::joinPath(AppPaths::getDataDir(), "fixtures/roundtrip-fills.svg");
 	if (std::filesystem::exists(fixture)) {
-		if (!doc.importSvg(fixture)) {
+		if (!doc.importFile(fixture)) {
 			spdlog::error("svgEditor smoke: fixture import failed");
 			return false;
 		}
@@ -495,8 +505,8 @@ bool SvgEditorApp::runSmoke() {
 			return false;
 		}
 		const std::string svgOut = AppPaths::joinPath(exportDir, "smoke-roundtrip.svg");
-		if (!doc.exportSvg(svgOut, rigkit::PlotDoc::SvgExportStyle::Authored) ||
-			!doc.importSvg(svgOut)) {
+		if (!doc.exportFile(svgOut, {.authoredPaint = true}) ||
+			!doc.importFile(svgOut)) {
 			spdlog::error("svgEditor smoke: SVG round-trip failed");
 			return false;
 		}
@@ -692,8 +702,8 @@ bool SvgEditorApp::runSmoke() {
 
 		const glm::vec2 paperBefore = doc.pageSize();
 		const std::string svgImg = exportDir + "/smoke-image.svg";
-		if (!doc.exportSvg(svgImg, rigkit::PlotDoc::SvgExportStyle::Authored) ||
-			!doc.importSvg(svgImg)) {
+		if (!doc.exportFile(svgImg, {.authoredPaint = true}) ||
+			!doc.importFile(svgImg)) {
 			spdlog::error("svgEditor smoke: image SVG round-trip failed");
 			return false;
 		}

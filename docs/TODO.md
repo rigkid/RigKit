@@ -16,7 +16,7 @@ Feature is usable (pressure curve, Pressure test, Overstamp test, smoke). Cleanu
 - [x] `plot::stampPressZ` / `stampPressZForPath` / `stampPreviewOpacity` / `stampPressureTestLiftMm` in `ToolStampPressure.h`
 - [x] G-code + toolpath 3D use `stampPressZForPath` (curve vs pinned `pathZOffsets`)
 - [x] Tool panel: Full / Max offset, gradation ImGui table (Preview / Opacity / Pressure / Press mm / X)
-- [x] **Pressure test** layer: 10×10, steps across, Full→Max lift per row, step 0 reload per row
+- [x] **Pressure test** layer: 10x10, steps across, Full to Max lift per row, step 0 reload per row
 - [x] **Overstamp test** layer: gradation×15;
 rows = pad steps;
 cols = 1..15× same - step restamp;
@@ -37,15 +37,17 @@ repeats land in successive loads.** Gradient test** sheet(one column per step, 3
 
 ### High — DRY and seams
 
-- [ ] **PlotDoc generator boilerplate** — factor shared helper for `generatePressureTest` / `generateOverstampTest` (and align with `generateGrid` / `generateBorder` for layer + stats + `bumpToolpathPreviewEpoch` + `markGcodeStale`). Pack: `rigPlotter` (`PlotDoc.cpp`).
-- [ ] **UI double-stale** — `PlotterToolPanel` re-calls `markGcodeStale` / `bumpToolpathPreviewEpoch` after PlotDoc already did. One owner. Pack: `rigPlotterUi`.
-- [ ] **FinderRegistry vs PlotDoc excess** — `FinderRegistry` StampGrid path does not pass `StampExcessGrid`; `PlotDoc` generate does via `resolveStampExcessGrid`. Thread excess through registry, or document registry as preview-only (no burns). Pack: `rigPlotFinders` + `rigPlotter`.
+- [x] **FinderRegistry vs VectorDoc excess** — resolved: `PlotPipelineRegistry` threads `plot::StampExcessGrid` from VectorDoc into `runStampGrid`.
+- [x] **importFile blast radius** — typed Plot IO APIs removed; `importFile` / `exportFile` / `can*` + leaf `setup()` registration. SVG / DXF / finders / processors / generators no longer hard deps of **rigPlotter**.
+- [x] **Pass 2: peel G-code emit** — `PlotEmitRegistry` in **rigPlotComponent**; `rigGCode::setup` registers emit + snippet preview; `VectorDoc::exportGCode` / `PlotInjections` dispatch; hard `rigGCode` dep dropped from **rigPlotter**.
+- [x] **PlotDoc to VectorDoc rename** — `PlotDoc` / `CPlotDoc` / `CPlotDocRef` to `VectorDoc` / `CVectorDoc` / `CVectorDocRef`; wire keys `VectorDoc` / `x.rigkit.vector_doc`. Pack remotes unchanged.
+- [x] **PixelDoc format registry** — `PixelFormatRegistry` in **rigPixelPlotComponent**; still/PDF from **rigPixelPlotter** `setup()`, PSD from **rigPsd**; `importFile` / `exportFile` / `can*`. Keep `IPixelFeeder` for vector-into-pixel.
 
 ### Medium — StampGrid internals
 
-- [ ] **Shared cell / footprint setup** for `emitPressureTestGrid` and `emitOverstampTestGrid` (cell pitch, top-row Y, footprint). Pack: `rigPlotFinders` (`StampGrid.cpp`).
-- [ ] **Pad-load cycle DRY** — extract private “lowest step → prefix burns → drain steps” used by `emitStampGridPaths` and `emitOverstampTestGrid` (excess centre vs blotter as strategy). Pack: `rigPlotFinders`.
-- [ ] **Die outline once** — `stampFootprint` (finders) vs `drawStampDiePreview` (Ui) diverge. Move pure footprint helper next to `CStamp` in `rigPlotComponent`, or expose one function both call.
+- [x] **Shared cell / footprint setup** — `CalibGridLayout` / `makeCalibGridLayout` for pressure + overstamp (+ mix/stack/gradient). Pack: `rigPlotFinders`.
+- [x] **Pad-load cycle DRY** — `runPadLoadCycles` (`PrefixThenDrain` blotter vs `FillThroughLightest` excess/redistribute). Pack: `rigPlotFinders`.
+- [x] **Die outline once** — `ecs::stampFootprint` in **rigPlotComponent** (`StampFootprint.*`); finders + `drawStampDiePreview` call it.
 
 ### Low — helpers, tests, polish
 
@@ -87,7 +89,7 @@ cmake --build <app>/build --config Release --target stamp_smoke
 #stamp_smoke … pressure_z = 1 pressure_grid = 1 overstamp_grid = 1
 ```
 
-Rebuild the product exe (not only smoke) before UI checks. Stamp tool → Pressure → **Pressure test** / **Overstamp test**.
+Rebuild the product exe (not only smoke) before UI checks. Stamp tool > Pressure > **Pressure test** / **Overstamp test**.
 
 **Pi risk:** 10×10 sheets are cheap; keep blotter/scheduler off the hot Update path. **Rebuild risk:** prefer `.cpp` edits in finders/plotter over growing `ToolStampPressure.h` / `CStamp.h`.
 

@@ -34,6 +34,19 @@
 
 Core (`MEcs`) only provides thin `registerComponent` / `registerSystem` glue.
 
+### Capability registries (format and pipeline)
+
+On-demand per-`MEcs` tables on `ecs.registry().ctx()` - not ECS Update/Draw systems and not `.rig` codecs:
+
+| Registry | Home | Filled by | Used by |
+|----------|------|-----------|---------|
+| `PlotFormatRegistry` | **rigPlotComponent** | `rigSvg` / `rigDxf` / `rigGCode` `setup()` (`registerPlotFormats` / `registerPlotImport`) | `VectorDoc::importFile` / `exportFile` |
+| `PlotPipelineRegistry` | **rigPlotComponent** | `rigPlotFinders` / `rigPlotProcessors` / `rigPlotGenerators` `setup()` (`registerPlotPipeline`) | `VectorDoc` generate / prepare / stamp paths |
+| `PlotEmitRegistry` | **rigPlotComponent** | `rigGCode` `setup()` (`registerPlotEmit`) | `VectorDoc::exportGCode` / `PlotInjections` snippet preview |
+| `PixelFormatRegistry` | **rigPixelPlotComponent** | `rigPixelPlotter` `setup()` (still + PDF when linked); `rigPsd` `setup()` (`registerPixelFormats`) | `PixelDoc::importFile` / `exportFile` |
+
+Apps opt into format, pipeline, and emit packs via `registerPack` (or `app.json` deps). **rigPlotter** stays thin: **rigPlotComponent** + **rigProject** (no hard **rigGCode**). SVG / DXF / finders / processors / generators / G-code emit register when those packs load. UI gates Import/Export with `canImportFormat` / `canExportFormat` and G-code Output with `canEmitGCode`. Plot and Pixel stay parallel domain sessions - not one shared doc interface.
+
 In-org **basics** (`rigComponent`, `rigSystems`, `rigProject`, `rigImGui`) are git submodules on the host. Optional packs (e.g. `rigOsc`, `rigBlend2D`, plotter family) are cloned locally or fetched via CPM at a pinned **`ref`**. Survey [packs_catalog.md](packs_catalog.md) before scaffolding; then [`templates/rigTemplate`](../templates/rigTemplate/) - see [packs/README.md](../packs/README.md#new-pack).
 
 ## Component authority (where types live)

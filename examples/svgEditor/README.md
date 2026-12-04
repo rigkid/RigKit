@@ -49,7 +49,7 @@ Supported: `.svg`, `.rig`, images (png/jpg/bmp/gif/tga), and `.dxf`. Import adds
 
 DXF import (File > Import DXF, Open, or drop) honors **Preferences > Import**: join exploded LINE entities, shift the drawing origin onto the page, flip Y for the Y-down artboard, promote faceted circles / arcs, and optionally import text and dimensions (dimensions can land on their own layer).
 
-Coverage is the **rigDxf 2D subset**, not the Autodesk spec. Paths, fills, text, images, leaders, and construction lines that the artboard can already present are imported and written back. See [packs/rigDxf/docs/dxf-coverage.md](../../packs/rigDxf/docs/dxf-coverage.md). Skipped counts that the parser sees are logged as `[PlotDoc] DXF`. File > Export DXF writes the same kinds.
+Coverage is the **rigDxf 2D subset**, not the Autodesk spec. Paths, fills, text, images, leaders, and construction lines that the artboard can already present are imported and written back. See [packs/rigDxf/docs/dxf-coverage.md](../../packs/rigDxf/docs/dxf-coverage.md). Skipped counts that the parser sees are logged as `[VectorDoc] DXF`. File > Export DXF writes the same kinds.
 
 GLFW drop works on desktop / Pi X11 or Wayland. It does nothing under KMS/DRM kiosk.
 
