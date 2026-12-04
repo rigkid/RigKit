@@ -127,11 +127,11 @@ Backticks are enough on their own: `` `tools/<name>.json` ``, `` `<exeDir>/data`
 
 For a free function inside a namespace, the bare name, a trailing `()`, and a full signature all fail; only the qualified name works. A `:` straight after a qualified name is absorbed into it, so follow the reference with an em dash instead of a colon.
 
-`EXTRACT_ALL` and `EXTRACT_STATIC` are both `NO`, so a one-line accessor with no doc comment is not in the output and nothing can link to it. Document the target or use backticks.
+`EXTRACT_ALL` is `YES` so public POD fields and namespaces stay visible even when a plain field has no comment; `EXTRACT_PRIVATE` and `EXTRACT_STATIC` stay `NO`, so private members and `static` helpers remain hidden.
 
 ### `@file` and free functions
 
-Doxygen documents namespace-scope functions and enums only when the header is a documented file. The docs build runs `tools/doxygen_ensure_file.py` on each header and prepends a bare `@file` when the header already has a Doxygen comment and no `@file` command. `HIDE_UNDOC_MEMBERS` still hides undocumented helpers. `EXTRACT_STATIC` stays `NO`, so a `static` function is still omitted.
+Doxygen documents namespace-scope functions and enums reliably when the header is a documented file. The docs build runs `tools/doxygen_ensure_file.py` on each header and prepends a bare `@file` when the header already has a Doxygen comment and no `@file` command. `EXTRACT_STATIC` stays `NO`, so a `static` function is still omitted.
 
 Write `@file` yourself when that header should have a description in the file list. The injected block has no brief.
 

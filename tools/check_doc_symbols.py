@@ -7,7 +7,7 @@ supplies the missing @file at generate time. This check reads the generated
 XML and the headers that were the input, and fails if a documented symbol
 did not survive.
 
-Undocumented helpers are ignored. EXTRACT_ALL and EXTRACT_STATIC stay NO.
+Undocumented helpers are ignored by this check. EXTRACT_STATIC stays NO.
 """
 
 import argparse

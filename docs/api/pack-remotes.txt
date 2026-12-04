@@ -10,6 +10,7 @@ rigAssimp	https://github.com/rigkid/rigAssimp.git	main
 rigCad	https://github.com/rigkid/rigCad.git	main
 rigCadComponent	https://github.com/rigkid/rigCadComponent.git	main
 rigCodeEditor	https://github.com/rigkid/rigCodeEditor.git	main
+rigColorspace	https://github.com/rigkid/rigColorspace.git	main
 rigComponent	https://github.com/rigkid/rigComponent.git	main
 rigDocumentShell	https://github.com/rigkid/rigDocumentShell.git	main
 rigDxf	https://github.com/rigkid/rigDxf.git	main

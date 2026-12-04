@@ -69,16 +69,158 @@ if command -v dot >/dev/null 2>&1; then
 	RIGKIT_DOXY_HAVE_DOT=YES
 fi
 
-mkdir -p "$RIGKIT_DOXY_OUT"
-cat >"$RIGKIT_DOXY_OUT/mainpage.md" <<EOF
-# ${PACK_NAME} API reference {#mainpage}
+mkdir -p "$RIGKIT_DOXY_OUT" "$RIGKIT_DOXY_OUT/images"
+"$PY" - "$PACK_NAME" "$PACK_DIR" "$RIGKIT_DOXY_OUT" <<'PY'
+import os, re, shutil, sys
 
-Pack-scoped Doxygen from public headers (\`@brief\`, \`@param\`, \`@return\`, …).
+pack_name, pack_dir, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
+readme_path = os.path.join(pack_dir, "README.md")
+images_dir = os.path.join(out_dir, "images")
+mainpage_path = os.path.join(out_dir, "mainpage.md")
 
-Host aggregate (all packs + core): [https://rigkid.github.io/rigkit/api/](https://rigkid.github.io/rigkit/api/)
+footer = (
+	"\n---\n\n"
+	"## API reference\n\n"
+	"- [Namespaces](namespaces.html) - free functions, enums, and constants\n"
+	"- [Classes & PODs](annotated.html) - components and structs\n"
+	"- [Header files](files.html) - per-header reference and source\n"
+	f"- [GitHub repository](https://github.com/rigkid/{pack_name})\n"
+	"- [RigKit host aggregate API](https://rigkid.github.io/rigkit/api/)\n"
+)
 
-Narrative docs stay in the RigKit repo (\`docs/\`, \`AGENTS.md\`).
-EOF
+if not os.path.isfile(readme_path):
+	body = (
+		f"# {pack_name} {{#mainpage}}\n\n"
+		f"Pack-scoped API reference for **{pack_name}**.\n"
+		+ footer
+	)
+	with open(mainpage_path, "w", encoding="utf-8") as f:
+		f.write(body)
+	sys.exit(0)
+
+with open(readme_path, encoding="utf-8", errors="replace") as f:
+	text = f.read().replace("\r\n", "\n")
+
+# Drop redundant self-link to this Pages site.
+text = re.sub(
+	rf"(?m)^\[API/docs\]\(https://rigkid\.github\.io/{re.escape(pack_name)}/?\)\s*$",
+	"",
+	text,
+)
+
+# Copy local images into images_dir and rewrite paths to basenames for Doxygen IMAGE_PATH.
+img_counter = 0
+def rewrite_img(m):
+	global img_counter
+	alt, target = m.group(1), m.group(2).strip()
+	if re.match(r"^(https?://|data:)", target, re.I):
+		return m.group(0)
+	src = os.path.normpath(os.path.join(pack_dir, target))
+	if os.path.isfile(src):
+		base = os.path.basename(src)
+		dst = os.path.join(images_dir, base)
+		if os.path.exists(dst) and os.path.abspath(src) != os.path.abspath(dst):
+			img_counter += 1
+			stem, ext = os.path.splitext(base)
+			base = f"{stem}_{img_counter}{ext}"
+			dst = os.path.join(images_dir, base)
+		shutil.copy2(src, dst)
+		return f"![{alt}]({base})"
+	return ""
+
+# Rewrite relative non-image links to GitHub URLs so links work on Pages without Doxygen warnings.
+def rewrite_link(m):
+	prefix, label, target = m.group(1), m.group(2), m.group(3).strip()
+	if prefix == "!":
+		return m.group(0)
+	if re.match(r"^(https?://|mailto:|#)", target, re.I):
+		return m.group(0)
+	if target.startswith("../../"):
+		rel = target[6:].lstrip("/")
+		return f"[{label}](https://github.com/rigkid/RigKit/blob/main/{rel})"
+	rel = target.lstrip("./")
+	return f"[{label}](https://github.com/rigkid/{pack_name}/blob/main/{rel})"
+
+# Escape bare <placeholder> tokens outside code spans so Doxygen does not warn on HTML tags.
+allowed_html = {
+	"a", "b", "br", "code", "dd", "del", "details", "div", "dl", "dt", "em",
+	"h1", "h2", "h3", "h4", "hr", "i", "img", "kbd", "li", "ol", "p", "pre",
+	"small", "span", "strong", "sub", "summary", "sup", "table", "tbody", "td",
+	"th", "thead", "tr", "tt", "u", "ul",
+}
+def escape_angles_in_prose(segment):
+	def repl(m):
+		tag = m.group(1).lower()
+		if tag in allowed_html:
+			return m.group(0)
+		return m.group(0).replace("<", "&lt;").replace(">", "&gt;")
+	return re.sub(r"</?([A-Za-z][A-Za-z0-9_-]*)(?:\s[^<>]*)?>", repl, segment)
+
+# Convert a heading line to its GitHub anchor slug so [text](#slug) resolves in Doxygen.
+def heading_slug(title):
+	s = re.sub(r"`([^`]*)`", r"\1", title)
+	s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+	s = s.strip().lower()
+	s = re.sub(r"[^a-z0-9 _-]", "", s)
+	s = re.sub(r"\s+", "-", s)
+	return s
+
+referenced_slugs = set(re.findall(r"\]\(#([a-z0-9_-]+)\)", text, re.I))
+
+out_lines = []
+in_fence = False
+has_mainpage = False
+seen_slugs = {}
+last_level = 1
+for line in text.split("\n"):
+	stripped = line.lstrip()
+	if stripped.startswith("```"):
+		in_fence = not in_fence
+		out_lines.append(line)
+		continue
+	if in_fence:
+		out_lines.append(line)
+		continue
+	hm = re.match(r"^(#{1,6})\s+(.+?)\s*$", line)
+	if hm:
+		hashes, title = hm.group(1), hm.group(2)
+		level = len(hashes)
+		if not has_mainpage and level == 1:
+			if "{#mainpage}" not in title:
+				line = f"# {title} {{#mainpage}}"
+			has_mainpage = True
+			last_level = 1
+		else:
+			if level > last_level + 1:
+				level = last_level + 1
+				hashes = "#" * level
+			last_level = level
+			slug = heading_slug(title)
+			if slug and "{#" not in title:
+				count = seen_slugs.get(slug, 0)
+				seen_slugs[slug] = count + 1
+				if count > 0:
+					slug = f"{slug}-{count}"
+				if slug in referenced_slugs:
+					line = f"{hashes} {title} {{#{slug}}}"
+				else:
+					line = f"{hashes} {title}"
+	line = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", rewrite_img, line)
+	line = re.sub(r"(!?)\[([^\]]+)\]\(([^)]+)\)", rewrite_link, line)
+	# Protect inline code spans when escaping bare angle brackets.
+	parts = re.split(r"(`[^`]*`)", line)
+	for i in range(0, len(parts), 2):
+		parts[i] = escape_angles_in_prose(parts[i])
+	out_lines.append("".join(parts))
+
+result = "\n".join(out_lines).strip() + "\n"
+if not has_mainpage:
+	result = f"# {pack_name} {{#mainpage}}\n\n" + result
+result += footer
+
+with open(mainpage_path, "w", encoding="utf-8") as f:
+	f.write(result)
+PY
 
 # Native Doxygen on Windows needs D:/... not Git Bash /d/...
 doxy_path() {

@@ -79,7 +79,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 | rigSerial | CI green  to  Pages  to  public  to  remotes (Wave 1b); example `example-SerialMonitor`, tag `v1.0.0` |
 | rigPlotComponent | Fix wayland apt  to  CI green  to  public (Wave 1b) |
 | rigNode | CI green  to  public (Wave 1b) |
-| rigColorspace | CI green  to  public (Wave 1b) |
+| rigColorspace | Public, Pages live, in `pack-remotes.txt` |
 | rigTrueType | CI green  to  public (Wave 1b) |
 | rigFontComponent | CI green  to  public (Wave 1b) |
 | rigBlend2D | Sync CI token pattern  to  green  to  public (Wave 1b) |
@@ -148,7 +148,7 @@ Flip these private remotes to **public**, then enable Pages (GitHub Actions). Af
 | rigAgentty | Leaf |
 | rigPixelPlotComponent | Pixel data |
 
-Already public and now listed in \pack-remotes.txt\: rigAbletonLink, rigArtboards, rigCadComponent, rigDocumentShell, rigNetScan.
+Already public and now listed in `pack-remotes.txt`: rigAbletonLink, rigArtboards, rigCadComponent, rigColorspace, rigDocumentShell, rigNetScan.
 
 **Not ready yet (CI red / deeper fixes):** rigPlotComponent (example API drift), rigBlend2D (third_party header on CI), remaining Wave 3 isolates, Wave 2 leaves until trunks above are public.
 
