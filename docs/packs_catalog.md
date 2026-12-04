@@ -20,7 +20,7 @@ In-org packs are separate remotes in the [rigkid](https://github.com/rigkid) org
 | **rigSystems** | [rigkid/rigSystems](https://github.com/rigkid/rigSystems) | Update/Draw systems over that data |
 | **rigProjectComponent** | [rigkid/rigProjectComponent](https://github.com/rigkid/rigProjectComponent) | Project envelope PODs (`CProject`, `CPage`, `FaceInsets`) - data pack |
 | **rigProject** | [rigkid/rigProject](https://github.com/rigkid/rigProject) | `.rig` document IO + deferred load/save (document = portable `.rig`, or `.rigz` when files travel with it; this pack writes the JSON) |
-| **rigImGui** | [rigkid/rigImGui](https://github.com/rigkid/rigImGui) | UI fulfillment (`IMui`); host shell; Properties catalog; presents visible `CUiPanel` surfaces; themes/fonts. Chrome labels apply TTF `kern` pairs (GPOS via `Mui::setChromeKernFn` / VarFont). |
+| **rigImGui** | [rigkid/rigImGui](https://github.com/rigkid/rigImGui) | UI fulfillment (`IMui`); host shell; Properties catalog; presents visible `CUiPanel` surfaces; themes/fonts. Standard chrome: Toolbar (`registerToolAction`), Camera View, Host Layers/Scene, `StackListChrome` / `LayerEyeLock` for Layers-style stacks. Chrome labels apply TTF `kern` pairs (GPOS via `Mui::setChromeKernFn` / VarFont). |
 | **rigImTui** | [rigkid/rigImTui](https://github.com/rigkid/rigImTui) (local `packs/` until published) | GPU character-grid compositor `IMui` - cell chrome over a live GL present (Player/Viewer ImTui habit). Swap with **rigImGui** via Preferences > Interface (Chrome row) / `--tui` / `--imgui`. Not ggerganov/imtui. |
 
 ### 3D / mesh
@@ -49,7 +49,7 @@ Teaching app: `packs/rigJolt/examples/cloth`. Hosts list the leaf; the trunk and
 | Pack | Remote | Role |
 |------|--------|------|
 | **rigNodeComponent** | [rigkid/rigNodeComponent](https://github.com/rigkid/rigNodeComponent) | Node-graph PODs (`CNodeGraph`) + pure graph helpers - data pack |
-| **rigNode** | [rigkid/rigNode](https://github.com/rigkid/rigNode) | Node graph code - evaluation, `SGraphEval`, catalog, buses, `.rig` codecs. Also builds the `rigNodeBus` leaf target (audio bus only, no graph) for consumers that just need live bus values |
+| **rigNode** | [rigkid/rigNode](https://github.com/rigkid/rigNode) | Node graph code - evaluation, `SGraphEval`, catalog, live-value buses (`NodeLiveBus`: audio/CV/tempo/picture for `mod.*` nodes - not Mixer FX, not XY scope), `.rig` codecs. Also builds the `rigNodeBus` leaf target (bus TU only, no graph) for consumers that just need live bus values |
 | **rigNodeEditor** | [rigkid/rigNodeEditor](https://github.com/rigkid/rigNodeEditor) | ImGui node editor over `CNodeGraph` |
 
 Artist guide: [nodes.md](nodes.md).
@@ -58,28 +58,29 @@ Artist guide: [nodes.md](nodes.md).
 
 | Pack | Remote | Role |
 |------|--------|------|
-| **rigPlotComponent** | [rigkid/rigPlotComponent](https://github.com/rigkid/rigPlotComponent) | Plotter PODs (`CPaths` bags, layers, zones, pen, path-edit selection; commands are `CPath` from **rigComponent**) |
+| **rigPlotComponent** | [rigkid/rigPlotComponent](https://github.com/rigkid/rigPlotComponent) | Plotter PODs (`CPaths` bags, layers, zones, pen, path-edit selection; commands are `CPath` from **rigComponent**) + per-`MEcs` `PlotFormatRegistry` / `PlotPipelineRegistry` (not ECS systems) |
 | **rigColorspace** | [rigkid/rigColorspace](https://github.com/rigkid/rigColorspace) | RGB + CMYK color POD, optional `ink`, paint fill/stroke refs, swatch library |
 | **rigCompositor** | [rigkid/rigCompositor](https://github.com/rigkid/rigCompositor) | FBO layer compositor - SVG blend modes + path masks |
-| **rigSvg** | [rigkid/rigSvg](https://github.com/rigkid/rigSvg) | SVG import/export / `ParsedPathDoc` / paints |
+| **rigSvg** | [rigkid/rigSvg](https://github.com/rigkid/rigSvg) | SVG import/export / `ParsedPathDoc` / paints. Registers `.svg` on `PlotFormatRegistry` in `setup()` |
+| **rigViewWrite** | [rigkid/rigViewWrite](https://github.com/rigkid/rigViewWrite) (local `packs/` until published) | SVG of the focused view framing (`CViewFrame`). Leaf on **rigSvg** + **rigImGui**. G-code emit later. |
 | **rigPdfWrite** | [rigkid/rigPdfWrite](https://github.com/rigkid/rigPdfWrite) (local `packs/` until published) | PDF emit from `CPage` / paths / text; Separation / overprint / PDF/X. Shapes `CText` via ImVarFont `varfont_core` (+ optional system HarfBuzz). **Leaf.** |
 | **rigPdfRead** | [rigkid/rigPdfRead](https://github.com/rigkid/rigPdfRead) (local `packs/` until published) | PDF page boxes and RGBA rasters for an outside file, plus the placed-page POD and PDF import onto sheets (needs rigLayout). **BSD-3-Clause.** Pins [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) (no in-tree compile). **Pi:** glibc `linux-arm64` / `linux-arm` prebuilt — a device with an older glibc will not load it. |
 | **rigIdml** | [rigkid/rigIdml](https://github.com/rigkid/rigIdml) (local `packs/` until published) | InDesign IDML read and write: parse, map to ECS (pages, frames, styles, stories), bake, raster of linked art. Zip via `miniz`. |
 | **rigStoryComponent** | [rigkid/rigStoryComponent](https://github.com/rigkid/rigStoryComponent) (local `packs/` until published) | Story PODs - `rig.story.flow` / paragraph / table / named styles. DATA ONLY |
 | **rigLayoutComponent** | [rigkid/rigLayoutComponent](https://github.com/rigkid/rigLayoutComponent) (local `packs/` until published) | Layout PODs - master / facing / visual styles / frame chain / book binding (`CBookBinding`, `CBookPublication`). DATA ONLY |
 | **rigLayout** | [rigkid/rigLayout](https://github.com/rigkid/rigLayout) (local `packs/` until published) | Paginate story onto `CPage` + `CText` (Setup bake). Files book binding codecs. Spine maths: `computedSpine`. Product host **Relay** ([GitBruno/relayout](https://github.com/GitBruno/relayout)) lives out of tree |
-| **rigDxf** | [rigkid/rigDxf](https://github.com/rigkid/rigDxf) | DXF / typed POD (`CPath` / `CArc` / `CEllipse` / `CSpline`) + `ParsedPathDoc` flatten. **GPL-2.0-or-later** (dxflib) |
-| **rigGCode** | [rigkid/rigGCode](https://github.com/rigkid/rigGCode) | `CPaths` / G-code text emit/import (no serial) |
+| **rigDxf** | [rigkid/rigDxf](https://github.com/rigkid/rigDxf) | DXF / typed POD (`CPath` / `CArc` / `CEllipse` / `CSpline`) + `ParsedPathDoc` flatten. Registers `.dxf` on `PlotFormatRegistry`. **GPL-2.0-or-later** (dxflib) |
+| **rigGCode** | [rigkid/rigGCode](https://github.com/rigkid/rigGCode) | `CPaths` / G-code text emit/import (no serial). Registers `.gcode`/`.nc`/`.ngc` import on `PlotFormatRegistry` and emit on `PlotEmitRegistry` |
 | **rigGrbl** | [rigkid/rigGrbl](https://github.com/rigkid/rigGrbl) | GRBL lines over **rigSerial** / **rigNet** Telnet / WebSocket (**leaf**) |
-| **rigPlotter** | [rigkid/rigPlotter](https://github.com/rigkid/rigPlotter) | PlotDoc orchestration |
-| **rigPlotterUi** | [rigkid/rigPlotterUi](https://github.com/rigkid/rigPlotterUi) | Plotter Kit panels on rigImGui |
-| **rigVectorUi** | [rigkid/rigVectorUi](https://github.com/rigkid/rigVectorUi) | Artboard Kit (toolbar / layers / properties) over PlotDoc. Links **rigPlotter** + **rigVectorEditor** + **rigArtboards**. SVG is Import/Export via **rigSvg**. |
-| **rigPlotFinders** | [rigkid/rigPlotFinders](https://github.com/rigkid/rigPlotFinders) | Image to stroke finders (hatch / grid / Potrace / Curve Fit; more finder types reserved in POD). **GPL-2.0-or-later** - vendors Potrace |
+| **rigPlotter** | [rigkid/rigPlotter](https://github.com/rigkid/rigPlotter) | VectorDoc vector session over PODs + `.rig`. Hard deps: **rigPlotComponent** / **rigProject**. Formats, finders/processors/generators, and G-code emit opt in via registries (MIT plotter no longer transitively pulls GPL finders/DXF) |
+| **rigPlotterUi** | [rigkid/rigPlotterUi](https://github.com/rigkid/rigPlotterUi) | Plotter Kit panels on rigImGui. Direct deps include **rigPlotFinders** / **rigPlotProcessors** / **rigGCode**; menus gate on `canImportFormat` / `canExportFormat` |
+| **rigVectorUi** | [rigkid/rigVectorUi](https://github.com/rigkid/rigVectorUi) | Artboard Kit (toolbar / layers / properties) over VectorDoc. Links **rigPlotter** + **rigVectorEditor** + **rigArtboards**. Import/Export menus gate on registered formats |
+| **rigPlotFinders** | [rigkid/rigPlotFinders](https://github.com/rigkid/rigPlotFinders) | Image to stroke finders (hatch / grid / Potrace / Curve Fit). Registers onto `PlotPipelineRegistry`. **GPL-2.0-or-later** - vendors Potrace |
 | **rigTrace** | [rigkid/rigTrace](https://github.com/rigkid/rigTrace) (local `packs/` until published) | Raster to colour-plate stack - one ink per plate, classified `rig.geometry.*` shapes per island (Line first; Expand fills to Rect; Arc / Ring), field / holes / complete-under, then Schneider fit on leftovers. CODE ONLY. No Potrace. MIT |
 | **rigTraceUi** | [rigkid/rigTraceUi](https://github.com/rigkid/rigTraceUi) (local `packs/` until published) | Trace panel + preview (VectorEditor `fillMesh` / `strokeMesh`). Raster in, `TraceSettings` / `TraceStack` out. Links **rigTrace** + **rigVectorEditor** (MIT) |
 | **rigComposition** | [rigkid/rigComposition](https://github.com/rigkid/rigComposition) (local `packs/` until published) | Image composition read - `CComposition` lines / salient mass / ranked template scores over `rig::pixel::Raster`. DATA + pure helpers, first-party analysis (no OpenCV). **Leaf** |
-| **rigPlotProcessors** | [rigkid/rigPlotProcessors](https://github.com/rigkid/rigPlotProcessors) | Prepare pipeline (merge / sort / simplify) + per-layer path effects (Z wave / dash / stroke lift) |
-| **rigPlotGenerators** | [rigkid/rigPlotGenerators](https://github.com/rigkid/rigPlotGenerators) | Path generators (cropmarks / border) |
+| **rigPlotProcessors** | [rigkid/rigPlotProcessors](https://github.com/rigkid/rigPlotProcessors) | Prepare pipeline (merge / sort / simplify) + per-layer path effects. Registers onto `PlotPipelineRegistry` |
+| **rigPlotGenerators** | [rigkid/rigPlotGenerators](https://github.com/rigkid/rigPlotGenerators) | Path generators (cropmarks / border / grid / shape fill). Registers onto `PlotPipelineRegistry` |
 | **rigVectorEditor** | [rigkid/rigVectorEditor](https://github.com/rigkid/rigVectorEditor) | Edit `CPaths` (translate / delete / nudge) |
 | **rigArtboards** | [rigkid/rigArtboards](https://github.com/rigkid/rigArtboards) | Shared mm editing surface - pan/zoom under cursor, selection gizmo, numeric transform (shells keep content draw + undo) |
 
@@ -106,6 +107,7 @@ Product app **PixelPlotter** lives out of tree (e.g. next to RigKit), not under 
 | **rigSlice** | [rigkid/rigSlice](https://github.com/rigkid/rigSlice) (local `packs/` until published) | GingerSlicer / Orca **CLI** (external process, not vendored) + hot-stack Z compression post-pass + FDM / bead toolpath to `CMesh` + built-in StrandSim. **Leaf. Desktop FGF - Pi risk.** |
 | **rigPBD** | [rigkid/rigPBD](https://github.com/rigkid/rigPBD) (local `packs/` until published) | Strand bake leaf over [InteractiveComputerGraphics/PositionBasedDynamics](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics) XPBD. A/B with **rigSlice** StrandSim. Depends on **rigPrintComponent** + **rigSlice** (shared sampler). **Leaf. Desktop FGF - Pi risk.** |
 | **rigMoonraker** | [rigkid/rigMoonraker](https://github.com/rigkid/rigMoonraker) (local `packs/` until published) | Moonraker HTTP / WS leaf for Klipper hosts (G1). Upload gcodes, start/pause/cancel, script macros, status. Depends on **rigNet** + **rigPrintComponent**. **Leaf.** |
+| **rigWebView** | [rigkid/rigWebView](https://github.com/rigkid/rigWebView) (local `packs/` until published) | OS web-view leaf. Embed a URL in a native parent (WebView2 on Windows; stub elsewhere). Used by FCG-Designer for G1OS (`http://g1os.local/`). No ImGui. **Leaf. Pi: stub until WebKit.** |
 
 Product apps **RigSlicer** (mesh/STEP slice) and **FCG-Designer** (FullControl-style designed paths) live out of tree, not under `examples/`. Drop STEP/mesh; Ginger tessellates STEP. Do not grow **rigAssimp** / **rigGCode** for AP214 or pellet slice.
 
@@ -123,7 +125,8 @@ Product apps **RigSlicer** (mesh/STEP slice) and **FCG-Designer** (FullControl-s
 | **rigVisionComponent** | [rigkid/rigVisionComponent](https://github.com/rigkid/rigVisionComponent) (local `packs/` until published) | Vision NPU request PODs (`CVisionDevice` / `CVisionModel` / `CVisionDetect` / `CVisionSegment` / `CVisionPose`). DATA ONLY. Speaks `rig.vision.*`. Planned CODE leaves: **rigHailo** (HEF), **rigHailoGenAI** (`hailo-ollama` on Pi 10H). |
 | **rigMusicComponent** | [rigkid/rigMusicComponent](https://github.com/rigkid/rigMusicComponent) (local `packs/` until published) | Music clock / transport PODs (`CMusicClock` / `CMusicTransport`). DATA ONLY. Speaks `rig.music.*`. Codecs file from **rigAudio**. |
 | **rigAnimComponent** | [rigkid/rigAnimComponent](https://github.com/rigkid/rigAnimComponent) (local `packs/` until published) | Tween / LFO / binding PODs (`CTween` / `CModLfo` / `CModBinding`). DATA ONLY. Advance and codecs are **rigSystems**. `CCurve` stays on **rigComponent**. |
-| **rigAudio** | [rigkid/rigAudio](https://github.com/rigkid/rigAudio) | Audio in and out (miniaudio). Capture analysis to node `AudioBus`; playback `Mixer` renders `ISynth` sources, `AudioFile` voices (WAV/FLAC/MP3), `ISendFx` sends (pass / schroeder / bitcrush); `XyScopeSynth` traces polylines as stereo XY on the mix or a second sound card; polled `BeatClock` follows `CMusicTransport` |
+| **rigAudio** | [rigkid/rigAudio](https://github.com/rigkid/rigAudio) | Audio in and out (miniaudio). Capture analysis to node live-value `AudioBus`; playback `Mixer` renders `ISynth` sources, `AudioFile` voices (WAV/FLAC/MP3), `ISendFx` sends; polled `BeatClock` follows `CMusicTransport`. **Trunk** for synth leaves and **rigScope**. |
+| **rigScope** | [rigkid/rigScope](https://github.com/rigkid/rigScope) (local `packs/` until published) | XY oscilloscope **leaf** on **rigAudio**: `publishScopeLayer` bag + `XyScopeSynth` (stereo X/Y on the Mixer or a second card). Not the node AudioBus; not Mixer send FX. |
 | **rigOpen303** | [rigkid/rigOpen303](https://github.com/rigkid/rigOpen303) (local `packs/` until published) | TB-303 bassline `ISynth` - Open303 DSP (MIT) fetched pinned; accent / slide, normalized params. **Leaf.** |
 | **rigDexed** | [rigkid/rigDexed](https://github.com/rigkid/rigDexed) (local `packs/` until published) | Dexed DX7 FM `ISynth` - MSFA + MkI / OPL engines, DX7 `.syx` cartridges. **Leaf. GPL-3.0-or-later.** |
 | **rigAudioUi** | [rigkid/rigAudioUi](https://github.com/rigkid/rigAudioUi) | ImGui widgets over **rigAudio**: time rulers, playhead, ClipPool, Sampler (arm/record/stop of the mixer output tap) |
@@ -139,7 +142,7 @@ Folders stay flat. The tree is `pack.json` dependencies: an app lists a **leaf**
 
 | Pack | Remote | Role |
 |------|--------|------|
-| **rigSerial** | [rigkid/rigSerial](https://github.com/rigkid/rigSerial) (local `packs/` until published) | Serial medium - `CSerial` / `rig.io.serial` (`port` / `baud` / `enabled`) + OS port + serial monitor `ImGuiPanel`. Same shape as **rigOsc** / `COscEndpoint`. Not GRBL, not DMX. GPIO / presence stay out |
+| **rigSerial** | [rigkid/rigSerial](https://github.com/rigkid/rigSerial) (local `packs/` until published) | Serial medium - `CSerial` / `rig.io.serial` (`port` / `baud` / `enabled`) + OS port + Serial Monitor `ImGuiPanel`. Example `example-SerialMonitor`. Same shape as **rigOsc** / `COscEndpoint`. Not GRBL, not DMX. GPIO / presence stay out |
 | **rigDmx** | [rigkid/rigDmx](https://github.com/rigkid/rigDmx) (local `packs/` until published) | DMX512 universe buffer + `rig.io.dmx` / `rig.dmx.fixture`. No sockets, no USB. Transports read this buffer. **Trunk, not a leaf.** |
 
 **Protocol leaves** (one wire format each)

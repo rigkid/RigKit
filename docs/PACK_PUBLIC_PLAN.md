@@ -58,6 +58,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 ### Wave 5 — Product stacks
 
 `rigPlotter`  to  `rigPlotterUi` / `rigVectorUi`  to  `rigPixelPlotter` (+ Ui). Update catalog wording; host `pack-remotes.txt`.
+**rigPlotter** hard deps are **rigPlotComponent** / **rigProject**; SVG, DXF, finders, processors, generators, and G-code emit are opt-in via format / pipeline / emit registries (no longer transitive).
 
 ## Per-pack next action (2026-11-18)
 
@@ -75,7 +76,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 
 | Pack | Next |
 |------|------|
-| rigSerial | CI green  to  Pages  to  public  to  remotes (Wave 1b) |
+| rigSerial | CI green  to  Pages  to  public  to  remotes (Wave 1b); example `example-SerialMonitor`, tag `v1.0.0` |
 | rigPlotComponent | Fix wayland apt  to  CI green  to  public (Wave 1b) |
 | rigNode | CI green  to  public (Wave 1b) |
 | rigColorspace | CI green  to  public (Wave 1b) |
