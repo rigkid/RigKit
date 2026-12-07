@@ -78,28 +78,37 @@ budget).
 
 Load a folder that contains `brushes.json` (File-style dialog on the Brushes panel, or drop under `data/brushes/`). A brush `tipPath` PNG (relative to the pack folder) is honored on CPU and GPU, with rotation, scatter, flow, and angle jitter; a missing tip falls back to a procedural round.
 
-## Generate (Hugging Face)
+## Generate (local or Hugging Face)
 
-The **Generate** dock (Windows menu) talks to Hugging Face Inference and places
-the PNG as a new overlay layer. Modes:
+The **Generate** dock (Windows menu) places the PNG as a new overlay layer. Pick a
+**Backend** (automatic prefers a working local engine) and optionally a **Model**; the
+line under the combo says what really runs (`vulkan` and the GPU name, `cloud-https`, or
+why the backend is unavailable). Modes:
 
-- **Text to image** — `FLUX.1-schnell`
-- **Image to image** — current composite + prompt (`FLUX.1-Kontext-dev`)
-- **Inpaint** — selection as mask (white = edit) + composite (`FLUX.1-Fill-dev`)
+- **Text to image**
+- **Image to image** - current composite + prompt
+- **Inpaint** - selection as mask (white = edit) + composite
 
-Set `HF_TOKEN` in the environment (Inference Providers permission). The token is
-never written to prefs or `.rig`. About $0.003+ per image. Needs libcurl at
-build/run time (Pi: `libcurl4` / `libcurl4-openssl-dev`).
+Backends:
 
-When **rigColibri** is linked, Colibri also gets a confirmed `generate_image`
-tool (`mode` 0/1/2, optional `strength`) that submits the same job. Midjourney
-is not supported (no public API).
+- **Stable Diffusion (local)** - **rigStableDiffusion**: a pinned `sd-cli` is deployed next to
+  the exe at build time. Put checkpoints in the shared `diffusion` model folder
+  (`%LOCALAPPDATA%\RigKit\models\diffusion` on Windows, or `$RIGKIT_MODELS_DIR/diffusion`).
+- **Hugging Face (cloud)** - `FLUX.1-schnell` / `Kontext-dev` / `Fill-dev`. Set `HF_TOKEN`
+  in the environment (Inference Providers permission); never written to prefs or `.rig`.
+  About $0.003+ per image. Needs libcurl at build/run time (Pi: `libcurl4`).
+  A token never makes the cloud the automatic choice over a working local engine.
+
+When **rigColibri** is linked, Colibri also gets a confirmed `generate_image` tool (`mode`
+0/1/2, optional `backend`, `model`, `steps`, `strength`) that submits the same job.
+Midjourney is not supported (no public API).
 
 ## Packs
 
 - **rigPixelComponent** - layer / canvas / brush POD
 - **rigPixelPlotter** - PixelDoc, paint, PNG/JPG/BMP/TIFF export / PSD map
 - **rigPixelPlotterUi** - docks (document windows, Layers, Adjustments, Brushes, Colour, Generate)
-- **rigGenImage** - Hugging Face text / edit / fill (libcurl, `HF_TOKEN`)
+- **rigGenImage** - image-generation trunk and the Hugging Face cloud backend (libcurl, `HF_TOKEN`)
+- **rigStableDiffusion** - local backend: stable-diffusion.cpp `sd-cli`, models from the shared store
 - **rigColibri** - optional local agent; `generate_image` tool when GenImage is present
 - **rigPsd** - layered 8-bit RGB IO

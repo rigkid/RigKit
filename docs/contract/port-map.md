@@ -186,7 +186,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.sim.agent` | No POD yet. |
 | `rig.play.*` | Health, item, inventory, spawner, save. No owning pack. |
 | `rig.ai.*` | Behavior tree. No owning pack. |
-| `rig.llm.*` | **rigLlmComponent** (future) when a second LLM leaf lands; session knobs today live in **rigColibri** prefs. Schemas: RigWorks `llm/`. Planned CODE: **rigHailoGenAI** (`hailo-ollama` on Pi 10H). |
+| `rig.llm.*` | **rigLlmComponent** (`CLlmModel`, `CLlmSession`). CODE: **rigLlm** trunk, leaves **rigLlama** and **rigColibri**; planned **rigHailoGenAI** (`hailo-ollama` on Pi 10H). Schemas: RigWorks `llm/`. |
 | `rig.net.*` | Replica identity. No owning pack. |
 | `rig.light.look` | No POD yet. |
 | `rig.sim.particle_emitter` | No POD yet. `rig.sim.rigidbody` is Close. |

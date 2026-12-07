@@ -9,6 +9,7 @@ namespace rigkit {
 class Mui;
 class GenImageService;
 class rigColibri;
+class rigLlm;
 class rigGenImage;
 class rigPixelPlotter;
 class rigPixelPlotterUi;
@@ -47,6 +48,7 @@ class PixelEditorApp : public rigkit::IApp {
 	std::shared_ptr<rigkit::rigProject> m_document;
 	std::shared_ptr<rigkit::rigGenImage> m_gen;
 	std::shared_ptr<rigkit::rigColibri> m_colibri;
+	std::shared_ptr<rigkit::rigLlm> m_llm;
 	bool m_smoke = false;
 	bool m_smokeOk = false;
 	bool m_batch = false;

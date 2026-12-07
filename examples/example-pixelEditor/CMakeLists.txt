@@ -19,6 +19,16 @@ set(RIGIMGUI_SYSTEM_FREETYPE OFF CACHE BOOL
 add_subdirectory("${RIGKIT_DIR}" "${CMAKE_BINARY_DIR}/rigkit")
 add_rigkit_application(SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 
+# Local image generation: pinned sd-cli next to the exe (cmake/FetchStableDiffusion.cmake).
+if(COMMAND rigsd_deploy)
+	rigsd_deploy(example-pixelEditor)
+endif()
+
+# Local LLM: pinned llama-server next to the exe (packs/rigLlama/cmake/FetchLlama.cmake).
+if(COMMAND rigllama_deploy)
+	rigllama_deploy(example-pixelEditor)
+endif()
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data" AND TARGET example-pixelEditor)
 	add_custom_command(TARGET example-pixelEditor POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy_directory

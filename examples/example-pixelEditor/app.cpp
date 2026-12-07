@@ -8,7 +8,6 @@
 #include "core/util/AppPaths.h"
 #include "core/util/CommandLineArgs.h"
 #include "ecs/MEcs.h"
-#include "packs/rigColibri/src/ColibriChat.h"
 #include "packs/rigColibri/src/rigColibri.h"
 #include "packs/rigColorspace/src/ColorProfiles.h"
 #include "packs/rigColorspace/src/rigColorspace.h"
@@ -18,6 +17,11 @@
 #include "packs/rigGenImage/src/GenImageService.h"
 #include "packs/rigGenImage/src/rigGenImage.h"
 #include "packs/rigImGui/src/rigImGui.h"
+#include "packs/rigLlama/src/rigLlama.h"
+#include "packs/rigLlm/src/LlmChat.h"
+#include "packs/rigLlm/src/rigLlm.h"
+#include "packs/rigLlmComponent/src/rigLlmComponent.h"
+#include "packs/rigLlmUi/src/rigLlmUi.h"
 #include "packs/rigPixelComponent/src/rigPixelComponent.h"
 #include "packs/rigPixelPlotter/src/RasterIO.h"
 #include "packs/rigPixelPlotter/src/rigPixelPlotter.h"
@@ -25,6 +29,7 @@
 #include "packs/rigProject/src/Rigz.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigPsd/src/rigPsd.h"
+#include "packs/rigStableDiffusion/src/rigStableDiffusion.h"
 #include "packs/rigSystems/src/rigSystems.h"
 #include "CAssetRef.h"
 #include "CCurve.h"
@@ -69,24 +74,28 @@ void PixelEditorApp::parseCommandLineArgs(const rigkit::CommandLineArgs& args) {
 }
 
 void PixelEditorApp::registerGenerateTool() {
-	if (!m_colibri || !m_gen) {
+	if ((!m_colibri && !m_llm) || !m_gen) {
 		return;
 	}
-	rigkit::ColibriToolDef tool;
+	rigkit::LlmToolDef tool;
 	tool.name = "generate_image";
 	tool.description =
-		"Generate or edit an image via Hugging Face. mode: 0=text-to-image (FLUX.1-schnell), "
-		"1=image-to-image from the current composite (Kontext-dev), 2=inpaint using the "
-		"active selection as mask (Fill-dev). Needs HF_TOKEN. Result lands as a new overlay "
-		"layer when ready. About $0.003+ per image.";
+		"Generate or edit an image. mode: 0=text-to-image, 1=image-to-image from the current "
+		"composite, 2=inpaint using the active selection as mask. backend: optional id; leave "
+		"empty for the automatic pick (a working local engine first, then the Hugging Face "
+		"cloud, which needs HF_TOKEN and costs money). model: optional; empty = the backend's "
+		"default. Result lands as a new overlay layer when ready.";
 	tool.needsConfirm = true;
 	tool.parameters = {
 		{"type", "object"},
 		{"properties",
 		 {{"prompt", {{"type", "string"}}},
 		  {"mode", {{"type", "integer"}, {"description", "0 text, 1 img2img, 2 inpaint"}}},
+		  {"backend", {{"type", "string"}}},
+		  {"model", {{"type", "string"}}},
 		  {"width", {{"type", "integer"}}},
 		  {"height", {{"type", "integer"}}},
+		  {"steps", {{"type", "integer"}}},
 		  {"seed", {{"type", "integer"}}},
 		  {"strength", {{"type", "number"}}}}},
 		{"required", rigkit::json::array({"prompt"})}};
@@ -96,11 +105,21 @@ void PixelEditorApp::registerGenerateTool() {
 			return {};
 		}
 		auto& svc = m_gen->service();
-		if (!svc.hasToken()) {
-			err = "HF_TOKEN not set";
+		const std::string backendId = args.value("backend", "");
+		rigkit::IGenImageBackend* backend =
+			backendId.empty() ? svc.activeBackend() : svc.backend(backendId);
+		if (!backend) {
+			err = backendId.empty() ? "no image backend registered"
+									: "unknown backend '" + backendId + "'";
+			return {};
+		}
+		const rigkit::GenImageBackendStatus status = backend->status();
+		if (!status.available) {
+			err = status.label + " unavailable: " + status.unavailableReason;
 			return {};
 		}
 		rigkit::GenImageRequest req;
+		req.backendId = backend->id();
 		req.prompt = args.value("prompt", "");
 		if (req.prompt.empty()) {
 			err = "prompt required";
@@ -108,19 +127,17 @@ void PixelEditorApp::registerGenerateTool() {
 		}
 		const int modeInt = args.value("mode", 0);
 		req.mode = static_cast<rigkit::GenImageMode>(std::clamp(modeInt, 0, 2));
+		if (!backend->supportsMode(req.mode)) {
+			err = status.label + " does not support this mode";
+			return {};
+		}
+		req.model = args.value("model", "");
 		req.width = args.value("width", svc.prefs().width);
 		req.height = args.value("height", svc.prefs().height);
-		req.steps = svc.prefs().steps;
+		req.steps = args.value("steps", svc.prefs().steps);
 		req.seed = args.value("seed", static_cast<int64_t>(-1));
 		req.strength = args.value("strength", svc.prefs().strength);
 		const auto* cap = rigkit::genImageCapability(req.mode);
-		if (req.mode == rigkit::GenImageMode::ImageToImage) {
-			req.model = svc.prefs().editModel;
-		} else if (req.mode == rigkit::GenImageMode::Inpaint) {
-			req.model = svc.prefs().fillModel;
-		} else {
-			req.model = svc.prefs().model;
-		}
 
 		auto encodePresent = [&](std::vector<uint8_t>& out, int& w, int& h) -> bool {
 			if (!m_plotter) {
@@ -204,8 +221,15 @@ void PixelEditorApp::registerGenerateTool() {
 		}
 		return "started - watch the Generate panel; result lands as an overlay layer";
 	};
-	m_colibri->addTool(std::move(tool));
-	spdlog::info("example-pixelEditor - Colibri generate_image tool registered");
+	// Same tool on both chats: the Colibri panel and the shared rigLlm agent (llama.cpp or
+	// Colibri).
+	if (m_colibri) {
+		m_colibri->addTool(tool);
+	}
+	if (m_llm) {
+		m_llm->chat().addTool(std::move(tool));
+	}
+	spdlog::info("example-pixelEditor - generate_image tool registered");
 }
 
 void PixelEditorApp::seedSmokeDocument() {
@@ -246,7 +270,12 @@ void PixelEditorApp::setup() {
 	packs->registerPack<rigkit::rigPixelPlotter>();
 	packs->registerPack<rigkit::rigImGui>();
 	packs->registerPack<rigkit::rigGenImage>();
+	packs->registerPack<rigkit::rigStableDiffusion>();
+	packs->registerPack<rigkit::rigLlmComponent>();
+	packs->registerPack<rigkit::rigLlm>();
+	packs->registerPack<rigkit::rigLlama>();
 	packs->registerPack<rigkit::rigColibri>();
+	packs->registerPack<rigkit::rigLlmUi>();
 	packs->registerPack<rigkit::rigPixelPlotterUi>();
 	packs->initAll();
 	packs->setupAll();
@@ -256,6 +285,7 @@ void PixelEditorApp::setup() {
 	m_document = packs->getPack<rigkit::rigProject>();
 	m_gen = packs->getPack<rigkit::rigGenImage>();
 	m_colibri = packs->getPack<rigkit::rigColibri>();
+	m_llm = packs->getPack<rigkit::rigLlm>();
 	if (!m_plotter || !m_document) {
 		spdlog::error("example-pixelEditor - missing rigPixelPlotter or rigProject");
 		return;

@@ -1,6 +1,14 @@
-# AI lanes - vision and local LLM
+# AI lanes - vision, local LLM, image generation
 
-Two separate seams for on-device AI. Do not unify them behind one host `I*` or one pack. Do not reuse [`rig.ai.*`](RigWorks/schemas/ai/behavior.md) (behavior tree / policy - robot grammar). Portable fields live on `rig.vision.*` and `rig.llm.*` in [RigWorks](https://github.com/rigkid/RigWorks). Fulfillment lives in RigKit packs.
+Three separate seams for AI work. Do not unify them behind one host `I*` or one pack. Do not reuse [`rig.ai.*`](RigWorks/schemas/ai/behavior.md) (behavior tree / policy - robot grammar). Portable fields live on `rig.vision.*` and `rig.llm.*` in [RigWorks](https://github.com/rigkid/RigWorks). Image generation requests are plain structs on the **rigGenImage** trunk until a portable schema exists. Fulfillment lives in RigKit packs.
+
+| Lane | Data | Trunk (headless CODE) | Leaves | Chrome |
+|------|------|-----------------------|--------|--------|
+| A Vision | **rigVisionComponent** | none yet | **rigHailo** (planned) | none |
+| B Local LLM | **rigLlmComponent** | **rigLlm** (`ILlmBackend`) | **rigLlama**, **rigColibri**, **rigHailoGenAI** (planned) | **rigLlmUi** |
+| C Image generation | plain `GenImageRequest` | **rigGenImage** (`IGenImageBackend`) | built-in Hugging Face backend, **rigStableDiffusion** | **rigPixelPlotterUi** Generate panel |
+
+What every lane shares (platform rules, below): a per-user [model store](#shared-model-store), pinned prebuilt runtimes run out of process, and the actual-backend status contract. Nothing in `src/` knows about AI.
 
 GPU is a **backend axis inside each lane**, never a third lane and never a host seam. Present (GLES2 on Pi, OpenGL on desktop) stays separate from compute: no GLES-to-Hailo or GLES-to-Vulkan zero-copy is promised. Frames move CPU-side until a leaf proves otherwise.
 
@@ -9,7 +17,7 @@ flowchart TB
   subgraph data [POD data]
     VisionPOD["rigVisionComponent\nrig.vision.* authored request"]
     ShowPOD["rigShowComponent\nCPictureAnalysis color/temp"]
-    LlmPrefs["rigColibri prefs\nsession not ECS yet"]
+    LlmPrefs["rigLlmComponent\nrig.llm.model / session"]
   end
   subgraph visionBackends [Vision backends]
     Hailo["rigHailo leaf later\nHEF on AI HAT+ / HAT+ 2"]
@@ -47,7 +55,7 @@ See [pi-host.md](pi-host.md).
 - **Schema ids:** `rig.vision.*` and `rig.llm.*` only. Never reuse `rig.ai.*`.
 - **Actual backend is reported, never assumed.** Every CODE leaf surfaces requested vs actual backend + device name/arch (pack cache / status text). A Vulkan or Hailo request that falls back to CPU shows CPU.
 - **Authored vs live split** (same pattern as `CAudioAnalysis` / `CPictureAnalysis`): POD holds the authored request; live device status, frame pixels, point clouds, and segmentation masks stay in the CODE pack cache. Capped result lists a leaf writes back (boxes / keypoints) carry a frame id; masks and frame pixels never enter POD or `.rig`.
-- **When a pack trunk `I*` is allowed:** only after a second real fulfillment of that lane exists (same rule as `ISynth` on **rigAudio**). The interface lives on a trunk pack, never in `src/`.
+- **When a pack trunk `I*` is allowed:** only after a second real fulfillment of that lane exists (same rule as `ISynth` on **rigAudio**). The interface lives on a trunk pack, never in `src/`. Met today for local LLM (`ILlmBackend` on **rigLlm**: **rigLlama** + **rigColibri**) and image generation (`IGenImageBackend` on **rigGenImage**: Hugging Face + **rigStableDiffusion**). Vision has one planned leaf and no trunk `I*`.
 
 ## Lane A - Vision
 
@@ -75,7 +83,12 @@ See [pi-host.md](pi-host.md).
 
 ## Lane B - Local LLM
 
-**Current desktop leaf:** **rigColibri** - child `coli`, shared models dir, OpenAI tool loop + **rigAcp** `CodeBridge`. **Pi risk** on CPU. Hailo-8/8L does not accelerate Colibri's GGUF engine. On any HAT, Colibri stays its own runtime - it does not become the Hailo GenAI path.
+**Trunk:** **rigLlm** owns the loopback OpenAI client (`LlmHttp`), the chat + tool loop (`LlmChat`), the built-in ECS tools (`LlmEcsTools`), and the `ILlmBackend` registry. It has no Dear ImGui and links no engine. Each leaf registers its backend in `setup()`; the dock is **rigLlmUi**.
+
+**Current desktop leaves:**
+
+- **rigLlama** - the pinned prebuilt `llama-server` from [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp), GGUF files from the shared model store, GPU layers and device in prefs. Supports JSON-schema constrained output (`LlmRequest::jsonSchema`). **Pi risk** on CPU (1B-3B Q4 GGUF only).
+- **rigColibri** - child `coli`, its own downloaded model folders (`<shared root>/colibri/models`, not the GGUF store), OpenAI tool loop + **rigAcp** `CodeBridge`. **Pi risk** on CPU. Hailo-8/8L does not accelerate Colibri's GGUF engine. On any HAT, Colibri stays its own runtime - it does not become the Hailo GenAI path.
 
 **Planned Pi LLM leaf (not scaffolded):** **rigHailoGenAI** talks to the system `hailo-ollama` server (Hailo Gen-AI Model Zoo, Ollama-compatible REST on loopback) the same way rigColibri talks to `coli serve` - no HailoRT link in RigKit code. Tokenizer, transformer decoder, sampling, and KV cache stay inside Hailo's runtime. Documented limits of that REST API: one simultaneous connection, LLM only (no VLM, no LoRA, no image generation). A direct HailoRT GenAI C++ leaf is the later option if VLM/LoRA/context control is actually needed.
 
@@ -92,7 +105,7 @@ See [pi-host.md](pi-host.md).
 
 Expect roughly 7-8 tok/s at 1.5B Q4 on the 10H; slower at 3B+. Original AI HAT+ (8/8L) cannot run these. Colibri catalog "small" MoE (`inkling2-mini-iq2`, ~4 GB RAM min) is a desktop/CPU fallback only - not the HAT path.
 
-**Session POD:** Colibri session lives in pack prefs today. `rig.llm.session` / `rig.llm.model` are reserved in RigWorks at `draft`. Promote to a **rigLlmComponent** data pack when **rigHailoGenAI** (or another second engine) lands - that is also the trigger for any optional trunk `ILlmBackend` (on a pack, not in `src/`).
+**Session POD:** **rigLlmComponent** holds `CLlmModel` (`rig.llm.model`) and `CLlmSession` (`rig.llm.session`) - authored model choice and sampling. The second real engine (**rigLlama** next to **rigColibri**) is what promoted them and the `ILlmBackend` trunk seam (on **rigLlm**, not in `src/`). Live process state, ports, transcripts, and the backend actually loaded stay in the CODE packs, never in POD or `.rig`.
 
 **Not this lane:** **rigAgentty** / ACP is agent-protocol UI, not the local GGUF or Hailo GenAI runtime.
 
@@ -114,6 +127,35 @@ Expect roughly 7-8 tok/s at 1.5B Q4 on the 10H; slower at 3B+. Original AI HAT+ 
 
 CUDA is a Colibri engine choice on desktop NVIDIA only. It never enters RigKit core, the data pack, or Pi builds. Vulkan/CUDA/Hailo SDK links live only inside CODE leaves.
 
+## Lane C - Image generation
+
+**Trunk:** **rigGenImage** owns `GenImageService` (one job at a time, worker thread, cancel, PNG + JSON sidecar) and the `IGenImageBackend` registry. The Hugging Face cloud client is the built-in backend (libcurl is optional: a local-only app builds without it and the backend reports unavailable). No Dear ImGui.
+
+**Leaf:** **rigStableDiffusion** - the pinned prebuilt `sd-cli` from [leejet/stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) run out of process; weights from `<models root>/diffusion`. Registers its backend on `rigGenImage` in `setup()`. **Pi risk:** CPU diffusion on a Pi is minutes per image and V3DV hits the same compute limits as the LLM Vulkan row; keep it off lean show installs.
+
+**Request:** `GenImageRequest` stays a plain struct (not ECS): prompt, size, steps, `cfgScale`, seed, mode, strength, source / mask PNG, optional `backendId`. Engine-only knobs (VAE, text encoders, sampler, threads, CPU offload) live in that leaf's prefs, not in the request. Promote to a `rig.*` schema only when a document needs to store a request.
+
+**Status:** every backend answers `GenImageBackendStatus` (available, requested vs `actualBackend`, `actualDevice`, `unavailableReason`). The sidecar JSON records the backend that actually ran and the resolved seed.
+
+## Shared model store
+
+One per-user root, not per app: `AppPaths::getSharedModelsDir(lane)`.
+
+| Lane folder | Contents | Used by |
+|-------------|----------|---------|
+| `llm/` | `.gguf` | **rigLlama** |
+| `diffusion/` | `.gguf`, `.safetensors`, `.ckpt` (+ `vae/`, `clip/` if the model needs them) | **rigStableDiffusion** |
+| `vision/` | `.hef` | **rigHailo** (planned) |
+
+Root: `RIGKIT_MODELS_DIR` when set (relative resolves against the exe dir), else `%LOCALAPPDATA%/RigKit/models`, `~/Library/Application Support/RigKit/models`, or `$XDG_DATA_HOME|~/.local/share/RigKit/models`. Each leaf lets prefs override its lane folder. **rigColibri** keeps its own `colibri/models` tree because `coli setup` owns that layout. Files stay on disk; **rigAssetLib** may index a lane (ULID, tags, favorites, relink) but is never required to run a model.
+
+## Platform rules (all lanes)
+
+- **Pinned prebuilt runtimes, out of process.** `llama.cpp` and `stable-diffusion.cpp` are never compiled in a RigKit build. The pack's `Fetch*.cmake` downloads one SHA256-verified release archive and the app deploys it to `<exeDir>/data/<pack>/runtime` (same shape as `rigcolibri_deploy`). A runtime crash or VRAM exhaustion fails the job; it cannot take down the Draw loop.
+- **Backends are fulfillment, not host seams.** `ILlmBackend` and `IGenImageBackend` live on their trunk packs. A backend with nothing behind it (no runtime, no model) reports unavailable with a reason - it is not a no-op button.
+- **ECS tools are small and confirmed.** **rigLlm** ships read-only tools (list entities, inspect an entity) and one write tool (`ecs_set_property`) that always waits for Allow. They go through `PropertyReflection`; nothing reaches around `MEcs`. App-specific tools (for example `generate_image`) are registered by the app.
+- **Local first, cloud optional.** Cloud backends (Hugging Face) need an env token and say so; they never become the default because a token exists.
+
 ## Tokenizers, transformers, and the surrounding stack
 
 Not new packs. Tokenization and the transformer are **model + runtime internals**. Every runtime we would use already owns them.
@@ -128,7 +170,7 @@ Not new packs. Tokenization and the transformer are **model + runtime internals*
 | Vision pre-processing | CODE leaf internal; may reuse **rigOpenCV** / **rigImage** | No new pack |
 | Post-processing (NMS, keypoint decode) | CODE leaf internal | No |
 | Frame source | **rigVideo**, **rigImage**; Pi camera stack feeds the leaf | Already have it |
-| Model files / catalog | **rigAssetLib** for app-managed files; each leaf keeps its own store until a second leaf truly shares one | Already have it |
+| Model files / catalog | [Shared model store](#shared-model-store) paths from `AppPaths`; **rigAssetLib** may index them | Already have it |
 | Custom model compilation (ONNX to HEF, LoRA) | Hailo Dataflow Compiler on x86_64 | **Never a pack** |
 | Speech (Whisper-class) | Future leaf on **rigAudio** when an app needs it | Not yet |
 
@@ -143,14 +185,16 @@ Rule for extracting anything above into a shared pack: a **second** leaf needs t
 | Pi 5 + AI HAT+ (8, legacy vision) | The `hailo8l` HEF runs (perf warning acceptable); a `hailo8` HEF runs |
 | Pi 5, no HAT | Vision and Pi-LLM leaves report unavailable; floor show/author + Colibri CPU unaffected |
 | Desktop GPU LLM | Panel reports actual Vulkan/CUDA device name; tok/s logged. Forced-failure run reports CPU |
+| Desktop image generation | `example-stableDiffusion` reports actual backend/device; a missing model or runtime reports unavailable with a reason; `--smoke` exits 0 with no model present |
 | Pi 5 Vulkan LLM | Stays out until a `VK=1` source build runs a model on V3DV and tok/s + limits are logged in [pi-host.md](pi-host.md) |
 | Soak | 30 min vision + GLES on Pi 5 with active cooling; no thermal cliff in the verify log |
 
 ## Explicit non-goals (this host change)
 
 - No Hailo SDK, HEF loaders, camera demos, or detect UI in this change.
-- No host `IInference` / `IVision` / `ILlm`.
-- No merging vision + LLM into one pack or one vtable.
-- No Colibri rewrite onto ECS session POD in this change.
+- No host `IInference` / `IVision` / `ILlm` / `IGenImage` in `src/`.
+- No merging vision, LLM, and image generation into one pack or one vtable.
+- No in-tree compile of `llama.cpp` or `stable-diffusion.cpp`; no in-process engine link in the first leaves.
+- No Colibri rewrite onto ECS session POD.
 - No `rigTokenizer`, `rigTransformer`, `rigOnnx`, or `rigEmbeddings` pack.
 - No frame pixels, masks, or unbounded result vectors in POD or `.rig` documents.

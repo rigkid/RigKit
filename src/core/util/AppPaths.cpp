@@ -144,6 +144,45 @@ std::filesystem::path osConfigRoot() {
 	return fs::path{};
 }
 
+std::filesystem::path sharedDataRoot() {
+	namespace fs = std::filesystem;
+#if defined(_WIN32)
+	const char* local = std::getenv("LOCALAPPDATA");
+	if (local && *local) {
+		return fs::path(local) / "RigKit";
+	}
+	const char* profile = std::getenv("USERPROFILE");
+	if (profile && *profile) {
+		return fs::path(profile) / "AppData" / "Local" / "RigKit";
+	}
+#elif defined(__APPLE__)
+	const char* home = std::getenv("HOME");
+	if (!home || !*home) {
+		if (const passwd* pw = getpwuid(getuid())) {
+			home = pw->pw_dir;
+		}
+	}
+	if (home && *home) {
+		return fs::path(home) / "Library" / "Application Support" / "RigKit";
+	}
+#else
+	const char* xdg = std::getenv("XDG_DATA_HOME");
+	if (xdg && *xdg) {
+		return fs::path(xdg) / "RigKit";
+	}
+	const char* home = std::getenv("HOME");
+	if (!home || !*home) {
+		if (const passwd* pw = getpwuid(getuid())) {
+			home = pw->pw_dir;
+		}
+	}
+	if (home && *home) {
+		return fs::path(home) / ".local" / "share" / "RigKit";
+	}
+#endif
+	return fs::path{};
+}
+
 std::filesystem::path datapathPointerFile() {
 	const auto root = osConfigRoot();
 	if (root.empty()) {
@@ -215,6 +254,26 @@ std::string getOsConfigDir() {
 		return joinPath(getUserDataDir(), "user");
 	}
 	return pathStr(root / appId());
+}
+
+std::string getSharedModelsDir(const std::string& lane) {
+	namespace fs = std::filesystem;
+	ensureInit();
+	fs::path root;
+	if (const char* env = std::getenv("RIGKIT_MODELS_DIR"); env && *env) {
+		root = fs::path(env);
+		if (root.is_relative()) {
+			root = g_exeDir / root;
+		}
+	} else if (const auto shared = sharedDataRoot(); !shared.empty()) {
+		root = shared / "models";
+	} else {
+		root = fs::path(getUserDataDir()) / "models";
+	}
+	if (!lane.empty()) {
+		root /= lane;
+	}
+	return pathStr(root);
 }
 
 void setUserDataDir(const std::string& path) {

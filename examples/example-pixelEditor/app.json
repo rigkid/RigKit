@@ -15,6 +15,11 @@
     { "name": "rigPixelPlotter", "url": "https://github.com/rigkid/rigPixelPlotter.git", "ref": "main" },
     { "name": "rigImGui", "url": "https://github.com/rigkid/rigImGui.git", "ref": "main" },
     { "name": "rigGenImage", "url": "https://github.com/rigkid/rigGenImage.git", "ref": "main" },
+    { "name": "rigStableDiffusion", "url": "https://github.com/rigkid/rigStableDiffusion.git", "ref": "main" },
+    { "name": "rigLlmComponent", "url": "https://github.com/rigkid/rigLlmComponent.git", "ref": "main" },
+    { "name": "rigLlm", "url": "https://github.com/rigkid/rigLlm.git", "ref": "main" },
+    { "name": "rigLlama", "url": "https://github.com/rigkid/rigLlama.git", "ref": "main" },
+    { "name": "rigLlmUi", "url": "https://github.com/rigkid/rigLlmUi.git", "ref": "main" },
     { "name": "rigColibri", "url": "https://github.com/rigkid/rigColibri.git", "ref": "main" },
     { "name": "rigPixelPlotterUi", "url": "https://github.com/rigkid/rigPixelPlotterUi.git", "ref": "main" }
   ]

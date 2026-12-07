@@ -118,7 +118,12 @@ See [docs/authoring.md](docs/authoring.md).
 | GLES mesh present (`CCamera` + `CMesh`) | **rigRender3D** - CODE ONLY |
 | Wavefront OBJ / `CMesh` | **rigObj** - CODE / IO (tinyobjloader) |
 | Assimp multi-format to `CMesh` | **rigAssimp** - CODE / IO, **leaf** (nothing depends on it; app opt-in) |
-| Hugging Face text / edit / fill | **rigGenImage** - CODE / IO, **leaf** (libcurl + `HF_TOKEN`; nothing depends on it) |
+| Image-generation trunk + Hugging Face text / edit / fill | **rigGenImage** - CODE / IO (`IGenImageBackend`; libcurl + `HF_TOKEN`) |
+| Local image generation (stable-diffusion.cpp `sd-cli`) | **rigStableDiffusion** - CODE / IO, **leaf** on **rigGenImage** (**Pi risk**) |
+| LLM request PODs | **rigLlmComponent** - DATA ONLY (`CLlmModel`, `CLlmSession`, `rig.llm.*`) |
+| Local LLM trunk (client, chat + tools, `ILlmBackend`) | **rigLlm** - CODE / IO, no ImGui |
+| Local LLM (llama.cpp `llama-server`) | **rigLlama** - CODE / IO, **leaf** on **rigLlm** (**Pi risk**) |
+| LLM chat dock | **rigLlmUi** - CODE (needs **rigImGui**) |
 | OpenCV Raster bridge | **rigOpenCV** - CODE / IO, **leaf** (FetchContent `core`+`imgproc`; nothing depends on it) |
 | FGF print PODs | **rigPrintComponent** - DATA ONLY (`CPrint*`, `rig.print.*`) |
 | Ginger CLI + Z compression | **rigSlice** - CODE / IO, **leaf**, desktop FGF (**Pi risk**) |

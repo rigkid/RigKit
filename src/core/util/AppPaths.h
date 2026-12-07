@@ -27,6 +27,13 @@ std::string getUserDataDir();
 /// Survives wiping `<exeDir>/data` on a clean rebuild.
 std::string getOsConfigDir();
 
+/// Per-user model weights shared by every RigKit app on this machine (never per-app).
+/// Root: `RIGKIT_MODELS_DIR` when set (relative resolves against getExecutableDir()),
+/// else `%LOCALAPPDATA%/RigKit/models`, `~/Library/Application Support/RigKit/models`, or
+/// `$XDG_DATA_HOME|~/.local/share/RigKit/models`. Lane folders: `llm`, `diffusion`, `vision`.
+/// Pure path math - does not create the directory. Empty @p lane returns the root.
+std::string getSharedModelsDir(const std::string& lane = {});
+
 /// Set user-data override (empty clears). Relative paths resolve against getExecutableDir().
 void setUserDataDir(const std::string& path);
 /// Current override string as stored (empty = using default getDataDir()).
