@@ -1,6 +1,6 @@
 # Plan: Unified 2D Canvas Chrome, `rigPlotComponent` Cleanup, and Retiring `rigArtboards`
 
-Consolidate duplicated 2D editor chrome across RigKit product hosts (**PaintPlotter**, **PixelPlotter**, **Relay**, **svgEditor**, **ufomat**, **ViewportWindow**) into media-agnostic primitives on **rigImGui**, decompose **rigPlotComponent** back into a true data-only plotter pack (eliminating the split between "plotter 2D" and "core RigWorks 2D"), fold vector-only editing helpers into **rigVectorEditor** / **rigPlotter** / **rigVectorUi**, and retire **rigArtboards**.
+Consolidate duplicated 2D editor chrome across RigKit product hosts (**PaintPlotter**, **PixelPlotter**, **Relay**, **svgEditor**, **ufomat**, **ViewportWindow**) into media-agnostic primitives on **rigImGui**, decompose **rigPlotComponent** back into a true data-only plotter pack (eliminating the split between "plotter 2D" and "core RigWorks 2D"), fold vector-only editing helpers into **rigVectorEditor** / **rigPlotter** / **rigVectorUi**, and retire **rigArtboards** and **`VectorArtboardOverlay`**.
 
 ## Why RigKit kept reinventing 2D wheels
 
@@ -77,9 +77,29 @@ Every spatial 2D document root declares `ecs::CSpatialFrame` (`rig.spatial.frame
 | `AlignPanel.{h,cpp}`, `PathfinderPanel.{h,cpp}` | `AlignPanel`, `PathfinderPanel` | `rigVectorUi/src/` (`rigPlotterUi` links `rigVectorUi` without double-registering its shell) |
 | `SurfaceSeam.h` | `SurfaceMap`, `SurfaceApply`, `SurfacePickable`, `SurfaceSeam` | Deleted (replaced by `CanvasMap2D` + `Gizmo2D` callback) |
 
+## Disposition of `VectorArtboardOverlay` (and `PlotterMainView` deduplication)
+
+`packs/rigVectorUi/src/VectorArtboardOverlay.{h,cpp}` (~2,675 LOC, one 1,150-line `drawAndEdit()`, 55+ members) grew into a God-class welding 6 distinct subsystems into a single legacy `ImGuiPanel` (`Document###vector.artboard`) that already fights `VectorDocTabWindow` (`m_hostedByTabs` shim). Furthermore, `packs/rigPlotterUi/src/PlotterMainView.cpp` (~2,950 LOC) duplicates its selection commands (`canDeleteSelection`/`deleteSelection`, `canFitSelection`/`fitSelectionCurves`), Pen/DirectSelect/Shape tool loops, and gizmo bridge.
+
+Once Phases 1–5 complete, **`VectorArtboardOverlay` is no longer needed and is deleted**. Every line moves either to shared **rigImGui** chrome, pure **rigVectorEditor** / **rigVectorUi** helpers, or `VectorDocTabWindow` (`###doc.<id>` per `docs/contract/ui.md`):
+
+| Current in `VectorArtboardOverlay` | LOC | Target home | Notes / defects fixed |
+|------------------------------------|-----|-------------|-----------------------|
+| Legacy `ImGuiPanel` + `m_hostedByTabs` shim (`Document###vector.artboard`, `m_dockInCentral`, dual `m_commands->poll()`) | ~160 | **Deleted** (`VectorDocTabWindow` using `panel::kDocIdPrefix` `###doc.<id>` is the sole document window; `rigVectorUi` polls `m_commands` directly) | Eliminates tab-vs-single-panel split and `###vector.doc.` non-standard prefix. |
+| Rulers + Guides | ~100 | `rigImGui/src/Rulers.{h,cpp}` (**done in Phase 1**) | ~20 LOC adapter left in document view. |
+| Pan / zoom / fit / `CViewFrame` / sheet + margins + bleed + slug / marquee / tool cursor | ~220 | `rigImGui/src/Canvas2D.{h,cpp}` (Phase 3) | Drops `m_doc->bedView()` and `view.yUp = false` hacks from `rigVectorUi`. |
+| Bezier anchors / handles / pen preview / rubber band | ~90 | `rigImGui/src/PathChrome.{h,cpp}` (Phase 3) | Shared with `PlotterMainView`, `ufomat`, and `Relay`. |
+| 8-handle + rotate gizmo + live text/image xform | ~280 | `rigImGui/src/Gizmo2D.{h,cpp}` (Phase 4) | `BoxXform2D` deletes both copy-pasted 20-line 8-handle origin switches (`applyLiveTextXform` / `applyLiveImageXform`). |
+| Stateless document edit commands (`deleteSelection`, `reorderSelection`, `fitSelectionCurves`, `duplicateSelectionForDrag`, Offset Path preview/commit, cross-layer text/image pick, unified selection bounds) | ~480 | `rigVectorUi/src/VectorSelectionOps.{h,cpp}` (zero ImGui; pure path ops shared with `PlotterMainView` via `rigVectorEditor`) | Decouples `rigVectorUi::registerEditMenu()` from any viewport panel and removes duplicate delete/fit code from `PlotterMainView`. |
+| Vector art renderer (fills, strokes w/ cap/join/dash, outline mode, masked `Compositor` FBO layers, shaped text, placed images, offset preview rings) | ~300 | `rigVectorUi/src/VectorSceneRenderer.{h,cpp}` (over `CanvasMap2D`, Phase 3) | Adds revision-keyed mesh/FBO cache — fixes hot-path bug where every path re-runs Clipper2/earcut every frame and `presentCompositedLayer` sets `pass.dirty = true` unconditionally. |
+| Interactive tool controller (PenDraw/Add/Remove, DirectSelect, ObjectSelect, Rect/Ellipse/Spiral, Marquee, Alt-duplicate, shortcuts) | ~480 | `rigVectorUi/src/VectorCanvasTools.{h,cpp}` (over `Canvas2D` + `PathChrome` + `Gizmo2D`, Phase 4–5) | Consumed by both `VectorDocTabWindow` and `PlotterMainView`, deleting ~600 LOC of duplicated Pen/Shape/DirectSelect/ObjectSelect loops from `PlotterMainView.cpp`. |
+| Inline text shaping cache + UTF-8 keyboard editor (`TextCacheEntry`, caret blink) | ~210 | `rigVectorUi/src/VectorTextEditor.{h,cpp}` | Clears shaping cache on session switch (fixes `(layerIndex, textIndex)` cross-tab collisions). |
+| Placed-image texture/pixel cache + raster Brush tool (`ImageCacheEntry`, `<stem>-paint.png`, `PixelPatch` undo) | ~300 | `rigVectorUi/src/VectorImageBrush.{h,cpp}` (long-term: delegate raster editing to `rigPixelPlotter` when linked, e.g. `example-studio`) | Releases GL textures on session close; avoids raw `VectorArtboardOverlay* this` captures inside `UndoStack` lambdas. |
+| Dead `m_status` (written 31x, never read) | ~55 | Route status messages to `Mui::statusBar()` | Surfaces user feedback (`"Convert to outlines to rotate text"`, `"Brush: click a placed image"`, etc.). |
+
 ## Execution phases
 
-### Phase 1 - Unified Rulers and Guides in `rigImGui`
+### Phase 1 - Unified Rulers and Guides in `rigImGui` (done)
 
 1. Add pure `screenYUp()` helper on `ecs::CSpatialFrame` in **rigComponent**.
 2. Upgrade `rigImGui/src/Rulers.{h,cpp}` into **Rulers and Guides**:
@@ -99,24 +119,37 @@ Every spatial 2D document root declares `ecs::CSpatialFrame` (`rig.spatial.frame
 5. Unify `LengthUnit.h` with `CSpatialFrame::unit` / `rigImGui` unit conversions and remove `LengthUnit.h`.
 6. Drop `rigPlotComponent` from **`examples/ufomat`** (once `Canvas2D` replaces `CBedView` in Phase 3).
 
+### Phase 2b - Carve pure subsystems out of `VectorArtboardOverlay` (parallel-safe prep inside `rigVectorUi`)
+
+Touches only `packs/rigVectorUi/` (zero overlap with Phase 2 in `rigPlotComponent` or Phase 3 in `rigImGui`) and avoids any throwaway work:
+
+1. Extract `VectorSelectionOps.{h,cpp}` (zero ImGui): `canDeleteSelection`/`deleteSelection`, `canFitSelection`/`fitSelectionCurves`, `canReorderSelection`/`reorderSelection`, `duplicateSelectionForDrag`, `refreshOffsetPreview`/`commitOffsetPath`, `pickTextAcrossLayers`, `pickImageAcrossLayers`, and unified selection bounds. Wire `rigVectorUi::registerEditMenu()` directly to `VectorSelectionOps`.
+2. Extract `VectorTextEditor.{h,cpp}`: `TextCacheEntry` shaping cache (cleared on session switch), UTF-8 caret/keyboard handling, and caret measurement.
+3. Extract `VectorImageBrush.{h,cpp}`: `ImageCacheEntry` GL texture + lazy `Raster` store (pruned on session close), `<stem>-paint.png` save, and `PixelPatch` undo without capturing a panel `this` pointer.
+4. Route status messages to `Mui::statusBar()` and delete dead `VectorArtboardOverlay::m_status`.
+5. Deduplicate the copy-pasted 8-handle anchor switch between `applyLiveTextXform` and `applyLiveImageXform` into one local helper (deleted entirely once `Gizmo2D` lands in Phase 4).
+
 ### Phase 3 - Universal 2D Canvas and Path Chrome in `rigImGui`
 
-1. Add `rigImGui/src/Canvas2D.{h,cpp}` (`CanvasMap2D` reading `CSpatialFrame`, pan/zoom-under-cursor/fit, grid, frame rect, marquee, generic `applyToolCursor`).
+1. Add `rigImGui/src/Canvas2D.{h,cpp}` (`CanvasMap2D` reading `CSpatialFrame`, pan/zoom-under-cursor/fit, grid, frame/page/margin/bleed/slug rect, marquee, generic `applyToolCursor`).
 2. Add `rigImGui/src/PathChrome.{h,cpp}` (Bezier anchors + pen preview over `ecs::CPath`).
 3. Retire `CBedView::yUp` (derive from `CSpatialFrame`) and remove `CBedView` from non-plotter apps (`ufomat`, `svgEditor`).
-4. Migrate `rigPlotterUi`, `rigVectorUi`, `ufomat`, `PixelPlotter` (drop hand-rolled `m_viewZoom/Pan`), and `Relay` (`path_frame_tools.cpp`).
+4. Extract `rigVectorUi/src/VectorSceneRenderer.{h,cpp}` over `CanvasMap2D` with a revision-keyed mesh/FBO cache (fixes unconditional per-frame Clipper2/earcut triangulation and `pass.dirty = true` re-bakes).
+5. Migrate `rigPlotterUi`, `rigVectorUi`, `ufomat`, `PixelPlotter` (drop hand-rolled `m_viewZoom/Pan`), and `Relay` (`path_frame_tools.cpp`).
 
 ### Phase 4 - Universal 2D Transform Gizmo in `rigImGui`
 
 1. Add `rigImGui/src/Gizmo2D.{h,cpp}` (8-handle + rotate stem + numeric fields emitting plain `BoxXform2D`).
 2. Wrap or retire `Handle2D.{h,cpp}`.
-3. Migrate `rigPlotterUi`, `rigVectorUi`, `Relay` (replace `frameHandlePoints`), and `PixelPlotter` (replace `m_xformDrag` / `m_cropDrag`).
+3. Extract `rigVectorUi/src/VectorCanvasTools.{h,cpp}` over `Canvas2D` + `PathChrome` + `Gizmo2D` (killing the legacy handle-origin math in `applyLiveTextXform` / `applyLiveImageXform`).
+4. Migrate `rigPlotterUi` (reusing `VectorCanvasTools` + `VectorSelectionOps` to delete ~600 LOC of duplicated Pen/Shape/DirectSelect/Delete/Fit loops from `PlotterMainView`), `rigVectorUi`, `Relay` (replace `frameHandlePoints`), and `PixelPlotter` (replace `m_xformDrag` / `m_cropDrag`).
 
-### Phase 5 - Fold vector math/panels and retire `rigArtboards`
+### Phase 5 - Fold vector math/panels, retire `VectorArtboardOverlay`, and retire `rigArtboards`
 
 1. Move `PathTools.{h,cpp}`, `SelectionBounds.{h,cpp}`, `PathFitOps.{h,cpp}`, and `CPathEditSelection.h` into **rigVectorEditor** (plus `surface_smoke` coverage).
 2. Move `AlignPanel.{h,cpp}` and `PathfinderPanel.{h,cpp}` into **rigVectorUi** and consume from **rigPlotterUi**.
-3. Remove `rigArtboards` from all `app.json` / `pack.json` / `CMakeLists.txt` manifests (`PaintPlotter`, `svgEditor`, `example-studio`, `ufomat`, `example-dxf`, `rigPlotterUi`, `rigVectorUi`), `docs/packs_catalog.md`, and `docs/api/pack-remotes.txt`.
+3. Retire `VectorArtboardOverlay.{h,cpp}` completely: `VectorDocTabWindow` (`panel::kDocIdPrefix` `###doc.<id>`) composes `Canvas2D` + `VectorSceneRenderer` + `VectorCanvasTools` + `VectorTextEditor` + `VectorImageBrush` + `Rulers` directly, and `rigVectorUi` polls `m_commands` without a hidden legacy panel. Update `examples/svgEditor/app.cpp` to drop `vectorUi->artboard()`.
+4. Remove `rigArtboards` from all `app.json` / `pack.json` / `CMakeLists.txt` manifests (`PaintPlotter`, `svgEditor`, `example-studio`, `ufomat`, `example-dxf`, `rigPlotterUi`, `rigVectorUi`), `docs/packs_catalog.md`, and `docs/api/pack-remotes.txt`.
 
 ### Phase 6 - Extract code, disk I/O, and serializers out of `rigPlotComponent`
 

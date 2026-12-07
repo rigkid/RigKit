@@ -22,7 +22,7 @@
 #include "packs/rigPlotComponent/src/CPaths.h"
 #include "packs/rigPlotComponent/src/CTexts.h"
 #include "packs/rigPlotComponent/src/ParsedPathDoc.h"
-#include "packs/rigPlotComponent/src/PathFlatten.h"
+#include "packs/rigComponent/src/PathFlatten.h"
 #include "packs/rigPlotComponent/src/rigPlotComponent.h"
 #include "packs/rigPlotter/src/VectorDoc.h"
 #include "packs/rigPlotter/src/rigPlotter.h"
@@ -637,7 +637,7 @@ bool SvgEditorApp::runSmoke() {
 
 	rigkit::ecs::CPaths maskBag;
 	const int circ = rigkit::pathEdit::appendFilledCircle(maskBag, {50.f, 50.f}, 40.f);
-	const auto mask = rigkit::plot::flattenPath(maskBag.paths[static_cast<size_t>(circ)], 0.5f);
+	const auto mask = rigkit::path::flattenPath(maskBag.paths[static_cast<size_t>(circ)], 0.5f);
 	std::vector<glm::vec2> grid;
 	for (float y = 42.f; y <= 58.f; y += 4.f) {
 		for (float x = 42.f; x <= 58.f; x += 4.f) {

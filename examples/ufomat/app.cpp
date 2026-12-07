@@ -160,7 +160,7 @@ void drawGlyphThumb(ImDrawList* dl, const ImVec2& pos, float size, const rigkit:
 	const float scale = size / std::max(em, upm);
 	const float baseline = pos.y + size * (asc / em);
 	const float x0 = pos.x + (size - advance * scale) * 0.5f;
-	const auto poly = rigkit::plot::flattenPath(path, 6.f);
+	const auto poly = rigkit::path::flattenPath(path, 6.f);
 	for (size_t i = 1; i < poly.size(); ++i) {
 		dl->AddLine(ImVec2(x0 + poly[i - 1].x * scale, baseline - poly[i - 1].y * scale),
 					ImVec2(x0 + poly[i].x * scale, baseline - poly[i].y * scale), col, 1.f);
@@ -852,12 +852,12 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 					++last;
 				}
 			}
-			rigkit::plot::PathBounds b;
+			rigkit::path::PathBounds b;
 			if (!path.commands.empty() && last >= first) {
 				rigkit::ecs::CPath part;
 				part.commands.assign(path.commands.begin() + first,
 									 path.commands.begin() + last + 1);
-				b = rigkit::plot::boundsOfPath(part, 1.f);
+				b = rigkit::path::boundsOfPath(part, 1.f);
 			}
 			auto alignTo = [&](float dx, float dy, const char* label) {
 				if (std::fabs(dx) < 1e-4f && std::fabs(dy) < 1e-4f) {
@@ -1260,14 +1260,14 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 					continue;
 				}
 				const auto gp =
-					rigkit::plot::flattenPath(ecs->getComponent<rigkit::ecs::CPath>(other), 2.f);
+					rigkit::path::flattenPath(ecs->getComponent<rigkit::ecs::CPath>(other), 2.f);
 				for (size_t i = 1; i < gp.size(); ++i) {
 					dl->AddLine(toScreen(gp[i - 1]), toScreen(gp[i]), ghostCol, rigkit::uiPx(1.f));
 				}
 			}
 		}
 
-		const auto poly = rigkit::plot::flattenPath(path, 2.f);
+		const auto poly = rigkit::path::flattenPath(path, 2.f);
 		const ImU32 pathCol = vec4u32(prefs.path);
 		for (size_t i = 1; i < poly.size(); ++i) {
 			dl->AddLine(toScreen(poly[i - 1]), toScreen(poly[i]), pathCol, rigkit::uiPx(2.f));
@@ -1506,7 +1506,7 @@ void drawShapedPreview(rigkit::MEcs& ecs, const rigkit::font::ShapedRun& run, fl
 	const float baseline = canvasPos.y + height * 0.7f;
 	const ImU32 col = ImGui::GetColorU32(ImGuiCol_Text, 0.92f);
 	for (const auto& g : run.glyphs) {
-		const auto poly = rigkit::plot::flattenPath(g.path, 2.f);
+		const auto poly = rigkit::path::flattenPath(g.path, 2.f);
 		for (size_t i = 1; i < poly.size(); ++i) {
 			const ImVec2 a{canvasPos.x + 12.f + (g.x + poly[i - 1].x) * scale,
 						   baseline - poly[i - 1].y * scale};
@@ -1519,7 +1519,7 @@ void drawShapedPreview(rigkit::MEcs& ecs, const rigkit::font::ShapedRun& run, fl
 }
 
 bool pathXBounds(const rigkit::ecs::CPath& path, float& minX, float& maxX) {
-	const auto poly = rigkit::plot::flattenPath(path, 2.f);
+	const auto poly = rigkit::path::flattenPath(path, 2.f);
 	if (poly.empty()) {
 		return false;
 	}

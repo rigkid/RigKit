@@ -119,8 +119,8 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.paint.solid` | **rigColorspace** - `CColor` | `rgba` + optional `cmyk` + optional `ink` + optional overprint flags. `model` / `space` are host authoring lanes. |
 | `rig.paint.fill` | **rigColorspace** - `CPaintFill` | Entity paint ref. |
 | `rig.paint.stroke` | **rigColorspace** - `CPaintStroke` | Entity paint ref; `width` on the stroke POD. |
-| `rig.paint.gradient` | **rigPlotComponent** - `CGradient` | Wire `kind` / stops `t`/`rgba`. `interp` / `spread` / `intensity` / `angle`/`center`/radii are host stand-ins for `p0`/`p1`. |
-| `rig.paint.library` | **rigPlotComponent** - `CPaintLibrary` / **rigColorspace** - `CSwatchLibrary` | Still index-based gradients/swatches - not entity paint lists yet. |
+| `rig.paint.gradient` | **rigComponent** - `CGradient` | Wire `kind` / stops `t`/`rgba`. `interp` / `spread` / `intensity` / `angle`/`center`/radii are host stand-ins for `p0`/`p1`. |
+| `rig.paint.library` | **rigComponent** - `CPaintLibrary` / **rigColorspace** - `CSwatchLibrary` | Codec in **rigSystems**. Still index-based gradients/swatches - not entity paint lists yet. |
 | `rig.render.material` | **rigComponent** `CRenderMaterial`; shaded by **rigRender3D** | Albedo / metal / roughness / emissive + `albedoMap` entity. Codec in **rigSystems**; Contract import also resolves document-id albedo maps. |
 | `rig.render.environment` | **rigComponent** `CRenderEnvironment`; shaded by **rigRender3D** | `hdri` is a `rig.media.asset_ref` entity (lat-long radiance). `intensity` scales; absent is 1. Decode stays in the present pack. |
 | `rig.media.*` | - | Remaining media ids. Settings-only; decode in code packs. |
