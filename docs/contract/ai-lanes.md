@@ -8,7 +8,7 @@ Three separate seams for AI work. Do not unify them behind one host `I*` or one 
 | B Local LLM | **rigLlmComponent** | **rigLlm** (`ILlmBackend`) | **rigLlama**, **rigColibri**, **rigHailoGenAI** (planned) | **rigLlmUi** |
 | C Image generation | plain `GenImageRequest` | **rigGenImage** (`IGenImageBackend`) | built-in Hugging Face backend, **rigStableDiffusion** | **rigPixelPlotterUi** Generate panel |
 
-What every lane shares (platform rules, below): a per-user [model store](#shared-model-store), pinned prebuilt runtimes run out of process, and the actual-backend status contract. Nothing in `src/` knows about AI.
+What every lane shares (platform rules, below): a per-user [model store](#shared-model-store), pinned prebuilt runtimes run out of process, and the actual-backend status contract. Nothing in `src/` knows about AI. For practical configuration, **File > Preferences > AI**, and `HF_TOKEN` setup, see [docs/ai-setup.md](../ai-setup.md).
 
 GPU is a **backend axis inside each lane**, never a third lane and never a host seam. Present (GLES2 on Pi, OpenGL on desktop) stays separate from compute: no GLES-to-Hailo or GLES-to-Vulkan zero-copy is promised. Frames move CPU-side until a leaf proves otherwise.
 
