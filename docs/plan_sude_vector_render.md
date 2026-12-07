@@ -17,7 +17,7 @@ Separate **scene rendering** (tessellation, FBO compositing, GL shaders, Show-mo
 | `rigVectorUi` (`VectorArtboardOverlay.cpp`) | Owned `compositor::Compositor`, `SolidFillDrawer`, Clipper2/earcut `fillMesh`/`strokeMesh`, and `ImDrawList::PrimReserve` inside `*Ui` | **Done (Step 1):** Moved to `pathEdit::VectorMeshCache` (`rigVectorEditor`) + `compositor::VectorSceneRenderer` (`rigCompositor`); `rigVectorUi` presents the baked FBO texture + chrome only, with zero allowlist entry in `check-invariants.sh`. |
 | `rigTraceUi` (`TracePreview.{h,cpp}`) | Copy-pasted `strokeContours` + `paintMesh` (`fillMesh` / `strokeMesh` / `PrimReserve`) | **Done (Step 2):** Migrated onto `compositor::VectorSceneRenderer` (`bakeTexture` + `dl->AddImage`); **Gate B allowlist is now zero**. |
 | `rigPlotterUi` (`BedPathGpuPresenter.{h,cpp}`) | Custom GLSL shader + VAO/VBO/IBO vector path renderer via `ImDrawList::AddCallback` | **Done (Step 3):** Moved to UI-free `BedPathRenderer.{h,cpp}` in `rigPlotter` (FBO `bakeTexture` + Show-mode `drawToCurrentFramebuffer`); `rigPlotterUi` displays the baked texture via `dl->AddImage` and dropped off Gate A's allowlist. |
-| `rigPixelPlotterUi` (`PpModelPreview.cpp`) | 1,050-line private OpenGL 3D FBO + shader + VAO/VBO/IBO mesh renderer | Replace with `rigRender3D` + `SCanvas` / `CameraViewWindow` FBO texture (**Step 4**). |
+| `rigPixelPlotterUi` (`PpModelPreview.cpp`) | 1,050-line private OpenGL 3D FBO + shader + VAO/VBO/IBO mesh renderer | **Done (Step 4):** Extracted UI-free `pixel::ModelPreviewRenderer.{h,cpp}` into `rigPixelPlotter`; `PpModelPreviewWindow` displays the FBO texture via `addImagePresent` only (**Gate A allowlist is now zero**). |
 | `rigPlotterUi` (`PlotterMainView.cpp`), `rigPixelPlotterUi` (`PixelPlotterPanel.cpp`, `rigPixelPlotterUi.cpp`) | Raw `glGenTextures` / `glTexImage2D` in panels | Route texture upload/lifecycle through `rigImage` or the owning CODE pack (**Step 4**). |
 | `Relay` (`src/ui/page_thumbs.cpp`, `src/ui/ink_preview.cpp`, `src/reader_draw.cpp`) | Raw `glGenFramebuffers`, `AddCallback(pushBlendModeCb)`, and `fillMeshClippedToRect` + `PrimReserve` in UI files | Move FBO thumbnail/ink-preview baking and clipped-image mesh baking into Relay's non-UI render layer over `rigCompositor` / `VectorMeshCache` (**Step 5**). |
 
@@ -67,7 +67,7 @@ Zero ImGui, zero `VectorDoc` / `rigPlotter` dependency (depends only on `rigComp
 
 Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediately:
 
-1. **No GL pipelines / FBOs / `ImDrawList::AddCallback` in `packs/*Ui/src/`** (shrinking legacy allowlist: `PpModelPreview` only).
+1. **No GL pipelines / FBOs / `ImDrawList::AddCallback` in `packs/*Ui/src/`** (zero allowlist).
 2. **No `Compositor` / `SolidFillDrawer` / `fillMesh` / `strokeMesh` / `PrimReserve` in `packs/*Ui/src/`** (zero allowlist).
 3. **No `registerSystem` in `packs/*Ui/src/`** (zero allowlist).
 4. **No unguarded `#include <imgui.h>` in non-UI packs** (checks every pack outside `*Ui`, `rigImGui`, `rigImTui`, `rigNodeEditor`, `rigCodeEditor`, `rigAgentty`, `rigColibri`, `rigDocumentShell`, allowing `#ifdef *_HAS_RIGIMGUI` files and a shrinking legacy allowlist for `rigArtboards`, `rigMidi/PianoRollWindow`, `rigMeshEdit`, `rigNetScan`, `rigMarkdown`, `rigGrbl/GrblSerialPanel`, `rigVarFont/{VarFontAxesUi,ScopeMonitor}`, `rigSerial/SerialMonitorWindow`).
@@ -82,4 +82,5 @@ Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediate
    - Verified `example-svgEditor`, `PaintPlotter`, `Relay --smoke-layout`, `compositor_smoke`, `surface_smoke`, and `tools/check-invariants.sh`.
 3. **Step 2 (DONE):** Migrated `TracePreview` (`rigTraceUi`) onto `compositor::VectorSceneRenderer` (Gate B allowlist is now zero) and moved `CurveEditor.{h,cpp}` from `rigVectorEditor` to `rigImGui` (removed from Gate D allowlist).
 4. **Step 3 (DONE):** Moved `BedPathGpuPresenter` out of `rigPlotterUi` into UI-free `packs/rigPlotter/src/BedPathRenderer.{h,cpp}` (cached FBO `bakeTexture` + Show-mode `drawToCurrentFramebuffer`), switched `PlotterMainView` to `dl->AddImage`, and removed `BedPathGpuPresenter` from Gate A's allowlist.
-5. **Steps 4-5 (Follow-up cleanup):** Migrate `PpModelPreview` (`rigPixelPlotterUi`) onto `rigRender3D` / `SCanvas` (emptying Gate A's allowlist to zero) and migrate `Relay` (`page_thumbs`, `ink_preview`, `reader_draw`) off UI-layer GL/FBO code.
+5. **Step 4 (DONE):** Extracted `pixel::ModelPreviewRenderer.{h,cpp}` into UI-free `rigPixelPlotter` and thinned `PpModelPreviewWindow` to `addImagePresent` + orbit chrome (**Gates A, B, and C now all have zero allowlist entries**).
+6. **Step 5 (Follow-up cleanup):** Migrate `Relay` (`page_thumbs`, `ink_preview`, `reader_draw`) off UI-layer GL/FBO code and burn down the remaining Gate D legacy non-UI ImGui entries.

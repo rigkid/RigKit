@@ -466,9 +466,9 @@ if [[ -d packs ]]; then
 	done
 	if [[ ${#ui_src_dirs[@]} -gt 0 ]]; then
 		# Gate A: no GL shader/FBO/VAO pipelines or ImDrawList::AddCallback in *Ui.
+		# Zero allowlist — all GL rendering lives in UI-free CODE packs.
 		ui_gl_hits="$(search '\b(glCreateProgram|glGenFramebuffers|glGenBuffers|glGenVertexArrays|glDrawArrays|glDrawElements|AddCallback)\b' \
-			"${ui_src_dirs[@]}" \
-			| grep -vE '^packs[/\\]rigPixelPlotterUi[/\\]src[/\\]PpModelPreview\.cpp:' || true)"
+			"${ui_src_dirs[@]}" || true)"
 		if [[ -n "$ui_gl_hits" ]]; then
 			hit "GL pipeline / FBO / AddCallback inside *Ui pack — move scene rendering to a CODE pack (see docs/plan_sude_vector_render.md)"
 			echo "$ui_gl_hits" >&2
