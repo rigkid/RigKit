@@ -41,6 +41,7 @@
 #include "CPath.h"
 #include "CRelationship.h"
 #include "CSelection.h"
+#include "CSpatialFrame.h"
 #include "ContractImport.h"
 #include "FontCharsets.h"
 #include "FontFind.h"
@@ -1391,8 +1392,19 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 			}
 		}
 
-		rigkit::drawRulersInRegion(dl, canvasPos, ImVec2(width, height), io.MousePos,
-								   view.scalePxPerMm, "u", uiScale, toScreen({0.f, 0.f}), true);
+		const rigkit::ecs::CSpatialFrame fontFrame = rigkit::ecs::CSpatialFrame::pdf2D("upm");
+		rigkit::RulerView rv;
+		rv.origin = canvasPos;
+		rv.size = ImVec2(width, height);
+		rv.contentOrigin = toScreen({0.f, 0.f});
+		rv.pixPerContentUnit = view.scalePxPerMm;
+		rv.pixPerDisplayUnit = view.scalePxPerMm;
+		rv.uiScale = uiScale;
+		rv.frame = &fontFrame;
+		rv.unitLabel = "u";
+		rigkit::RulerStyle rs;
+		rs.minorTicks = true;
+		rigkit::drawRulers(dl, rv, rs, io.MousePos);
 		dl->PopClipRect();
 	}
 

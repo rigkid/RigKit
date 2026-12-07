@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Upgrade .rig JSON: x.rigkit.resource_library -> x.rigkit.document_assets.
+"""Upgrade legacy plotter .rig JSON keys offline:
+  - x.rigkit.resource_library -> x.rigkit.document_assets
+  - x.rigkit.plot_doc         -> x.rigkit.vector_doc
+  - x.rigkit.plot_doc_ref     -> x.rigkit.vector_doc_ref
 
 Converts plotter-only CResource rows (svg/dxf/gcode/obj/image) into
-CAssetRef kinds (document/model/image/other) plus a display name.
-No runtime C++ shim - run this offline on existing project files.
+CAssetRef kinds (document/model/image/other) plus a display name, and renames
+pre-refactor plot_doc / plot_doc_ref keys. No runtime C++ shim - run this
+offline on existing project files.
 
 Usage:
   python tools/migrate_rig_resources.py path/to/file.rig
@@ -21,6 +25,11 @@ from typing import Any
 
 OLD_SCHEMA = "x.rigkit.resource_library"
 NEW_SCHEMA = "x.rigkit.document_assets"
+
+KEY_RENAMES = (
+	("x.rigkit.plot_doc", "x.rigkit.vector_doc"),
+	("x.rigkit.plot_doc_ref", "x.rigkit.vector_doc_ref"),
+)
 
 KIND_MAP = {
 	"svg": "document",
@@ -58,17 +67,25 @@ def convert_entries(entries: list[Any]) -> list[dict[str, Any]]:
 	return out
 
 
-def migrate_components(components: dict[str, Any]) -> bool:
-	if OLD_SCHEMA not in components:
-		return False
-	old = components.pop(OLD_SCHEMA)
-	entries = []
-	if isinstance(old, dict):
-		raw = old.get("entries", [])
-		if isinstance(raw, list):
-			entries = convert_entries(raw)
-	components[NEW_SCHEMA] = {"entries": entries}
-	return True
+def migrate_components(components: dict[str, Any]) -> int:
+	changes = 0
+	if OLD_SCHEMA in components:
+		old = components.pop(OLD_SCHEMA)
+		entries = []
+		if isinstance(old, dict):
+			raw = old.get("entries", [])
+			if isinstance(raw, list):
+				entries = convert_entries(raw)
+		if NEW_SCHEMA not in components:
+			components[NEW_SCHEMA] = {"entries": entries}
+		changes += 1
+	for old_key, new_key in KEY_RENAMES:
+		if old_key in components:
+			val = components.pop(old_key)
+			if new_key not in components:
+				components[new_key] = val
+			changes += 1
+	return changes
 
 
 def migrate_document(doc: dict[str, Any]) -> int:
@@ -80,8 +97,8 @@ def migrate_document(doc: dict[str, Any]) -> int:
 		if not isinstance(ent, dict):
 			continue
 		comps = ent.get("components")
-		if isinstance(comps, dict) and migrate_components(comps):
-			changed += 1
+		if isinstance(comps, dict):
+			changed += migrate_components(comps)
 	return changed
 
 
@@ -126,7 +143,7 @@ def main() -> int:
 	for f in files:
 		total += migrate_file(f, args.dry_run)
 	if total == 0:
-		print("no x.rigkit.resource_library entries found")
+		print("no legacy plotter schema keys found")
 	return 0
 
 

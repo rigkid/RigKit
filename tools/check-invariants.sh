@@ -446,6 +446,16 @@ if [[ -n "$bat_hits" ]]; then
 	echo "$bat_hits" >&2
 fi
 
+# --- 7. Shared 2D chrome lives in rigImGui (no private ruler / guide drawers) --
+# Rulers and CGuide rendering/picking live in packs/rigImGui/src/Rulers.{h,cpp}.
+# Flag private drawBedRulers / drawGuides / pickGuide definitions outside rigImGui.
+guide_chrome_hits="$(search '^[[:space:]]*(void|entt::entity|bool)[[:space:]]+([A-Za-z0-9_]+::)?(drawBedRulers|drawGuides|drawGuidesOnPage|pickGuide|pickGuideOnViews|handleGuideDrag|handleGuideInput)[[:space:]]*\(' \
+	src examples packs | grep -vE '^packs[/\\]rigImGui[/\\]src[/\\]Rulers\.(h|cpp):' || true)"
+if [[ -n "$guide_chrome_hits" ]]; then
+	hit "private ruler/guide chrome outside packs/rigImGui/src/Rulers.{h,cpp} (use rigImGui Rulers.h)"
+	echo "$guide_chrome_hits" >&2
+fi
+
 if [[ "$FAIL" -ne 0 ]]; then
 	echo "" >&2
 	echo "Ten Commandments invariant check failed. See docs/contract/commandments.md" >&2
