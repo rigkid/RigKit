@@ -13,7 +13,6 @@
     { "name": "rigUfo", "url": "https://github.com/rigkid/rigUfo.git", "ref": "main" },
     { "name": "rigPlotComponent", "url": "https://github.com/rigkid/rigPlotComponent.git", "ref": "main" },
     { "name": "rigVectorEditor", "url": "https://github.com/rigkid/rigVectorEditor.git", "ref": "main" },
-    { "name": "rigArtboards", "url": "https://github.com/rigkid/rigArtboards.git", "ref": "main" },
     { "name": "rigImGui", "url": "https://github.com/rigkid/rigImGui.git", "ref": "main" }
   ]
 }

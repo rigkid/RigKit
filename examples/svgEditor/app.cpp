@@ -6,7 +6,6 @@
 #include "core/pack/MPack.h"
 #include "core/util/AppPaths.h"
 #include "core/util/CommandLineArgs.h"
-#include "packs/rigArtboards/src/rigArtboards.h"
 #include "packs/rigColorspace/src/rigColorspace.h"
 #include "packs/rigComponent/src/CPath.h"
 #include "packs/rigComponent/src/CSpatialFrame.h"
@@ -40,7 +39,6 @@
 #include "packs/rigVectorEditor/src/SoftMaskOps.h"
 #include "packs/rigVectorEditor/src/TextOutlineOps.h"
 #include "packs/rigVectorEditor/src/rigVectorEditor.h"
-#include "packs/rigVectorUi/src/VectorArtboardOverlay.h"
 #include "packs/rigVectorUi/src/VectorDocumentCommands.h"
 #include "packs/rigVectorUi/src/VectorEditUndo.h"
 #include "packs/rigVectorUi/src/rigVectorUi.h"
@@ -155,7 +153,6 @@ void SvgEditorApp::setup() {
 	packs->registerPack<rigkit::rigSvg>();
 	packs->registerPack<rigkit::rigDxf>();
 	packs->registerPack<rigkit::rigVectorEditor>();
-	packs->registerPack<rigkit::rigArtboards>();
 	packs->registerPack<rigkit::rigImage>();
 	packs->registerPack<rigkit::rigPlotter>();
 	packs->registerPack<rigkit::rigImGui>();
@@ -175,10 +172,6 @@ void SvgEditorApp::setup() {
 		}
 	}
 	if (auto vectorUi = packs->getPack<rigkit::rigVectorUi>()) {
-		if (auto* board = vectorUi->artboard()) {
-			board->setVisible(true);
-			board->requestDockInCentral();
-		}
 		if (auto* cmd = vectorUi->documentCommands()) {
 			cmd->registerPathLoader(".dxf",
 									[](const std::string& path, rigkit::plot::ParsedPathDoc& out) {

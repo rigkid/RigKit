@@ -7,8 +7,7 @@
 #include "core/util/CommandLineArgs.h"
 #include "core/util/MSettings.h"
 #include "ecs/MEcs.h"
-#include "packs/rigArtboards/src/PathTools.h"
-#include "packs/rigArtboards/src/rigArtboards.h"
+#include "packs/rigVectorEditor/src/PathTools.h"
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigFont/src/rigFont.h"
 #include "packs/rigFontComponent/src/rigFontComponent.h"
@@ -1947,7 +1946,6 @@ void UfomatApp::registerPacks() {
 	packs->registerPack(std::make_shared<rigkit::rigPlotComponent>());
 	packs->registerPack(std::make_shared<rigkit::rigVectorEditor>());
 	packs->registerPack(std::make_shared<rigkit::rigImGui>());
-	packs->registerPack(std::make_shared<rigkit::rigArtboards>());
 	packs->initAll();
 	packs->setupAll();
 }

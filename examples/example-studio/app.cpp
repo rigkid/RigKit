@@ -5,7 +5,6 @@
 #include "core/RigKitEngine.h"
 #include "core/pack/MPack.h"
 #include "core/util/CommandLineArgs.h"
-#include "packs/rigArtboards/src/rigArtboards.h"
 #include "packs/rigColorspace/src/rigColorspace.h"
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigCompositor/src/rigCompositor.h"
@@ -96,7 +95,6 @@ void StudioApp::setup() {
 	packs->registerPack<rigkit::rigSvg>();
 	packs->registerPack<rigkit::rigDxf>();
 	packs->registerPack<rigkit::rigVectorEditor>();
-	packs->registerPack<rigkit::rigArtboards>();
 	packs->registerPack<rigkit::rigImage>();
 	packs->registerPack<rigkit::rigPlotter>();
 	packs->registerPack<rigkit::rigPsd>();
