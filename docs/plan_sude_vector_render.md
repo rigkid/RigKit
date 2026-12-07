@@ -84,10 +84,6 @@ Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediate
 4. **Step 3 (DONE):** Moved `BedPathGpuPresenter` out of `rigPlotterUi` into UI-free `packs/rigPlotter/src/BedPathRenderer.{h,cpp}` (cached FBO `bakeTexture` + Show-mode `drawToCurrentFramebuffer`), switched `PlotterMainView` to `dl->AddImage`, and removed `BedPathGpuPresenter` from Gate A's allowlist.
 5. **Step 4 (DONE):** Extracted `pixel::ModelPreviewRenderer.{h,cpp}` into UI-free `rigPixelPlotter` and thinned `PpModelPreviewWindow` to `addImagePresent` + orbit chrome (**Gates A, B, and C now all have zero allowlist entries**).
 6. **`rigTraceUi` follow-up (DONE):** Moved per-plate scene build to UI-free `trace::buildPreviewScene` in `rigTrace`; split `TracePanel` / `TracePreview` chrome into helpers; catalog entry references `VectorSceneRenderer`.
-7. **Step 5 (DONE - Relay render boundary):** Moved UI-layer GL/FBO/`AddCallback`/`PrimReserve` out of Relay `src/ui/` into `src/render/`:
-   - `GlColorTarget` — color FBO/texture lifecycle
-   - `PageThumbBake` — ImDrawList → FBO bake (`ImGui_ImplOpenGL3_RenderDrawData`); `page_thumbs` is cache/queue only
-   - `PreviewBlend` — overprint/`CRenderBlend` `AddCallback` GL blend (ink_preview forwards)
-   - `ClippedImageDraw` — clipped image present over `pathEdit::VectorMeshCache::fillMeshClipped`
-   - Remaining Gate D non-UI ImGui burn-down (other packs) is unchanged / separate.
-   - Follow-up (not blocking Step 5): replace ImGui-list thumb *content* with a full SUDE page scene bake over `VectorSceneRenderer` once Relay page items map cleanly onto `CPlotLayer`/`CPaths`/`CTexts`/`CImages`.
+7. **Step 5 (in progress — leftovers first):** Relay `src/render/` owns GL/FBO/`AddCallback`/`PrimReserve`. Leftovers before calling Step 5 done:
+   - **Page thumb SUDE content:** `PageSceneBuilder` + `PageThumbSceneBake` bake thumbs via `VectorSceneRenderer` (ImDrawList bake kept as fallback).
+   - **Gate D burn-down** (other packs) remains separate after Step 5 closes.
