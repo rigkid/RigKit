@@ -515,6 +515,23 @@ if [[ -d packs ]]; then
 		hit "ImGui include inside non-UI pack — move UI to a *Ui pack or guard optional adapter behind *_HAS_RIGIMGUI"
 		echo "$non_ui_imgui_hits" >&2
 	fi
+
+	# Gate E: no filesystem / fstream / AppPaths inside *Component data packs.
+	comp_io_hits=""
+	for pj in packs/*Component/pack.json; do
+		[[ -f "$pj" ]] || continue
+		pdir="$(dirname "$pj")"
+		[[ -d "$pdir/src" ]] || continue
+		hits="$(search '(^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](filesystem|fstream|[^>"]*AppPaths\.h)[>"]|\bAppPaths::)' "$pdir/src" \
+			| grep -vE '^packs[/\\]rigPixelComponent[/\\]src[/\\](BrushPack|PixelFormatRegistry)\.cpp' || true)"
+		if [[ -n "$hits" ]]; then
+			comp_io_hits="${comp_io_hits}${hits}"$'\n'
+		fi
+	done
+	if [[ -n "$comp_io_hits" ]]; then
+		hit "filesystem / fstream / AppPaths inside *Component data pack — move disk I/O to a CODE pack"
+		echo "$comp_io_hits" >&2
+	fi
 fi
 
 if [[ "$FAIL" -ne 0 ]]; then

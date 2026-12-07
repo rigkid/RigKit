@@ -238,8 +238,6 @@ void SvgEditorApp::setup() {
 			doc.docEntity(), rigkit::ecs::CSpatialFrame::native2D("mm"));
 	}
 	auto& opts = doc.importOptions();
-	opts.svgFlipY = false;
-	opts.dxfFlipY = true;
 	opts.dxfOriginToPage = true;
 	opts.dxfJoinConnected = true;
 	opts.dxfPromoteFacetedCircles = true;
