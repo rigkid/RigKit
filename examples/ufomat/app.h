@@ -9,8 +9,7 @@
 #include "core/U_core.h"
 #include "core/util/UndoStack.h"
 #include "ecs/PropertyReflection.h"
-#include "packs/rigPlotComponent/src/CArtboard.h"
-#include "packs/rigPlotComponent/src/CBedView.h"
+#include "packs/rigImGui/src/Canvas2D.h"
 
 namespace rigkit {
 class Mui;
@@ -97,8 +96,8 @@ class UfomatApp : public rigkit::IApp {
 	entt::entity selectedFace() const { return m_face; }
 	entt::entity activeLayer() const { return m_layer; }
 	entt::entity ensureFeatures();
-	rigkit::ecs::CBedView& bedView() { return m_view; }
-	rigkit::ecs::CArtboard& board() { return m_board; }
+	rigkit::CanvasView2D& canvasView() { return m_view; }
+	rigkit::CanvasRect2D& emRect() { return m_emRect; }
 	void syncBoardFromFace();
 
 	std::string& previewText() { return m_previewText; }
@@ -118,8 +117,8 @@ class UfomatApp : public rigkit::IApp {
 	bool runTtfSmoke();
 
 	rigkit::Mui* m_mui = nullptr;
-	rigkit::ecs::CBedView m_view;
-	rigkit::ecs::CArtboard m_board;
+	rigkit::CanvasView2D m_view;
+	rigkit::CanvasRect2D m_emRect{0.f, -200.f, 1000.f, 800.f};
 	UfomatSurfacePrefs m_surfacePrefs;
 	rigkit::UndoStack m_undo;
 	entt::entity m_glyph{entt::null};

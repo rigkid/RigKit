@@ -8,15 +8,14 @@
 #include "core/util/MSettings.h"
 #include "ecs/MEcs.h"
 #include "packs/rigArtboards/src/PathTools.h"
-#include "packs/rigArtboards/src/SurfaceChrome.h"
-#include "packs/rigArtboards/src/SurfaceSeam.h"
-#include "packs/rigArtboards/src/SurfaceView.h"
 #include "packs/rigArtboards/src/rigArtboards.h"
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigFont/src/rigFont.h"
 #include "packs/rigFontComponent/src/rigFontComponent.h"
+#include "packs/rigImGui/src/Canvas2D.h"
 #include "packs/rigImGui/src/ImGuiPanel.h"
 #include "packs/rigImGui/src/Mui.h"
+#include "packs/rigImGui/src/PathChrome.h"
 #include "packs/rigImGui/src/Rulers.h"
 #include "packs/rigImGui/src/UiDpi.h"
 #include "packs/rigImGui/src/rigImGui.h"
@@ -70,8 +69,8 @@ ImU32 vec4u32(const glm::vec4& c) {
 	return IM_COL32(byte(c.r), byte(c.g), byte(c.b), byte(c.a));
 }
 
-rigkit::artboards::PathChromeStyle chromeFromPrefs(const UfomatSurfacePrefs& p) {
-	rigkit::artboards::PathChromeStyle s;
+rigkit::PathChromeStyle chromeFromPrefs(const UfomatSurfacePrefs& p) {
+	rigkit::PathChromeStyle s;
 	s.showHandles = p.showHandles;
 	s.handlesOnSelectedOnly = p.handlesOnSelectedOnly;
 	s.handlePx = std::max(1.f, p.handlePx);
@@ -768,8 +767,9 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 		}
 		auto& path = ecs->getComponent<rigkit::ecs::CPath>(glyph);
 		auto& g = ecs->getComponent<rigkit::ecs::CFontGlyph>(glyph);
-		auto& view = m_app->bedView();
-		auto& board = m_app->board();
+		auto& view = m_app->canvasView();
+		const auto& emRect = m_app->emRect();
+		const rigkit::ecs::CSpatialFrame fontFrame = rigkit::ecs::CSpatialFrame::pdf2D("upm");
 		ImGuiIO& io = ImGui::GetIO();
 
 		// Face metrics drive the fit, the guides, and metric-line drags.
@@ -948,8 +948,9 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 		}
 		const bool resized = std::fabs(width - m_fitW) > 1.f || std::fabs(height - m_fitH) > 1.f;
 		if ((m_refit || resized) && width > rigkit::uiPx(120.f) && height > rigkit::uiPx(120.f)) {
-			m_surface.fit(view, ImVec2(width, height), {0.f, desc, std::max(upm, g.width), asc},
-						  rigkit::rulerStripThickness(uiScale) + rigkit::uiPx(12.f));
+			rigkit::canvasFit(view, fontFrame, ImVec2(width, height),
+							  {0.f, desc, std::max(upm, g.width), asc},
+							  rigkit::rulerStripThickness(uiScale) + rigkit::uiPx(12.f));
 			m_fitW = width;
 			m_fitH = height;
 			m_refit = false;
@@ -961,21 +962,18 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 		const bool hovered = ImGui::IsItemHovered();
 		const bool active = ImGui::IsItemActive();
 		const bool toolDrag = m_dragging || m_dragMetric != MetricDrag::None;
-		const auto nav = m_surface.handleNavigation(view, canvasPos, hovered, active, !toolDrag);
+		const auto nav =
+			rigkit::canvasHandleNavigation(view, fontFrame, canvasPos, hovered, active, !toolDrag);
 		const bool middle = nav.blocksLeftClick();
 
-		rigkit::artboards::SurfaceMap map;
-		map.canvasPos = canvasPos;
-		map.view = &view;
-		const glm::vec2 mouse = map.toMm(io.MousePos);
-		auto toScreen = [&](const glm::vec2& mm) {
-			const glm::vec2 px = view.mmToPx(mm);
-			return ImVec2(canvasPos.x + px.x, canvasPos.y + px.y);
-		};
+		const rigkit::CanvasMap2D map =
+			rigkit::CanvasMap2D::fromView(canvasPos, ImVec2(width, height), view, fontFrame);
+		const glm::vec2 mouse = map.toContent(io.MousePos);
+		auto toScreen = [&](const glm::vec2& pt) { return map.toScreen(pt); };
 		// Drawing tools snap to whole font units.
 		const glm::vec2 snapped{std::round(mouse.x), std::round(mouse.y)};
 
-		const float tol = std::max(4.f, 8.f / std::max(0.05f, view.scalePxPerMm));
+		const float tol = std::max(4.f, 8.f / std::max(0.05f, view.scale));
 		const float hitPx = rigkit::uiPx(4.f);
 		auto metricUnderMouse = [&]() {
 			if (facePod) {
@@ -1185,15 +1183,12 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 		dl->AddRect(canvasPos, canvasMax, ImGui::GetColorU32(ImGuiCol_Border), style.FrameRounding);
 		dl->PushClipRect(canvasPos, canvasMax, true);
 
-		const std::vector<const rigkit::ecs::CArtboard*> boards{&board};
-		m_surface.drawArtboards(dl, canvasPos, view, boards, false);
-		if (board.showGrid) {
+		rigkit::drawCanvasSheet(dl, map, emRect, IM_COL32(245, 245, 240, 90),
+								IM_COL32(40, 40, 40, 220), 1.5f);
+		{
 			auto grid = prefs.metrics;
 			grid.a *= 0.45f;
-			m_surface.drawGrid(
-				dl, canvasPos, view,
-				{board.pos.x, board.pos.y, board.pos.x + board.size.x, board.pos.y + board.size.y},
-				board.gridStepMm, vec4u32(grid));
+			rigkit::drawCanvasGrid(dl, map, emRect, 100.f, vec4u32(grid));
 		}
 
 		const ImU32 guide = vec4u32(prefs.metrics);
@@ -1272,7 +1267,7 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 		for (size_t i = 1; i < poly.size(); ++i) {
 			dl->AddLine(toScreen(poly[i - 1]), toScreen(poly[i]), pathCol, rigkit::uiPx(2.f));
 		}
-		rigkit::artboards::drawPathAnchors(dl, map, path, m_cmd, chromeFromPrefs(prefs));
+		rigkit::drawPathAnchors(dl, map, path, m_cmd, chromeFromPrefs(prefs));
 
 		if (prefs.showUfoAnchors) {
 			const ImU32 ancCol = vec4u32(prefs.node);
@@ -1386,16 +1381,7 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 			}
 		}
 
-		const rigkit::ecs::CSpatialFrame fontFrame = rigkit::ecs::CSpatialFrame::pdf2D("upm");
-		rigkit::RulerView rv;
-		rv.origin = canvasPos;
-		rv.size = ImVec2(width, height);
-		rv.contentOrigin = toScreen({0.f, 0.f});
-		rv.pixPerContentUnit = view.scalePxPerMm;
-		rv.pixPerDisplayUnit = view.scalePxPerMm;
-		rv.uiScale = uiScale;
-		rv.frame = &fontFrame;
-		rv.unitLabel = "u";
+		const rigkit::RulerView rv = map.toRulerView(uiScale, &fontFrame, "u", view.scale);
 		rigkit::RulerStyle rs;
 		rs.minorTicks = true;
 		rigkit::drawRulers(dl, rv, rs, io.MousePos);
@@ -1407,7 +1393,6 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 	enum class MetricDrag : int { None = 0, Asc, Cap, XH, Desc, Width };
 
 	UfomatApp* m_app = nullptr;
-	rigkit::artboards::SurfaceView m_surface;
 	rigkit::ecs::CPath m_snapPath;
 	rigkit::ecs::CFontGlyph m_snapGlyph;
 	bool m_haveSnap = false;
@@ -1981,14 +1966,7 @@ void UfomatApp::syncBoardFromFace() {
 			break;
 		}
 	}
-	m_view.yUp = true;
-	m_board.id = "em";
-	m_board.name = "Em";
-	m_board.pos = {0.f, desc};
-	m_board.size = {upm, asc - desc};
-	m_board.color = {0.96f, 0.96f, 0.94f, 1.f};
-	m_board.showGrid = true;
-	m_board.gridStepMm = 100.f;
+	m_emRect = {0.f, desc, upm, asc};
 }
 
 void UfomatApp::selectGlyph(entt::entity glyph) {
