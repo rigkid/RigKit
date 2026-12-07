@@ -9,6 +9,7 @@
 #include "packs/rigArtboards/src/rigArtboards.h"
 #include "packs/rigColorspace/src/rigColorspace.h"
 #include "packs/rigComponent/src/CPath.h"
+#include "packs/rigComponent/src/CSpatialFrame.h"
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigCompositor/src/LayerMaskOps.h"
 #include "packs/rigCompositor/src/rigCompositor.h"
@@ -238,7 +239,11 @@ void SvgEditorApp::setup() {
 	}
 
 	auto& doc = m_plotter->doc();
-	// Page stays SVG Y-down; the overlay sets CBedView.yUp = false.
+	// Page stays SVG Y-down (CSpatialFrame native2D mm).
+	if (doc.docEntity() != entt::null) {
+		doc.ecs().registry().emplace_or_replace<rigkit::ecs::CSpatialFrame>(
+			doc.docEntity(), rigkit::ecs::CSpatialFrame::native2D("mm"));
+	}
 	auto& opts = doc.importOptions();
 	opts.svgFlipY = false;
 	opts.dxfFlipY = true;
