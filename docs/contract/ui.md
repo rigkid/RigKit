@@ -68,7 +68,8 @@ Findable host / pack window entry points (open the file, do not invent a paralle
 
 | Entry | Register / open | File |
 |-------|-----------------|------|
-| Toolbar | `IMui::registerToolAction` | `Mui` tool rail |
+| Toolbar | `IMui::registerToolAction` | `Mui` tool rail (`panel::kToolbar`) |
+| Basic slot windows | `Mui::registerPanelSlot(panel::kBrushes, ...)` | `PanelIds.h`, `SlotPanel.*` |
 | Camera View | `registerCameraViewMenu` / `openCameraView` | `CameraViewWindow.*` |
 | Ortho views | existing helpers | `OrthoViewWindow.*` |
 | Host Layers | `Mui::addHostPanel(HostPanel::Layers)` | `LayersWindow.*` |
@@ -76,6 +77,14 @@ Findable host / pack window entry points (open the file, do not invent a paralle
 | Stack / Layers chrome | row + footer helpers (preview, mask, fold, footer icons) | `StackListChrome.*`, `LayerEyeLock.*` |
 
 Domain Layers panels (`PlotterLayersPanel`, `PpLayersWindow`) stay in their `*Ui` packs and call `StackListChrome`. The Windows panel groups docks by `ImGuiPanel::getCategory()`.
+
+### Window naming and slot registration
+
+ImGui dock panels in **rigImGui** use a three-tier ID convention (`Title###<scope>.<id>`) so display titles can change without breaking saved layouts and packs do not collide:
+
+- **`Title###host.<role>`** - shared host basic windows (`PanelIds.h`: `panel::kToolbar`, `panel::kBrushes`, `panel::kBrushSettings`, `panel::kColor`, `panel::kLibrary`, `panel::kTools`). Packs register content into them with `Mui::registerPanelSlot(windowName, PanelSlot{...})`; one available slot draws directly, and two or more become tabs inside that window.
+- **`Title###doc.<id>`** - open document tabs (`panel::kDocIdPrefix`), listed under View > Windows > Documents.
+- **`Title###<pack>.<panel>`** - domain-only panels owned by one pack (for example `Adjustments###pixelplotter.adjustments`).
 
 ### Progress
 

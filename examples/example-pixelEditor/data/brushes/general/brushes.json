@@ -1,0 +1,11 @@
+{
+  "name": "General Brushes",
+  "brushes": [
+    { "name": "Hard Round", "size": 20.0, "hardness": 1.0, "opacity": 1.0, "spacing": 0.2 },
+    { "name": "Soft Round", "size": 48.0, "hardness": 0.2, "opacity": 0.85, "spacing": 0.18 },
+    { "name": "Ink Pen", "size": 8.0, "hardness": 0.95, "opacity": 1.0, "spacing": 0.12 },
+    { "name": "Airbrush Soft", "size": 72.0, "hardness": 0.05, "opacity": 0.5, "flow": 0.35, "spacing": 0.15 },
+    { "name": "Spatter", "size": 14.0, "hardness": 0.8, "opacity": 0.85, "spacing": 0.55, "scatter": 1.15, "angleJitter": 90.0 },
+    { "name": "Charcoal Grain", "size": 32.0, "hardness": 0.45, "opacity": 0.75, "flow": 0.7, "spacing": 0.22, "scatter": 0.25, "angleJitter": 45.0 }
+  ]
+}
