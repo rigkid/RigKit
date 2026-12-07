@@ -18,7 +18,7 @@ Separate **scene rendering** (tessellation, FBO compositing, GL shaders, Show-mo
 | `rigTraceUi` (`TracePreview.{h,cpp}`) | Copy-pasted `strokeContours` + `paintMesh` (`fillMesh` / `strokeMesh` / `PrimReserve`) | **Done (Step 2):** Migrated onto `compositor::VectorSceneRenderer` (`bakeTexture` + `dl->AddImage`); **Gate B allowlist is now zero**. |
 | `rigPlotterUi` (`BedPathGpuPresenter.{h,cpp}`) | Custom GLSL shader + VAO/VBO/IBO vector path renderer via `ImDrawList::AddCallback` | **Done (Step 3):** Moved to UI-free `BedPathRenderer.{h,cpp}` in `rigPlotter` (FBO `bakeTexture` + Show-mode `drawToCurrentFramebuffer`); `rigPlotterUi` displays the baked texture via `dl->AddImage` and dropped off Gate A's allowlist. |
 | `rigPixelPlotterUi` (`PpModelPreview.cpp`) | 1,050-line private OpenGL 3D FBO + shader + VAO/VBO/IBO mesh renderer | **Done (Step 4):** Extracted UI-free `pixel::ModelPreviewRenderer.{h,cpp}` into `rigPixelPlotter`; `PpModelPreviewWindow` displays the FBO texture via `addImagePresent` only (**Gate A allowlist is now zero**). |
-| `rigPlotterUi` (`PlotterMainView.cpp`), `rigPixelPlotterUi` (`PixelPlotterPanel.cpp`, `rigPixelPlotterUi.cpp`) | Raw `glGenTextures` / `glTexImage2D` in panels | Route texture upload/lifecycle through `rigImage` or the owning CODE pack (**Step 4**). |
+| `rigPlotterUi` (`PlotterMainView.cpp`), `rigPixelPlotterUi` (`PixelPlotterPanel.cpp`, `rigPixelPlotterUi.cpp`) | Raw `glGenTextures` / `glTexImage2D` in panels | **Done:** Routed through `rig::image::upload` / `setPixels` / `destroy` (`rigImage`); FBO color attachments (e.g. Relay `GlColorTarget`) stay raw GL in the owning CODE/render layer. |
 | `Relay` (`src/ui/page_thumbs.cpp`, `src/ui/ink_preview.cpp`, `src/reader_draw.cpp`) | Raw `glGenFramebuffers`, `AddCallback(pushBlendModeCb)`, and `fillMeshClippedToRect` + `PrimReserve` in UI files | Move FBO thumbnail/ink-preview baking and clipped-image mesh baking into Relay's non-UI render layer over `rigCompositor` / `VectorMeshCache` (**Step 5**). |
 
 ### B. ImGui leaking into non-UI CODE packs
@@ -26,9 +26,11 @@ Separate **scene rendering** (tessellation, FBO compositing, GL shaders, Show-mo
 | Pack / File | Violation | Disposition |
 |---|---|---|
 | `rigVectorEditor` (`CurveEditor.{h,cpp}`) | Hard `#include <imgui.h>` in a pure geometry CODE pack (`CCurve` lives in `rigComponent`) | **Done (Step 2):** Moved `CurveEditor.{h,cpp}` into `rigImGui`, deleted `rigVectorEditorCurve`, removed from Gate D allowlist. |
-| `rigMidi` (`PianoRollWindow.{h,cpp}`) | Hard `rigImGui` dependency in `pack.json` with no optional CMake guard | Gate behind `RIGMIDI_HAS_RIGIMGUI` or split into `rigMidiUi`. |
-| `rigArtboards` | Hard `rigImGui` dependency in a mixed pack | Retiring completely in Phase 5 of `plan_2d_chrome.md`. |
-| `rigMeshEdit`, `rigNetScan`, `rigMarkdown` | `rigImGui` listed in `pack.json` despite non-`*Ui` names | Keep optional `*_HAS_RIGIMGUI` guards and/or split panels into `*Ui` packs as touched. |
+| `rigMidi` (`PianoRollWindow.{h,cpp}`) | Hard `rigImGui` dependency in `pack.json` with no optional CMake guard | **Done (Gate D):** Piano roll compiles only when `TARGET rigImGui` (`RIGMIDI_HAS_IMGUI`); MIDI IO is UI-free. |
+| `rigSerial` / `rigGrbl` (`SerialMonitorWindow`, `GrblSerialPanel`) | Optional UI sources already CMake-gated; imgui includes unguarded in source | **Done (Gate D):** `*_HAS_IMGUI` wraps + checker skips guarded includes; removed from allowlist. |
+| `rigVarFont` (`VarFontAxesUi`, `ScopeMonitor`) | Optional ImGui axis editor / scope chrome | **Done (Gate D):** Includes behind `RIGVARFONT_HAS_IMGUI`; removed from allowlist. |
+| `rigArtboards` | Hard `rigImGui` dependency in a mixed pack | Retiring completely in Phase 5 of `plan_2d_chrome.md` (sole remaining Gate D allowlist entry). |
+| `rigMeshEdit`, `rigNetScan`, `rigMarkdown` | `rigImGui` listed in `pack.json` despite non-`*Ui` names | **Done (Gate D):** Optional UI sources compiled only when `TARGET rigImGui` behind `*_HAS_IMGUI` (dead imgui include dropped from `MeshPick.cpp`); removed from allowlist. |
 | `rigCodeEditor`, `rigAgentty`, `rigColibri` | Call `registerSystem` inside UI packs | Audit and move non-UI polling/service systems into `rigAcp` / `rigLlm` or pack `update()`. |
 
 ## Target SUDE Vector Render Architecture
@@ -70,7 +72,7 @@ Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediate
 1. **No GL pipelines / FBOs / `ImDrawList::AddCallback` in `packs/*Ui/src/`** (zero allowlist).
 2. **No `Compositor` / `SolidFillDrawer` / `fillMesh` / `strokeMesh` / `PrimReserve` in `packs/*Ui/src/`** (zero allowlist).
 3. **No `registerSystem` in `packs/*Ui/src/`** (zero allowlist).
-4. **No unguarded `#include <imgui.h>` in non-UI packs** (checks every pack outside `*Ui`, `rigImGui`, `rigImTui`, `rigNodeEditor`, `rigCodeEditor`, `rigAgentty`, `rigColibri`, `rigDocumentShell`, allowing `#ifdef *_HAS_RIGIMGUI` files and a shrinking legacy allowlist for `rigArtboards`, `rigMidi/PianoRollWindow`, `rigMeshEdit`, `rigNetScan`, `rigMarkdown`, `rigGrbl/GrblSerialPanel`, `rigVarFont/{VarFontAxesUi,ScopeMonitor}`, `rigSerial/SerialMonitorWindow`).
+4. **No unguarded `#include <imgui.h>` in non-UI packs** (checks every pack outside `*Ui`, `rigImGui`, `rigImTui`, `rigNodeEditor`, `rigCodeEditor`, `rigAgentty`, `rigColibri`, `rigDocumentShell`; skips `#ifdef *_HAS_(RIG)?IMGUI` guarded includes; sole remaining legacy allowlist entry is `rigArtboards`, retiring in Phase 5).
 
 ## Execution Steps
 
@@ -84,6 +86,8 @@ Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediate
 4. **Step 3 (DONE):** Moved `BedPathGpuPresenter` out of `rigPlotterUi` into UI-free `packs/rigPlotter/src/BedPathRenderer.{h,cpp}` (cached FBO `bakeTexture` + Show-mode `drawToCurrentFramebuffer`), switched `PlotterMainView` to `dl->AddImage`, and removed `BedPathGpuPresenter` from Gate A's allowlist.
 5. **Step 4 (DONE):** Extracted `pixel::ModelPreviewRenderer.{h,cpp}` into UI-free `rigPixelPlotter` and thinned `PpModelPreviewWindow` to `addImagePresent` + orbit chrome (**Gates A, B, and C now all have zero allowlist entries**).
 6. **`rigTraceUi` follow-up (DONE):** Moved per-plate scene build to UI-free `trace::buildPreviewScene` in `rigTrace`; split `TracePanel` / `TracePreview` chrome into helpers; catalog entry references `VectorSceneRenderer`.
-7. **Step 5 (in progress — leftovers first):** Relay `src/render/` owns GL/FBO/`AddCallback`/`PrimReserve`. Leftovers before calling Step 5 done:
-   - **Page thumb SUDE content:** `PageSceneBuilder` + `PageThumbSceneBake` bake thumbs via `VectorSceneRenderer` (ImDrawList bake kept as fallback).
-   - **Gate D burn-down** (other packs) remains separate after Step 5 closes.
+7. **Step 5 (DONE):** Relay `src/render/` owns GL/FBO/`AddCallback`/`PrimReserve`, and page thumbs bake via SUDE `VectorSceneRenderer`:
+   - `GlColorTarget`, `PreviewBlend`, `ClippedImageDraw`, `PageThumbBake` (ImDrawList fallback)
+   - `PageSceneBuilder` + `PageThumbSceneBake` - page -> `CPlotLayer`/`CPaths`/`CTexts`/`CImages` -> `bakeTexture` -> thumb FBO
+   - Links **rigCompositor**. ImDrawList thumb bake remains only as fallback if the scene bake fails.
+8. **Gate D burn-down (DONE except `rigArtboards`):** Removed 7 of 8 packs (`rigSerial`, `rigGrbl`, `rigMidi`, `rigVarFont`, `rigNetScan`, `rigMarkdown`, `rigMeshEdit`) from the allowlist via `*_HAS_IMGUI` guards + CMake optional UI sources. Only `rigArtboards` remains (scheduled for full retirement in `plan_2d_chrome.md` Phase 5). Texture upload/lifecycle for plotter/pixel `*Ui` now goes through `rigImage`.

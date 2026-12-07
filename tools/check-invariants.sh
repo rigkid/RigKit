@@ -492,8 +492,45 @@ if [[ -d packs ]]; then
 	fi
 
 	# Gate D: no unguarded #include <imgui.h> in non-UI packs.
-	# Explicit UI packs and packs with *_HAS_RIGIMGUI optional guards are allowed;
+	# Explicit UI packs and packs with *_HAS_(RIG)?IMGUI optional guards are allowed;
 	# shrinking legacy allowlist covers audited pre-existing packs only.
+	# Drop includes nested inside #ifdef/#if defined(...HAS_...IMGUI...).
+	filter_guarded_imgui_hits() {
+		awk -v path="$1" '
+			BEGIN { depth = 0 }
+			/^[[:space:]]*#[[:space:]]*(if|ifdef|ifndef)[[:space:]]/ {
+				depth++
+				line = $0
+				is_has = (line ~ /HAS_(RIG)?IMGUI/)
+				if (line ~ /^[[:space:]]*#[[:space:]]*ifndef[[:space:]]/) {
+					frames[depth] = is_has ? 0 : (depth > 1 ? frames[depth - 1] : 0)
+				} else if (is_has) {
+					frames[depth] = 1
+				} else {
+					frames[depth] = (depth > 1 ? frames[depth - 1] : 0)
+				}
+				next
+			}
+			depth > 0 && /^[[:space:]]*#[[:space:]]*elif[[:space:]]/ {
+				frames[depth] = ($0 ~ /HAS_(RIG)?IMGUI/) ? 1 : 0
+				next
+			}
+			depth > 0 && /^[[:space:]]*#[[:space:]]*else([[:space:]]|$)/ {
+				frames[depth] = frames[depth] ? 0 : 1
+				next
+			}
+			depth > 0 && /^[[:space:]]*#[[:space:]]*endif([[:space:]]|$)/ {
+				delete frames[depth]
+				depth--
+				next
+			}
+			/^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"][^>"]*[Ii][Mm][Gg][Uu][Ii][^>"]*[>"]/ {
+				if (depth == 0 || !frames[depth]) {
+					printf "%s:%d:%s\n", path, NR, $0
+				}
+			}
+		' "$1"
+	}
 	non_ui_imgui_hits=""
 	for pj in packs/*/pack.json; do
 		[[ -f "$pj" ]] || continue
@@ -505,8 +542,22 @@ if [[ -d packs ]]; then
 				continue
 				;;
 		esac
-		hits="$(search '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"][^>"]*imgui[^>"]*[>"]' "$pdir/src" \
-			| grep -vE '^packs[/\\](rigArtboards[/\\]src[/\\]|rigMidi[/\\]src[/\\]PianoRollWindow\.(h|cpp)|rigMeshEdit[/\\]src[/\\]|rigNetScan[/\\]src[/\\]IpScannerWindow\.(h|cpp)|rigMarkdown[/\\]src[/\\]MarkdownRenderer\.(h|cpp)|rigGrbl[/\\]src[/\\]GrblSerialPanel\.(h|cpp)|rigVarFont[/\\]src[/\\](VarFontAxesUi|ScopeMonitor)\.cpp|rigSerial[/\\]src[/\\]SerialMonitorWindow\.(h|cpp))' || true)"
+		# Fast path: rg for imgui includes, then drop HAS_*IMGUI-guarded ones.
+		cand="$(search '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"][^>"]*imgui[^>"]*[>"]' "$pdir/src" || true)"
+		pack_hits=""
+		if [[ -n "$cand" ]]; then
+			# Unique files that still need the ifdef filter.
+			while IFS= read -r srcf; do
+				srcf="${srcf//\\//}"
+				[[ -n "$srcf" ]] || continue
+				file_hits="$(filter_guarded_imgui_hits "$srcf")"
+				[[ -n "$file_hits" ]] || continue
+				pack_hits="${pack_hits}${file_hits}"$'\n'
+			done < <(printf '%s\n' "$cand" | sed -E 's/:.*//' | sort -u)
+		fi
+		# Legacy allowlist: rigArtboards only (retiring in plan_2d_chrome Phase 5).
+		hits="$(printf '%s' "$pack_hits" \
+			| grep -vE '^packs[/\\]rigArtboards[/\\]src[/\\]' || true)"
 		if [[ -n "$hits" ]]; then
 			non_ui_imgui_hits="${non_ui_imgui_hits}${hits}"$'\n'
 		fi
