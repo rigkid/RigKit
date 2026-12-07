@@ -145,7 +145,7 @@ See [docs/authoring.md](docs/authoring.md).
 | Enttec USB PRO | **rigEnttec** - CODE / IO (**leaf** on **rigDmx** + **rigSerial**) |
 | Register for inspector | `MEcs::registerComponent` + plain structs + `GetProperties()` |
 
-Never put systems in data packs (`rigComponent`, `rigPlotComponent`, ...).
+Never put systems in data packs (`rigComponent`, `rigPlotComponent`, ...). Never put scene rendering (GL shaders/FBOs, `Compositor`, `SolidFillDrawer`, Clipper2/earcut tessellation, or `ImDrawList::AddCallback` / `PrimReserve` scene draws) in `*Ui` packs — CODE packs / SUDE `Draw` systems render to `IRenderer` or an FBO texture (`rigRender3D`, `rigPixelPlotter`, `rigCompositor`), and `*Ui` panels display that texture (`PresentImage.h`) with editor chrome on top. Never add unguarded `#include <imgui.h>` in non-UI packs (`tools/check-invariants.sh` enforces these boundaries).
 
 ## Read order
 

@@ -456,6 +456,67 @@ if [[ -n "$guide_chrome_hits" ]]; then
 	echo "$guide_chrome_hits" >&2
 fi
 
+# --- 4/9. *Ui packs own chrome only; scene rendering & systems live in CODE ----
+# See docs/plan_sude_vector_render.md. Shrinking legacy allowlists cover only
+# audited pre-existing offenders until migrated; zero new leaks are allowed.
+if [[ -d packs ]]; then
+	ui_src_dirs=()
+	for d in packs/*Ui/src; do
+		[[ -d "$d" ]] && ui_src_dirs+=("$d")
+	done
+	if [[ ${#ui_src_dirs[@]} -gt 0 ]]; then
+		# Gate A: no GL shader/FBO/VAO pipelines or ImDrawList::AddCallback in *Ui.
+		ui_gl_hits="$(search '\b(glCreateProgram|glGenFramebuffers|glGenBuffers|glGenVertexArrays|glDrawArrays|glDrawElements|AddCallback)\b' \
+			"${ui_src_dirs[@]}" \
+			| grep -vE '^packs[/\\](rigPlotterUi[/\\]src[/\\]BedPathGpuPresenter\.(h|cpp)|rigPixelPlotterUi[/\\]src[/\\]PpModelPreview\.cpp):' || true)"
+		if [[ -n "$ui_gl_hits" ]]; then
+			hit "GL pipeline / FBO / AddCallback inside *Ui pack — move scene rendering to a CODE pack (see docs/plan_sude_vector_render.md)"
+			echo "$ui_gl_hits" >&2
+		fi
+
+		# Gate B: no Compositor, SolidFillDrawer, Clipper2 fill/stroke mesh, or PrimReserve in *Ui.
+		ui_render_hits="$(search '#[[:space:]]*include[[:space:]]*"(Compositor|SolidFillDrawer)\.h"|\bcompositor::Compositor\b|\bSolidFillDrawer\b|\bpathEdit::(fillMesh|strokeMesh)\b|\bPrimReserve[[:space:]]*\(' \
+			"${ui_src_dirs[@]}" \
+			| grep -vE '^packs[/\\]rigTraceUi[/\\]src[/\\]TracePreview\.(h|cpp):' || true)"
+		if [[ -n "$ui_render_hits" ]]; then
+			hit "scene compositing / tessellation / PrimReserve inside *Ui pack — render in a CODE pack and present texture (see docs/plan_sude_vector_render.md)"
+			echo "$ui_render_hits" >&2
+		fi
+
+		# Gate C: no registerSystem inside *Ui packs.
+		ui_sys_hits="$(search '\bregisterSystem\b' "${ui_src_dirs[@]}")"
+		if [[ -n "$ui_sys_hits" ]]; then
+			hit "registerSystem inside *Ui pack — SUDE systems live in UI-free CODE packs"
+			echo "$ui_sys_hits" >&2
+		fi
+	fi
+
+	# Gate D: no unguarded #include <imgui.h> in non-UI packs.
+	# Explicit UI packs and packs with *_HAS_RIGIMGUI optional guards are allowed;
+	# shrinking legacy allowlist covers audited pre-existing packs only.
+	non_ui_imgui_hits=""
+	for pj in packs/*/pack.json; do
+		[[ -f "$pj" ]] || continue
+		pdir="$(dirname "$pj")"
+		pname="$(basename "$pdir")"
+		[[ -d "$pdir/src" ]] || continue
+		case "$pname" in
+			*Ui|rigImGui|rigImTui|rigNodeEditor|rigCodeEditor|rigAgentty|rigColibri|rigDocumentShell)
+				continue
+				;;
+		esac
+		hits="$(search '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"][^>"]*imgui[^>"]*[>"]' "$pdir/src" \
+			| grep -vE '^packs[/\\](rigArtboards[/\\]src[/\\]|rigVectorEditor[/\\]src[/\\]CurveEditor\.(h|cpp)|rigMidi[/\\]src[/\\]PianoRollWindow\.(h|cpp)|rigMeshEdit[/\\]src[/\\]|rigNetScan[/\\]src[/\\]IpScannerWindow\.(h|cpp)|rigMarkdown[/\\]src[/\\]MarkdownRenderer\.(h|cpp)|rigGrbl[/\\]src[/\\]GrblSerialPanel\.(h|cpp)|rigVarFont[/\\]src[/\\](VarFontAxesUi|ScopeMonitor)\.cpp|rigSerial[/\\]src[/\\]SerialMonitorWindow\.(h|cpp))' || true)"
+		if [[ -n "$hits" ]]; then
+			non_ui_imgui_hits="${non_ui_imgui_hits}${hits}"$'\n'
+		fi
+	done
+	if [[ -n "$non_ui_imgui_hits" ]]; then
+		hit "ImGui include inside non-UI pack — move UI to a *Ui pack or guard optional adapter behind *_HAS_RIGIMGUI"
+		echo "$non_ui_imgui_hits" >&2
+	fi
+fi
+
 if [[ "$FAIL" -ne 0 ]]; then
 	echo "" >&2
 	echo "Ten Commandments invariant check failed. See docs/contract/commandments.md" >&2
