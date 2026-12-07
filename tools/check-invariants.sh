@@ -475,9 +475,9 @@ if [[ -d packs ]]; then
 		fi
 
 		# Gate B: no Compositor, SolidFillDrawer, Clipper2 fill/stroke mesh, or PrimReserve in *Ui.
+		# Zero allowlist — all *Ui packs present CODE-pack textures.
 		ui_render_hits="$(search '#[[:space:]]*include[[:space:]]*"(Compositor|SolidFillDrawer)\.h"|\bcompositor::Compositor\b|\bSolidFillDrawer\b|\bpathEdit::(fillMesh|strokeMesh)\b|\bPrimReserve[[:space:]]*\(' \
-			"${ui_src_dirs[@]}" \
-			| grep -vE '^packs[/\\]rigTraceUi[/\\]src[/\\]TracePreview\.(h|cpp):' || true)"
+			"${ui_src_dirs[@]}" || true)"
 		if [[ -n "$ui_render_hits" ]]; then
 			hit "scene compositing / tessellation / PrimReserve inside *Ui pack — render in a CODE pack and present texture (see docs/plan_sude_vector_render.md)"
 			echo "$ui_render_hits" >&2
@@ -506,7 +506,7 @@ if [[ -d packs ]]; then
 				;;
 		esac
 		hits="$(search '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"][^>"]*imgui[^>"]*[>"]' "$pdir/src" \
-			| grep -vE '^packs[/\\](rigArtboards[/\\]src[/\\]|rigVectorEditor[/\\]src[/\\]CurveEditor\.(h|cpp)|rigMidi[/\\]src[/\\]PianoRollWindow\.(h|cpp)|rigMeshEdit[/\\]src[/\\]|rigNetScan[/\\]src[/\\]IpScannerWindow\.(h|cpp)|rigMarkdown[/\\]src[/\\]MarkdownRenderer\.(h|cpp)|rigGrbl[/\\]src[/\\]GrblSerialPanel\.(h|cpp)|rigVarFont[/\\]src[/\\](VarFontAxesUi|ScopeMonitor)\.cpp|rigSerial[/\\]src[/\\]SerialMonitorWindow\.(h|cpp))' || true)"
+			| grep -vE '^packs[/\\](rigArtboards[/\\]src[/\\]|rigMidi[/\\]src[/\\]PianoRollWindow\.(h|cpp)|rigMeshEdit[/\\]src[/\\]|rigNetScan[/\\]src[/\\]IpScannerWindow\.(h|cpp)|rigMarkdown[/\\]src[/\\]MarkdownRenderer\.(h|cpp)|rigGrbl[/\\]src[/\\]GrblSerialPanel\.(h|cpp)|rigVarFont[/\\]src[/\\](VarFontAxesUi|ScopeMonitor)\.cpp|rigSerial[/\\]src[/\\]SerialMonitorWindow\.(h|cpp))' || true)"
 		if [[ -n "$hits" ]]; then
 			non_ui_imgui_hits="${non_ui_imgui_hits}${hits}"$'\n'
 		fi

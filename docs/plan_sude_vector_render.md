@@ -15,7 +15,7 @@ Separate **scene rendering** (tessellation, FBO compositing, GL shaders, Show-mo
 | Pack / File | Violation | Disposition |
 |---|---|---|
 | `rigVectorUi` (`VectorArtboardOverlay.cpp`) | Owned `compositor::Compositor`, `SolidFillDrawer`, Clipper2/earcut `fillMesh`/`strokeMesh`, and `ImDrawList::PrimReserve` inside `*Ui` | **Done (Step 1):** Moved to `pathEdit::VectorMeshCache` (`rigVectorEditor`) + `compositor::VectorSceneRenderer` (`rigCompositor`); `rigVectorUi` presents the baked FBO texture + chrome only, with zero allowlist entry in `check-invariants.sh`. |
-| `rigTraceUi` (`TracePreview.{h,cpp}`) | Copy-pasted `strokeContours` + `paintMesh` (`fillMesh` / `strokeMesh` / `PrimReserve`) | Reuse `VectorMeshCache` + `VectorSceneFbo` (**Step 2**). |
+| `rigTraceUi` (`TracePreview.{h,cpp}`) | Copy-pasted `strokeContours` + `paintMesh` (`fillMesh` / `strokeMesh` / `PrimReserve`) | **Done (Step 2):** Migrated onto `compositor::VectorSceneRenderer` (`bakeTexture` + `dl->AddImage`); **Gate B allowlist is now zero**. |
 | `rigPlotterUi` (`BedPathGpuPresenter.{h,cpp}`) | Custom GLSL shader + VAO/VBO/IBO vector path renderer via `ImDrawList::AddCallback` | Move batched GL path VBO/shader presenter into a UI-free CODE pack (`rigPlotter` / `rigCompositor`) rendering to FBO or active GL target (**Step 3**). |
 | `rigPixelPlotterUi` (`PpModelPreview.cpp`) | 1,050-line private OpenGL 3D FBO + shader + VAO/VBO/IBO mesh renderer | Replace with `rigRender3D` + `SCanvas` / `CameraViewWindow` FBO texture (**Step 4**). |
 | `rigPlotterUi` (`PlotterMainView.cpp`), `rigPixelPlotterUi` (`PixelPlotterPanel.cpp`, `rigPixelPlotterUi.cpp`) | Raw `glGenTextures` / `glTexImage2D` in panels | Route texture upload/lifecycle through `rigImage` or the owning CODE pack (**Step 4**). |
@@ -25,7 +25,7 @@ Separate **scene rendering** (tessellation, FBO compositing, GL shaders, Show-mo
 
 | Pack / File | Violation | Disposition |
 |---|---|---|
-| `rigVectorEditor` (`CurveEditor.{h,cpp}`) | Hard `#include <imgui.h>` in a pure geometry CODE pack (`CCurve` lives in `rigComponent`) | Move `CurveEditor.{h,cpp}` to `rigImGui` (shared widget over `rigComponent::CCurve`) (**Step 2**). |
+| `rigVectorEditor` (`CurveEditor.{h,cpp}`) | Hard `#include <imgui.h>` in a pure geometry CODE pack (`CCurve` lives in `rigComponent`) | **Done (Step 2):** Moved `CurveEditor.{h,cpp}` into `rigImGui`, deleted `rigVectorEditorCurve`, removed from Gate D allowlist. |
 | `rigMidi` (`PianoRollWindow.{h,cpp}`) | Hard `rigImGui` dependency in `pack.json` with no optional CMake guard | Gate behind `RIGMIDI_HAS_RIGIMGUI` or split into `rigMidiUi`. |
 | `rigArtboards` | Hard `rigImGui` dependency in a mixed pack | Retiring completely in Phase 5 of `plan_2d_chrome.md`. |
 | `rigMeshEdit`, `rigNetScan`, `rigMarkdown` | `rigImGui` listed in `pack.json` despite non-`*Ui` names | Keep optional `*_HAS_RIGIMGUI` guards and/or split panels into `*Ui` packs as touched. |
@@ -68,9 +68,9 @@ Zero ImGui, zero `VectorDoc` / `rigPlotter` dependency (depends only on `rigComp
 Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediately:
 
 1. **No GL pipelines / FBOs / `ImDrawList::AddCallback` in `packs/*Ui/src/`** (shrinking legacy allowlist: `BedPathGpuPresenter`, `PpModelPreview` only).
-2. **No `Compositor` / `SolidFillDrawer` / `fillMesh` / `strokeMesh` / `PrimReserve` in `packs/*Ui/src/`** (shrinking legacy allowlist: `TracePreview` only; `rigVectorUi` has zero allowlist entries once Step 1 lands).
+2. **No `Compositor` / `SolidFillDrawer` / `fillMesh` / `strokeMesh` / `PrimReserve` in `packs/*Ui/src/`** (zero allowlist).
 3. **No `registerSystem` in `packs/*Ui/src/`** (zero allowlist).
-4. **No unguarded `#include <imgui.h>` in non-UI packs** (checks every pack outside `*Ui`, `rigImGui`, `rigImTui`, `rigNodeEditor`, `rigCodeEditor`, `rigAgentty`, `rigColibri`, `rigDocumentShell`, allowing `#ifdef *_HAS_RIGIMGUI` files and a shrinking legacy allowlist for `rigArtboards`, `rigVectorEditor/CurveEditor`, `rigMidi/PianoRollWindow`, `rigMeshEdit`, `rigNetScan`, `rigMarkdown`).
+4. **No unguarded `#include <imgui.h>` in non-UI packs** (checks every pack outside `*Ui`, `rigImGui`, `rigImTui`, `rigNodeEditor`, `rigCodeEditor`, `rigAgentty`, `rigColibri`, `rigDocumentShell`, allowing `#ifdef *_HAS_RIGIMGUI` files and a shrinking legacy allowlist for `rigArtboards`, `rigMidi/PianoRollWindow`, `rigMeshEdit`, `rigNetScan`, `rigMarkdown`, `rigGrbl/GrblSerialPanel`, `rigVarFont/{VarFontAxesUi,ScopeMonitor}`, `rigSerial/SerialMonitorWindow`).
 
 ## Execution Steps
 
@@ -80,5 +80,5 @@ Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediate
    - Upgraded `compositor::SolidFillDrawer` with GLES2-safe ribbons/rects/textured quads and added UI-free `compositor::VectorSceneRenderer.{h,cpp}` in `rigCompositor` (FBO texture bake + Show-mode `drawToCurrentFramebuffer`, zero ImGui, zero `rigPlotter` dependency).
    - Removed `packs/rigVectorUi/src/VectorSceneRenderer.{h,cpp}` and migrated `VectorArtboardOverlay` to present `compositor::VectorSceneRenderer::bakeTexture(...)` + thin editor chrome (`rigVectorUi` passes all `check-invariants.sh` gates with zero allowlist entries).
    - Verified `example-svgEditor`, `PaintPlotter`, `Relay --smoke-layout`, `compositor_smoke`, `surface_smoke`, and `tools/check-invariants.sh`.
-3. **Step 2 (Follow-up cleanup):** Migrate `TracePreview` (`rigTraceUi`) onto `VectorMeshCache` / `VectorSceneRenderer` and move `CurveEditor.{h,cpp}` from `rigVectorEditor` to `rigImGui`, removing both from the `check-invariants.sh` shrinking allowlists.
+3. **Step 2 (DONE):** Migrated `TracePreview` (`rigTraceUi`) onto `compositor::VectorSceneRenderer` (Gate B allowlist is now zero) and moved `CurveEditor.{h,cpp}` from `rigVectorEditor` to `rigImGui` (removed from Gate D allowlist).
 4. **Steps 3-5 (Follow-up cleanup):** Migrate `BedPathGpuPresenter` (`rigPlotterUi`), `PpModelPreview` (`rigPixelPlotterUi`), and `Relay` (`page_thumbs`, `ink_preview`, `reader_draw`) off UI-layer GL/FBO code and delete their allowlist entries.
