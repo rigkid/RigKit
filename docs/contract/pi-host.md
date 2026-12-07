@@ -76,7 +76,7 @@ cmake -S packs/rigSvg/examples/svg -B packs/rigSvg/examples/svg/build
 cmake --build packs/rigSvg/examples/svg/build --target svg
 ```
 
-Out-of-tree PaintPlotter uses the same packs; verify with its own CMake tree when shipping installs. `rigPlotFinders` vendors Potrace (**GPL-2.0-or-later**) - keep that license in the product binary notice. ANGLE is never required on Pi (native GLES).
+Out-of-tree PaintPlotter uses the same packs; verify with its own CMake tree when shipping installs. `rigPotrace` vendors Potrace (**GPL-2.0-or-later**) - keep that license in the product binary notice when linked. ANGLE is never required on Pi (native GLES).
 
 ## Verify log
 

@@ -33,7 +33,7 @@ Packs extend the host with UI, renderers, and tools. They live in separate repos
 
 `license` is SPDX plus the copyright holder from `LICENSE` (`MIT Rigkid Contributors`).
 Use `GPL-2.0-or-later Rigkid Contributors` when the pack ships or links GPL
-code - e.g. **rigPlotFinders** (Potrace). App manifests may keep bare `MIT`.
+code - e.g. **rigPotrace** (Potrace). App manifests may keep bare `MIT`.
 
 4. Minimal `CMakeLists.txt`:
 

@@ -41,7 +41,7 @@ On-demand per-`MEcs` tables on `ecs.registry().ctx()` - not ECS Update/Draw syst
 | Registry | Home | Filled by | Used by |
 |----------|------|-----------|---------|
 | `PlotFormatRegistry` | **rigPlotComponent** | `rigSvg` / `rigDxf` / `rigGCode` `setup()` (`registerPlotFormats` / `registerPlotImport`) | `VectorDoc::importFile` / `exportFile` |
-| `PlotPipelineRegistry` | **rigPlotComponent** | `rigPlotFinders` / `rigPlotProcessors` / `rigPlotGenerators` `setup()` (`registerPlotPipeline`) | `VectorDoc` generate / prepare / stamp paths |
+| `PlotPipelineRegistry` | **rigPlotComponent** | `rigPlotFinders` / `rigPotrace` / `rigPainty` / `rigPlotProcessors` / `rigPlotGenerators` `setup()` | `VectorDoc` generate / prepare / stamp paths |
 | `PlotEmitRegistry` | **rigPlotComponent** | `rigGCode` `setup()` (`registerPlotEmit`) | `VectorDoc::exportGCode` / `PlotInjections` snippet preview |
 | `PixelFormatRegistry` | **rigPixelComponent** | `rigPixelPlotter` `setup()` (still + PSD / PDF when linked) | `PixelDoc::importFile` / `exportFile` |
 

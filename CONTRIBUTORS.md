@@ -85,7 +85,7 @@ RigKit is a vision of tools after years of playing with code of others. Most hea
 - **Robin Schmidt** | Open303. Thank you for the TB-303. **rigOpen303** fetches it.
 - **Nicolas Schulz** | stb_image. Thank you for HDR and PSD.
 - **Tom Seddon** | stb_image. Thank you for PIC.
-- **Peter Selinger** | Potrace. Thank you. **rigPlotFinders** traces bitmaps with it.
+- **Peter Selinger** | Potrace. Thank you. **rigPotrace** traces bitmaps with it.
 - **Adam Templeton** | Senior Application Engineer at [ENESS](https://eness.com/). Thank you for teaching me C++, and for the years of practice around Pixile.
 - **David Turner** | [FreeType](https://freetype.org/), with Robert Wilhelm and Werner Lemberg. Thank you. rigImGui compiles `imgui_freetype` when the build finds it. PlutoVG in **rigSvg** includes the FreeType gray raster.
 - **Samuel Ugochukwu** | [LunaSVG](https://github.com/sammycage/lunasvg) and PlutoVG. Thank you. **rigSvg** icon tiles, including text.

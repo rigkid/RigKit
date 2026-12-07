@@ -200,9 +200,9 @@ if [[ -d packs ]]; then
 fi
 check_manifest_license "templates/rigTemplate/pack.json" "pack.json"
 # GPL pack must not claim MIT in the machine field.
-if [[ -f packs/rigPlotFinders/pack.json ]]; then
-	if ! grep -qE '"license"[[:space:]]*:[[:space:]]*"GPL-2\.0-or-later( Rigkid Contributors)?"' packs/rigPlotFinders/pack.json; then
-		hit "rigPlotFinders must declare GPL-2.0-or-later (vendors Potrace)"
+if [[ -f packs/rigPotrace/pack.json ]]; then
+	if ! grep -qE '"license"[[:space:]]*:[[:space:]]*"GPL-2\.0-or-later( Rigkid Contributors)?"' packs/rigPotrace/pack.json; then
+		hit "rigPotrace must declare GPL-2.0-or-later (vendors Potrace)"
 	fi
 fi
 # app.json — host examples, templates, contract smoke, and pack example apps.
@@ -216,10 +216,10 @@ done < <(
 	find tools/contract_smoke -maxdepth 1 -name app.json -print0 2>/dev/null
 	find packs/*/examples -maxdepth 2 -name app.json -print0 2>/dev/null
 )
-if [[ -f packs/rigPlotFinders/examples/finders/app.json ]]; then
+if [[ -f packs/rigPotrace/examples/example-potrace/app.json ]]; then
 	if ! grep -qE '"license"[[:space:]]*:[[:space:]]*"GPL-2\.0-or-later"' \
-		packs/rigPlotFinders/examples/finders/app.json; then
-		hit "rigPlotFinders example app.json must declare GPL-2.0-or-later"
+		packs/rigPotrace/examples/example-potrace/app.json; then
+		hit "rigPotrace example app.json must declare GPL-2.0-or-later"
 	fi
 fi
 
