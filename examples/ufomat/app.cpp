@@ -20,8 +20,8 @@
 #include "packs/rigImGui/src/Rulers.h"
 #include "packs/rigImGui/src/UiDpi.h"
 #include "packs/rigImGui/src/rigImGui.h"
-#include "packs/rigPlotComponent/src/PathBounds.h"
-#include "packs/rigPlotComponent/src/PathFlatten.h"
+#include "packs/rigComponent/src/PathBounds.h"
+#include "packs/rigComponent/src/PathFlatten.h"
 #include "packs/rigPlotComponent/src/rigPlotComponent.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigSystems/src/rigSystems.h"
@@ -960,26 +960,20 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 								   ImGuiButtonFlags_MouseButtonMiddle);
 		const bool hovered = ImGui::IsItemHovered();
 		const bool active = ImGui::IsItemActive();
-		const bool middle = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+		const bool toolDrag = m_dragging || m_dragMetric != MetricDrag::None;
+		const auto nav = m_surface.handleNavigation(view, canvasPos, hovered, active, !toolDrag);
+		const bool middle = nav.blocksLeftClick();
 
 		rigkit::artboards::SurfaceMap map;
 		map.canvasPos = canvasPos;
 		map.view = &view;
 		const glm::vec2 mouse = map.toMm(io.MousePos);
-		const glm::vec2 localPx{io.MousePos.x - canvasPos.x, io.MousePos.y - canvasPos.y};
 		auto toScreen = [&](const glm::vec2& mm) {
 			const glm::vec2 px = view.mmToPx(mm);
 			return ImVec2(canvasPos.x + px.x, canvasPos.y + px.y);
 		};
 		// Drawing tools snap to whole font units.
 		const glm::vec2 snapped{std::round(mouse.x), std::round(mouse.y)};
-
-		if (hovered && io.MouseWheel != 0.f) {
-			m_surface.handleWheel(view, localPx, io.MouseWheel);
-		}
-		if (active && middle) {
-			m_surface.handlePan(view, {io.MouseDelta.x, io.MouseDelta.y});
-		}
 
 		const float tol = std::max(4.f, 8.f / std::max(0.05f, view.scalePxPerMm));
 		const float hitPx = rigkit::uiPx(4.f);
