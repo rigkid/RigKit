@@ -483,17 +483,21 @@ if [[ -d packs ]]; then
 			echo "$ui_render_hits" >&2
 		fi
 
-		# Gate C: no registerSystem inside *Ui packs.
-		ui_sys_hits="$(search '\bregisterSystem\b' "${ui_src_dirs[@]}")"
+		# Gate C: no registerSystem inside *Ui or panel UI packs (rigCodeEditor/rigAgentty/rigColibri).
+		# Zero allowlist — SUDE systems live in UI-free CODE packs; UI polling uses pack update().
+		ui_sys_dirs=("${ui_src_dirs[@]}")
+		for extra_ui in packs/rigCodeEditor/src packs/rigAgentty/src packs/rigColibri/src; do
+			[[ -d "$extra_ui" ]] && ui_sys_dirs+=("$extra_ui")
+		done
+		ui_sys_hits="$(search '\bregisterSystem\b' "${ui_sys_dirs[@]}")"
 		if [[ -n "$ui_sys_hits" ]]; then
-			hit "registerSystem inside *Ui pack — SUDE systems live in UI-free CODE packs"
+			hit "registerSystem inside UI pack — SUDE systems live in UI-free CODE packs (use pack update() for UI polling)"
 			echo "$ui_sys_hits" >&2
 		fi
 	fi
 
 	# Gate D: no unguarded #include <imgui.h> in non-UI packs.
-	# Explicit UI packs and packs with *_HAS_(RIG)?IMGUI optional guards are allowed;
-	# shrinking legacy allowlist covers audited pre-existing packs only.
+	# Zero allowlist — explicit UI packs and packs with *_HAS_(RIG)?IMGUI optional guards only.
 	# Drop includes nested inside #ifdef/#if defined(...HAS_...IMGUI...).
 	filter_guarded_imgui_hits() {
 		awk -v path="$1" '
@@ -555,11 +559,9 @@ if [[ -d packs ]]; then
 				pack_hits="${pack_hits}${file_hits}"$'\n'
 			done < <(printf '%s\n' "$cand" | sed -E 's/:.*//' | sort -u)
 		fi
-		# Legacy allowlist: rigArtboards only (retiring in plan_2d_chrome Phase 5).
-		hits="$(printf '%s' "$pack_hits" \
-			| grep -vE '^packs[/\\]rigArtboards[/\\]src[/\\]' || true)"
-		if [[ -n "$hits" ]]; then
-			non_ui_imgui_hits="${non_ui_imgui_hits}${hits}"$'\n'
+		# Zero allowlist — every non-UI pack must guard optional ImGui includes.
+		if [[ -n "$pack_hits" ]]; then
+			non_ui_imgui_hits="${non_ui_imgui_hits}${pack_hits}"
 		fi
 	done
 	if [[ -n "$non_ui_imgui_hits" ]]; then

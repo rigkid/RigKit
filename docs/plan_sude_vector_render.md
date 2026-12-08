@@ -29,9 +29,9 @@ Separate **scene rendering** (tessellation, FBO compositing, GL shaders, Show-mo
 | `rigMidi` (`PianoRollWindow.{h,cpp}`) | Hard `rigImGui` dependency in `pack.json` with no optional CMake guard | **Done (Gate D):** Piano roll compiles only when `TARGET rigImGui` (`RIGMIDI_HAS_IMGUI`); MIDI IO is UI-free. |
 | `rigSerial` / `rigGrbl` (`SerialMonitorWindow`, `GrblSerialPanel`) | Optional UI sources already CMake-gated; imgui includes unguarded in source | **Done (Gate D):** `*_HAS_IMGUI` wraps + checker skips guarded includes; removed from allowlist. |
 | `rigVarFont` (`VarFontAxesUi`, `ScopeMonitor`) | Optional ImGui axis editor / scope chrome | **Done (Gate D):** Includes behind `RIGVARFONT_HAS_IMGUI`; removed from allowlist. |
-| `rigArtboards` | Hard `rigImGui` dependency in a mixed pack | Retiring completely in Phase 5 of `plan_2d_chrome.md` (sole remaining Gate D allowlist entry). |
+| `rigArtboards` | Hard `rigImGui` dependency in a mixed pack | **Done (Gate D + Phase 5):** Retired from all manifests/catalog; remaining legacy checkout guards ImGui sources behind `RIGARTBOARDS_HAS_IMGUI` (**Gate D allowlist is now zero**). |
 | `rigMeshEdit`, `rigNetScan`, `rigMarkdown` | `rigImGui` listed in `pack.json` despite non-`*Ui` names | **Done (Gate D):** Optional UI sources compiled only when `TARGET rigImGui` behind `*_HAS_IMGUI` (dead imgui include dropped from `MeshPick.cpp`); removed from allowlist. |
-| `rigCodeEditor`, `rigAgentty`, `rigColibri` | Call `registerSystem` inside UI packs | Audit and move non-UI polling/service systems into `rigAcp` / `rigLlm` or pack `update()`. |
+| `rigCodeEditor`, `rigAgentty`, `rigColibri` | Call `registerSystem` inside UI packs | **Done (Gate C):** Moved `syncCodeBuffers` / `m_window->tick()` polling onto `IPack::update(float)`; Gate C now covers all three with zero allowlist. |
 
 ## Target SUDE Vector Render Architecture
 
@@ -71,8 +71,8 @@ Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediate
 
 1. **No GL pipelines / FBOs / `ImDrawList::AddCallback` in `packs/*Ui/src/`** (zero allowlist).
 2. **No `Compositor` / `SolidFillDrawer` / `fillMesh` / `strokeMesh` / `PrimReserve` in `packs/*Ui/src/`** (zero allowlist).
-3. **No `registerSystem` in `packs/*Ui/src/`** (zero allowlist).
-4. **No unguarded `#include <imgui.h>` in non-UI packs** (checks every pack outside `*Ui`, `rigImGui`, `rigImTui`, `rigNodeEditor`, `rigCodeEditor`, `rigAgentty`, `rigColibri`, `rigDocumentShell`; skips `#ifdef *_HAS_(RIG)?IMGUI` guarded includes; sole remaining legacy allowlist entry is `rigArtboards`, retiring in Phase 5).
+3. **No `registerSystem` in `packs/*Ui/src/`, `rigCodeEditor`, `rigAgentty`, `rigColibri`** (zero allowlist).
+4. **No unguarded `#include <imgui.h>` in non-UI packs** (zero allowlist; checks every pack outside `*Ui`, `rigImGui`, `rigImTui`, `rigNodeEditor`, `rigCodeEditor`, `rigAgentty`, `rigColibri`, `rigDocumentShell`, skipping `#if* *_HAS_(RIG)?IMGUI` guarded includes).
 
 ## Execution Steps
 
@@ -90,4 +90,4 @@ Enforced on every run of `tools/check-invariants.sh` so new leaks fail immediate
    - `GlColorTarget`, `PreviewBlend`, `ClippedImageDraw`, `PageThumbBake` (ImDrawList fallback)
    - `PageSceneBuilder` + `PageThumbSceneBake` - page -> `CPlotLayer`/`CPaths`/`CTexts`/`CImages` -> `bakeTexture` -> thumb FBO
    - Links **rigCompositor**. ImDrawList thumb bake remains only as fallback if the scene bake fails.
-8. **Gate D burn-down (DONE except `rigArtboards`):** Removed 7 of 8 packs (`rigSerial`, `rigGrbl`, `rigMidi`, `rigVarFont`, `rigNetScan`, `rigMarkdown`, `rigMeshEdit`) from the allowlist via `*_HAS_IMGUI` guards + CMake optional UI sources. Only `rigArtboards` remains (scheduled for full retirement in `plan_2d_chrome.md` Phase 5). Texture upload/lifecycle for plotter/pixel `*Ui` now goes through `rigImage`.
+8. **Gate C + Gate D burn-down (DONE — all allowlists zero):** Removed all 8 packs (`rigSerial`, `rigGrbl`, `rigMidi`, `rigVarFont`, `rigNetScan`, `rigMarkdown`, `rigMeshEdit`, `rigArtboards`) from Gate D via `*_HAS_IMGUI` guards + CMake optional UI sources; moved `rigCodeEditor`, `rigAgentty`, and `rigColibri` frame polling from `registerSystem` to `IPack::update(float)` and expanded Gate C to enforce them. Texture upload/lifecycle for plotter/pixel `*Ui` now goes through `rigImage`. **Gates A, B, C, and D all enforce with zero legacy allowlists.**
