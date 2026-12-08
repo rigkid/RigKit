@@ -95,7 +95,7 @@ Details: [docs/build_instructions.md](../../docs/build_instructions.md), [tools/
 - In-org packs (rigkid GitHub org remotes) live under `packs/`.
 - Local `packs/<name>/` (submodule or clone) wins; else CPM clones at `ref`. Root `app.json` pin wins over nested `pack.json` requests; conflicts and local drift from a pinned tag/SHA warn at configure.
 - Pack manager: `python tools/rigpack.py status|check|outdated|update|sync <app.json>`. `"ref": "main"` is a track (`update --latest --sync` pulls, does not SHA-ify). `--pin` snapshots to SHAs/tags; `--float` unpins; `check --pinned` is the product release gate. Pack bump/release rules: [docs/versioning.md](../../docs/versioning.md#pack-versions).
-- New pack: survey [packs/README.md](../../packs/README.md) (table + Naming) before scaffolding; prefer growing an existing pack. Then [`templates/rigTemplate`](../../templates/rigTemplate/); publish template with `./tools/publish-template.sh`.
+- New pack: survey [packs/README.md](../../packs/README.md) (table + Naming) before scaffolding; prefer growing an existing pack. Then [`templates/rigTemplate`](../../templates/rigTemplate/); always initialize on **`main`** (`git init -b main`), never `master`; publish template with `./tools/publish-template.sh`.
 - Details: [packs/README.md](../../packs/README.md).
 
 ## API docs (optional)

@@ -202,7 +202,7 @@ Then start from **[rigTemplate](../templates/rigTemplate/)** (`https://github.co
 2. Rename `pack.json`, sources, class, and `PackRegistry` factory string to that same id. Set `license` in `pack.json` to `MIT Rigkid Contributors` (or `GPL-2.0-or-later Rigkid Contributors`; required by CI / `check-invariants`). Keep `description`, `url`, and `dependencies` accurate there - that file owns About / `IPack` identity and runtime init order ([docs/packs.md](../docs/packs.md)). The pack constructor is only `IPack("<id>")` - no `setDescription` / `addDependency`.
 3. Add `url` + `ref` to the app `app.json` dependencies (`"name"` must match the id).
 4. Code packs: fill `examples/demo/`. Set SPDX `license` on that `app.json` (`MIT` is fine for apps). Add `img/preview.png` when the window is the README picture. Data packs: delete `examples/`. They do not need a demo or a screenshot.
-5. Publish the pack remote when ready (own repo push, or `./tools/publish-template.sh` for the template itself).
+5. Initialize the repo on **`main`** (never `master`): `git init -b main`, then publish the pack remote (`origin/main`) when ready (own repo push, or `./tools/publish-template.sh` for the template itself). All `pack.json` / `app.json` `"ref"` entries and `.github/workflows/{ci,docs}.yml` target `main`.
 
 ## Optional / external packs
 

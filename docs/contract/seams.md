@@ -51,15 +51,15 @@ Document (`.rig` + POD + `rig.ui.*`) is the product. Every host keeps **SUDE** (
 
 **Engine stores `unique_ptr<IMui>`** for the desktop/Pi input/render loop and chrome swap. That is not the author programming surface. Author apps that link **rigImGui** hold `Mui*` (set after pack init; rebind in `onUiAttached` / `notifyUiAttached` after a chrome swap). Docks, `MWindow`, kerning, and layout builders go through that pointer — never `asMui(engine->getUiManager())`.
 
-## `IMui` stays thin (named surfaces, no panel factory)
+## `IMui` stays thin (loop/present seam; studio shell lives in `rigGui`)
 
-Keep on `IMui` what every chrome must honor: `init` / `shutdown` / `handleInput` / `render`, `chromeId`, **named surface** visibility (show / hide / list by name), file and folder dialogs (path in, path out), named menu **actions** (optional `group` nests under a submenu label — hooks only; chrome draws), shortcuts, recent files, named workspaces, edit mode, undo bind, progress.
+Keep on `IMui` only what the engine loop and present packs need: `init` / `shutdown` / `handleInput` / `render`, `setRigKitEngine` / `getRigKitEngine`, `chromeId`, **named surface** visibility (`setWindowVisibility*` / `getAllWindowNames`), `progress`, and central-dock GL bed rect (`setDockPassthroughCentral` / `centralViewRect`).
 
-That named-surface API is the portable “window” agreement on the host. Do **not** add `getWindowManager`, `createWindow`, or typed dock panels to `IMui` — that moves ImGui bloat onto the seam every chrome (TUI, ESP web) would have to fake. Do **not** register menu rows as fulfillment draw callbacks (`ImGui::MenuItem` inside a registrar lambda).
+Shared studio state — menus (`File` / `App` / `Edit` / `Image` / `Item` / `View` / `Export`), tool rail actions, named shortcuts, recent files, undo stack binding, edit mode, active document context (`ActiveContext`), workspace/dialog dispatch (`SurfaceRegistry`), canonical panel IDs (`PanelIds.h`), and pure layer stack descriptors (`LayerModel.h`) — lives in the toolkit-free **`rigGui`** pack (`GuiShell`, zero Dear ImGui / GL / GLFW). Fulfillments (`rigImGui`, `rigImTui`, and `rigWebUi` via `GuiJson`) share one engine-scoped `GuiShell` (`rigGui::ensureForEngine`), so ImGui / ImTui chrome swaps preserve commands and context with zero duplicated action storage.
 
-Keep on **`Mui`** (rigImGui) what assumes Dear ImGui: tool-rail icon glyphs, dock passthrough and central-node rect, gizmo / About / monitor glyphs, file-browser thumbnails, Image and Item menus, chrome kerning, `addHostPanel`, `setDockLayoutBuilder`, preferences drawers, notifications, `ImGuiPanel` / `MWindow`, viewport overlays. Author code uses `rigImGui::mui()` / `authorMui(engine)` or a held `Mui*`.
+Do **not** add `getWindowManager`, `createWindow`, typed dock panels, or studio menus back onto `IMui`. Do **not** register menu rows as fulfillment draw callbacks (`ImGui::MenuItem` inside a registrar lambda).
 
-New work does not grow `IMui` with toolkit-shaped methods. When you touch one that still sits on the seam by accident, move it to `Mui` in the same change.
+Keep on **`Mui`** (rigImGui) what assumes Dear ImGui: dock builders, `SlotPanel` / `registerPanelSlot` (`panel::kLayers`, `panel::kProperties`, `panel::kColor`, `panel::kBrushes`, ...), `LayerStack` chrome, file-browser thumbnails, chrome kerning, `addHostPanel`, preferences drawers, notifications, `ImGuiPanel` / `MWindow`, and viewport overlays. Author code uses `rigImGui::mui()` / `authorMui(engine)` or `guiShell(engine)`.
 
 ESP keeps SUDE + POD; author UI is **web** over the same document ([example-esp32](../../examples/example-esp32)). It does not implement `IMui` or `ImGuiPanel`. `#ifdef RIGKIT_MCU` may strip desktop weight — it does not license a dock factory in `src/`.
 

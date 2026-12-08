@@ -7,24 +7,26 @@
 #include "core/util/CommandLineArgs.h"
 #include "core/util/MSettings.h"
 #include "ecs/MEcs.h"
-#include "packs/rigVectorEditor/src/PathTools.h"
+#include "packs/rigComponent/src/PathBounds.h"
+#include "packs/rigComponent/src/PathFlatten.h"
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigFont/src/rigFont.h"
 #include "packs/rigFontComponent/src/rigFontComponent.h"
 #include "packs/rigImGui/src/Canvas2D.h"
 #include "packs/rigImGui/src/ImGuiPanel.h"
+#include "packs/rigImGui/src/LayerStack.h"
 #include "packs/rigImGui/src/Mui.h"
 #include "packs/rigImGui/src/PathChrome.h"
 #include "packs/rigImGui/src/Rulers.h"
+#include "packs/rigImGui/src/StackListChrome.h"
 #include "packs/rigImGui/src/UiDpi.h"
 #include "packs/rigImGui/src/rigImGui.h"
-#include "packs/rigComponent/src/PathBounds.h"
-#include "packs/rigComponent/src/PathFlatten.h"
 #include "packs/rigPlotComponent/src/rigPlotComponent.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigSystems/src/rigSystems.h"
 #include "packs/rigUfo/src/rigUfo.h"
 #include "packs/rigVectorEditor/src/PathEditOps.h"
+#include "packs/rigVectorEditor/src/PathTools.h"
 #include "packs/rigVectorEditor/src/rigVectorEditor.h"
 #include "CCode.h"
 #include "CFontAnchor.h"
@@ -35,6 +37,7 @@
 #include "CFontKern.h"
 #include "CFontLayer.h"
 #include "CFontMaster.h"
+#include "CLayer.h"
 #include "CName.h"
 #include "CPath.h"
 #include "CRelationship.h"
@@ -91,15 +94,16 @@ void clearSelection(rigkit::MEcs& ecs) {
 }
 
 /** @brief Push outline + width undo for one glyph entity. */
-void pushGlyphSnapshot(rigkit::RigKitEngine* engine, rigkit::IMui* ui, entt::entity entity,
-					   const char* label, const rigkit::ecs::CPath& beforePath,
+void pushGlyphSnapshot(rigkit::RigKitEngine* engine, entt::entity entity, const char* label,
+					   const rigkit::ecs::CPath& beforePath,
 					   const rigkit::ecs::CFontGlyph& beforeGlyph,
 					   const rigkit::ecs::CPath& afterPath,
 					   const rigkit::ecs::CFontGlyph& afterGlyph) {
-	if (!ui || entity == entt::null) {
+	if (!engine || entity == entt::null) {
 		return;
 	}
-	auto* stack = ui->undoStack();
+	auto* shell = rigkit::guiShell(*engine);
+	auto* stack = shell ? shell->undoStack() : nullptr;
 	if (!stack) {
 		return;
 	}
@@ -334,51 +338,54 @@ class GlyphListPanel : public rigkit::ImGuiPanel {
 };
 
 /**
- * @brief Face layers and interpolation masters.
+ * @brief Face layers and interpolation masters slot (`"ufomat.layers"` on `panel::kLayers`).
  * @details Layers speak `rig.font.layer`; a master is a layer composing
  * `rig.font.master` with its design-space location on the face's axes.
  */
-class LayersPanel : public rigkit::ImGuiPanel {
+class UfomatLayersSlot {
   public:
-	explicit LayersPanel(UfomatApp* app) : ImGuiPanel("Layers"), m_app(app) {}
+	explicit UfomatLayersSlot(UfomatApp* app) : m_app(app) {}
 
-	void renderContents() override {
-		auto* engine = getEngine();
+	void drawBody(rigkit::RigKitEngine* engine) {
 		auto* ecs = engine ? engine->getECSManager() : nullptr;
 		if (!ecs || !m_app) {
 			return;
 		}
-		entt::entity face = m_app->selectedFace();
-		if (face == entt::null || !ecs->hasComponent<rigkit::ecs::CFontFaceSource>(face)) {
-			face = entt::null;
-			for (auto e : ecs->registry().view<rigkit::ecs::CFontFaceSource>()) {
-				face = e;
-				break;
-			}
-		}
+		entt::entity face = resolveFace(*ecs);
 		if (face == entt::null) {
 			ImGui::TextDisabled("No face");
 			return;
 		}
-		renderAxes(*ecs, face);
-		ImGui::SeparatorText("Layers");
-		const auto layers = rigkit::font::layersOfFace(*ecs, face);
+		if (ImGui::CollapsingHeader("Axes")) {
+			renderAxes(*ecs, face);
+		}
 		const entt::entity active = m_app->activeLayer();
-		for (auto layer : layers) {
-			std::string label = rigkit::font::stableName(*ecs, layer);
-			if (label.empty()) {
-				label = "layer";
+		if (active != entt::null && ecs->registry().valid(active) &&
+			ecs->hasComponent<rigkit::ecs::CFontLayer>(active)) {
+			if (ImGui::CollapsingHeader("Master", ImGuiTreeNodeFlags_DefaultOpen)) {
+				renderMaster(*ecs, face, active);
+			}
+		}
+
+		const auto ordered = orderedLayers(*ecs, face);
+		std::vector<rigkit::gui::LayerRowDesc> rows;
+		rows.reserve(ordered.size());
+		for (auto layer : ordered) {
+			std::string name = rigkit::font::stableName(*ecs, layer);
+			if (name.empty()) {
+				name = "layer";
 			}
 			const auto& lay = ecs->getComponent<rigkit::ecs::CFontLayer>(layer);
+			std::string badge;
 			if (lay.role == rigkit::ecs::CFontLayer::Background) {
-				label += "  (background)";
+				badge += "(bg) ";
 			}
 			if (ecs->hasComponent<rigkit::ecs::CFontMaster>(layer)) {
 				const auto& m = ecs->getComponent<rigkit::ecs::CFontMaster>(layer);
 				for (const auto& av : m.location) {
 					char loc[48];
-					std::snprintf(loc, sizeof(loc), "  %s=%g", av.tag.c_str(), av.value);
-					label += loc;
+					std::snprintf(loc, sizeof(loc), "%s=%g ", av.tag.c_str(), av.value);
+					badge += loc;
 				}
 			}
 			int glyphCount = 0;
@@ -389,32 +396,151 @@ class LayersPanel : public rigkit::ImGuiPanel {
 				}
 			}
 			char count[32];
-			std::snprintf(count, sizeof(count), "  [%d]", glyphCount);
-			label += count;
-			ImGui::PushID(static_cast<int>(entt::to_integral(layer)));
-			if (ImGui::Selectable(label.c_str(), layer == active)) {
-				m_app->selectLayer(layer);
-			}
-			ImGui::PopID();
+			std::snprintf(count, sizeof(count), "[%d]", glyphCount);
+			badge += count;
+
+			const bool hasLayerMeta = ecs->hasComponent<rigkit::ecs::CLayer>(layer);
+			const bool vis =
+				hasLayerMeta ? ecs->getComponent<rigkit::ecs::CLayer>(layer).visible : true;
+			const bool lck =
+				hasLayerMeta ? ecs->getComponent<rigkit::ecs::CLayer>(layer).locked : false;
+
+			rigkit::gui::LayerRowDesc r;
+			r.id = static_cast<uint64_t>(entt::to_integral(layer));
+			r.name = std::move(name);
+			r.visible = vis;
+			r.locked = lck;
+			r.selected = (layer == active);
+			r.dimmed = !vis;
+			r.allowRename = true;
+			r.badge = std::move(badge);
+			rows.push_back(std::move(r));
 		}
-		if (ImGui::SmallButton("Add Layer")) {
-			addLayer(*ecs, face, false);
-		}
-		ImGui::SameLine();
-		if (ImGui::SmallButton("Add Master")) {
-			addLayer(*ecs, face, true);
-		}
-		if (layers.size() > 1 && active != entt::null && ecs->registry().valid(active)) {
-			ImGui::SameLine();
-			if (ImGui::SmallButton("Delete Layer")) {
-				deleteLayer(*ecs, active);
+
+		rigkit::gui::LayerStackCallbacks cb;
+		cb.onToggleVisible = [ecs](uint64_t id, bool vis) {
+			const auto e = static_cast<entt::entity>(id);
+			if (!ecs->registry().valid(e)) {
 				return;
 			}
-		}
-		renderMaster(*ecs, face, active);
+			auto& meta = ecs->registry().get_or_emplace<rigkit::ecs::CLayer>(e);
+			meta.visible = vis;
+		};
+		cb.onToggleLock = [ecs](uint64_t id, bool lck) {
+			const auto e = static_cast<entt::entity>(id);
+			if (!ecs->registry().valid(e)) {
+				return;
+			}
+			auto& meta = ecs->registry().get_or_emplace<rigkit::ecs::CLayer>(e);
+			meta.locked = lck;
+		};
+		cb.onSelect = [this](uint64_t id, bool, bool) {
+			m_app->selectLayer(static_cast<entt::entity>(id));
+		};
+		cb.onRename = [ecs](uint64_t id, const std::string& newName) {
+			const auto e = static_cast<entt::entity>(id);
+			if (!ecs->registry().valid(e) || newName.empty()) {
+				return;
+			}
+			auto& n = ecs->registry().get_or_emplace<rigkit::ecs::CName>(e);
+			n.name = newName;
+			n.stableId = newName;
+		};
+		cb.onContextMenu = [this, ecs, face, count = ordered.size()](uint64_t id) {
+			const auto e = static_cast<entt::entity>(id);
+			if (!ecs->registry().valid(e) || !ecs->hasComponent<rigkit::ecs::CFontLayer>(e)) {
+				return;
+			}
+			const bool isMaster = ecs->hasComponent<rigkit::ecs::CFontMaster>(e);
+			if (!isMaster && ImGui::MenuItem("Make Master")) {
+				ecs->addComponent(e, defaultMaster(*ecs, face));
+			}
+			if (isMaster && ImGui::MenuItem("Remove Master")) {
+				ecs->removeComponent<rigkit::ecs::CFontMaster>(e);
+			}
+			if (ImGui::MenuItem("Delete Layer", nullptr, false, count > 1)) {
+				deleteLayer(*ecs, e);
+			}
+		};
+
+		rigkit::LayerStackStyle style;
+		style.payloadTag = "UFOMAT_LAYER";
+		style.emptyText = "No layers";
+		rigkit::drawLayerStackBody("ufomatLayers", rows, cb, m_stackState, style);
+	}
+
+	void drawFooter(rigkit::RigKitEngine* engine) {
+		auto* ecs = engine ? engine->getECSManager() : nullptr;
+		const entt::entity face = ecs ? resolveFace(*ecs) : entt::null;
+		const auto layers = (ecs && face != entt::null) ? rigkit::font::layersOfFace(*ecs, face)
+														: std::vector<entt::entity>{};
+		const entt::entity active = m_app ? m_app->activeLayer() : entt::null;
+
+		rigkit::gui::LayerFooterOpts footer;
+		footer.showAdd = true;
+		footer.canAdd = (ecs != nullptr && face != entt::null);
+		footer.addTooltip = "New layer";
+		footer.onAdd = [this, ecs, face]() {
+			if (ecs && face != entt::null) {
+				addLayer(*ecs, face, false);
+			}
+		};
+
+		footer.showDelete = true;
+		footer.canDelete = (ecs != nullptr && layers.size() > 1 && active != entt::null &&
+							ecs->registry().valid(active));
+		footer.deleteTooltip = "Delete active layer";
+		footer.onDelete = [this, ecs, active]() {
+			if (ecs && active != entt::null && ecs->registry().valid(active)) {
+				deleteLayer(*ecs, active);
+			}
+		};
+
+		rigkit::drawLayerStackFooter(footer, [this, ecs, face]() {
+			ImGui::BeginDisabled(!ecs || face == entt::null);
+			if (rigkit::drawStackFooterIcon("ufomat_add_master", nullptr, "M+")) {
+				if (ecs && face != entt::null) {
+					addLayer(*ecs, face, true);
+				}
+			}
+			ImGui::EndDisabled();
+			if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
+				ImGui::SetTooltip("New master layer");
+			}
+		});
 	}
 
   private:
+	entt::entity resolveFace(rigkit::MEcs& ecs) const {
+		entt::entity face = m_app ? m_app->selectedFace() : entt::null;
+		if (face == entt::null || !ecs.hasComponent<rigkit::ecs::CFontFaceSource>(face)) {
+			face = entt::null;
+			for (auto e : ecs.registry().view<rigkit::ecs::CFontFaceSource>()) {
+				face = e;
+				break;
+			}
+		}
+		return face;
+	}
+
+	/// Top = front: Foreground on top, Spare/masters in middle, Background at bottom.
+	static std::vector<entt::entity> orderedLayers(rigkit::MEcs& ecs, entt::entity face) {
+		auto out = rigkit::font::layersOfFace(ecs, face);
+		auto rank = [&](entt::entity e) {
+			const int role = ecs.getComponent<rigkit::ecs::CFontLayer>(e).role;
+			if (role == rigkit::ecs::CFontLayer::Foreground) {
+				return 0;
+			}
+			if (role == rigkit::ecs::CFontLayer::Spare) {
+				return 1;
+			}
+			return 2;
+		};
+		std::stable_sort(out.begin(), out.end(),
+						 [&](entt::entity a, entt::entity b) { return rank(a) < rank(b); });
+		return out;
+	}
+
 	std::vector<entt::entity> axesOfFace(rigkit::MEcs& ecs, entt::entity face) {
 		std::vector<entt::entity> out;
 		for (auto e : ecs.registry().view<rigkit::ecs::CFontAxis>()) {
@@ -427,7 +553,6 @@ class LayersPanel : public rigkit::ImGuiPanel {
 	}
 
 	void renderAxes(rigkit::MEcs& ecs, entt::entity face) {
-		ImGui::SeparatorText("Axes");
 		entt::entity kill = entt::null;
 		for (auto e : axesOfFace(ecs, face)) {
 			auto& ax = ecs.getComponent<rigkit::ecs::CFontAxis>(e);
@@ -479,7 +604,6 @@ class LayersPanel : public rigkit::ImGuiPanel {
 			!ecs.hasComponent<rigkit::ecs::CFontLayer>(layer)) {
 			return;
 		}
-		ImGui::SeparatorText("Master");
 		if (!ecs.hasComponent<rigkit::ecs::CFontMaster>(layer)) {
 			ImGui::TextDisabled("Active layer has no design-space location.");
 			if (ImGui::SmallButton("Make Master")) {
@@ -591,6 +715,7 @@ class LayersPanel : public rigkit::ImGuiPanel {
 	}
 
 	UfomatApp* m_app = nullptr;
+	rigkit::LayerStackState m_stackState;
 };
 
 int currentYear() {
@@ -751,7 +876,6 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 	void renderContents() override {
 		auto* engine = getEngine();
 		auto* ecs = engine ? engine->getECSManager() : nullptr;
-		auto* ui = engine ? engine->getUiManager() : nullptr;
 		if (!ecs || !m_app) {
 			ImGui::TextUnformatted("No ECS");
 			return;
@@ -871,7 +995,7 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 					c.c1 += d;
 					c.c2 += d;
 				}
-				pushGlyphSnapshot(engine, ui, glyph, label, m_snapPath, m_snapGlyph, path, g);
+				pushGlyphSnapshot(engine, glyph, label, m_snapPath, m_snapGlyph, path, g);
 			};
 			ImGui::TextDisabled(m_cmd >= 0 ? "Align contour" : "Align all");
 			ImGui::SameLine();
@@ -995,7 +1119,20 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 			return MetricDrag::None;
 		};
 
-		if (m_tool == Tool::Select) {
+		const entt::entity ownLayer =
+			ecs->hasComponent<rigkit::ecs::CRelationship>(glyph)
+				? ecs->getComponent<rigkit::ecs::CRelationship>(glyph).parent
+				: entt::null;
+		const bool layerLocked = ownLayer != entt::null && ecs->registry().valid(ownLayer) &&
+								 ecs->hasComponent<rigkit::ecs::CLayer>(ownLayer) &&
+								 ecs->getComponent<rigkit::ecs::CLayer>(ownLayer).locked;
+
+		if (layerLocked) {
+			m_dragging = false;
+			m_dragMetric = MetricDrag::None;
+			m_penPressed = false;
+			m_shapeActive = false;
+		} else if (m_tool == Tool::Select) {
 			if (hovered && !middle && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
 				int cmd = -1;
 				rigkit::ecs::PathEditPart part = rigkit::ecs::PathEditPart::None;
@@ -1006,7 +1143,7 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 					m_cmd = cmd;
 					m_part = part;
 					if (rigkit::pathEdit::toggleEndpointSmooth(path, cmd)) {
-						pushGlyphSnapshot(engine, ui, glyph, "Toggle node type", m_snapPath,
+						pushGlyphSnapshot(engine, glyph, "Toggle node type", m_snapPath,
 										  m_snapGlyph, path, g);
 					}
 				}
@@ -1071,7 +1208,7 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 			}
 			if (ImGui::IsItemDeactivated()) {
 				if (m_haveSnap && (m_dragging || m_dragMetric == MetricDrag::Width)) {
-					pushGlyphSnapshot(engine, ui, glyph,
+					pushGlyphSnapshot(engine, glyph,
 									  m_dragMetric == MetricDrag::Width ? "Set width"
 																		: "Edit outline",
 									  m_snapPath, m_snapGlyph, path, g);
@@ -1130,7 +1267,7 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 				} else {
 					path.commands.push_back({rigkit::ecs::CPath::Cmd::LineTo, m_penDown, {}, {}});
 				}
-				pushGlyphSnapshot(engine, ui, glyph, label, m_snapPath, m_snapGlyph, path, g);
+				pushGlyphSnapshot(engine, glyph, label, m_snapPath, m_snapGlyph, path, g);
 			}
 		} else if (m_tool == Tool::AddPoint) {
 			if (hovered && !middle && ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
@@ -1144,8 +1281,8 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 					if (editAsBag(path, [&](rigkit::ecs::CPaths& bag) {
 							return rigkit::pathEdit::insertOnSegment(bag, 0, cmd, t) >= 0;
 						})) {
-						pushGlyphSnapshot(engine, ui, glyph, "Add point", m_snapPath, m_snapGlyph,
-										  path, g);
+						pushGlyphSnapshot(engine, glyph, "Add point", m_snapPath, m_snapGlyph, path,
+										  g);
 					}
 				}
 			}
@@ -1161,8 +1298,8 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 							return rigkit::pathEdit::deleteCommand(bag, 0, cmd);
 						})) {
 						m_cmd = -1;
-						pushGlyphSnapshot(engine, ui, glyph, "Delete point", m_snapPath,
-										  m_snapGlyph, path, g);
+						pushGlyphSnapshot(engine, glyph, "Delete point", m_snapPath, m_snapGlyph,
+										  path, g);
 					}
 				}
 			}
@@ -1240,13 +1377,13 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 		// background) so masters can be drawn against each other.
 		if (prefs.showOtherLayers && faceEnt != entt::null) {
 			const std::string glyphName = rigkit::font::stableName(*ecs, glyph);
-			const entt::entity ownLayer =
-				ecs->hasComponent<rigkit::ecs::CRelationship>(glyph)
-					? ecs->getComponent<rigkit::ecs::CRelationship>(glyph).parent
-					: entt::null;
 			const ImU32 ghostCol = vec4u32(prefs.ghost);
 			for (auto layer : rigkit::font::layersOfFace(*ecs, faceEnt)) {
 				if (layer == ownLayer) {
+					continue;
+				}
+				if (ecs->hasComponent<rigkit::ecs::CLayer>(layer) &&
+					!ecs->getComponent<rigkit::ecs::CLayer>(layer).visible) {
 					continue;
 				}
 				const auto other = rigkit::font::findGlyphInLayer(*ecs, layer, glyphName);
@@ -1374,7 +1511,7 @@ class GlyphSurfacePanel : public rigkit::ImGuiPanel {
 												 {c.x + rx, c.y - ky}});
 						path.commands.push_back({Cmd::Close, {}, {}, {}});
 					}
-					pushGlyphSnapshot(engine, ui, glyph, isRect ? "Rect" : "Ellipse", m_snapPath,
+					pushGlyphSnapshot(engine, glyph, isRect ? "Rect" : "Ellipse", m_snapPath,
 									  m_snapGlyph, path, g);
 				}
 			}
@@ -2056,11 +2193,11 @@ void UfomatApp::selectFace(entt::entity face) {
 }
 
 void UfomatApp::promptOpen() {
-	auto* ui = m_engine ? m_engine->getUiManager() : nullptr;
-	if (!ui) {
+	auto* shell = m_engine ? rigkit::guiShell(*m_engine) : nullptr;
+	if (!shell) {
 		return;
 	}
-	ui->openFileDialog("Open UFO", {".ufoz", ".plist"}, [this](const std::string& path) {
+	shell->openFileDialog("Open UFO", {".ufoz", ".plist"}, [this](const std::string& path) {
 		if (!path.empty()) {
 			openUfo(path);
 		}
@@ -2068,11 +2205,11 @@ void UfomatApp::promptOpen() {
 }
 
 void UfomatApp::promptExportTtf() {
-	auto* ui = m_engine ? m_engine->getUiManager() : nullptr;
-	if (!ui) {
+	auto* shell = m_engine ? rigkit::guiShell(*m_engine) : nullptr;
+	if (!shell) {
 		return;
 	}
-	ui->saveFileDialog("Export TTF", {".ttf"}, [this](const std::string& path) {
+	shell->saveFileDialog("Export TTF", {".ttf"}, [this](const std::string& path) {
 		if (path.empty()) {
 			return;
 		}
@@ -2112,11 +2249,11 @@ entt::entity UfomatApp::ensureFeatures() {
 }
 
 void UfomatApp::promptSave() {
-	auto* ui = m_engine ? m_engine->getUiManager() : nullptr;
-	if (!ui) {
+	auto* shell = m_engine ? rigkit::guiShell(*m_engine) : nullptr;
+	if (!shell) {
 		return;
 	}
-	ui->saveFileDialog("Save UFO", {".ufo", ".ufoz"}, [this](const std::string& path) {
+	shell->saveFileDialog("Save UFO", {".ufo", ".ufoz"}, [this](const std::string& path) {
 		if (!path.empty()) {
 			saveUfo(path);
 		}
@@ -2155,8 +2292,10 @@ void UfomatApp::openUfo(const std::string& path) {
 		return;
 	}
 	selectFirstGlyph();
-	if (auto* ui = m_engine->getUiManager()) {
-		ui->noteRecentFile(path);
+	if (m_mui) {
+		m_mui->noteRecentFile(path);
+	} else if (auto* shell = m_engine ? rigkit::guiShell(*m_engine) : nullptr) {
+		shell->commands().noteRecentFile(path);
 	}
 	spdlog::info("UFOMAT opened {}", path);
 }
@@ -2171,8 +2310,10 @@ void UfomatApp::saveUfo(const std::string& path) {
 		spdlog::error("UFOMAT save failed: {}", err);
 		return;
 	}
-	if (auto* ui = m_engine->getUiManager()) {
-		ui->noteRecentFile(path);
+	if (m_mui) {
+		m_mui->noteRecentFile(path);
+	} else if (auto* shell = m_engine ? rigkit::guiShell(*m_engine) : nullptr) {
+		shell->commands().noteRecentFile(path);
 	}
 	spdlog::info("UFOMAT saved {}", path);
 }
@@ -2297,6 +2438,19 @@ void UfomatApp::setup() {
 			openUfo(path);
 		}
 	});
+	m_mui->setActiveContext("font", 1);
+	m_mui->addHostPanel(rigkit::HostPanel::Layers);
+	{
+		auto layersSlot = std::make_shared<UfomatLayersSlot>(this);
+		rigkit::PanelSlot slot;
+		slot.id = "ufomat.layers";
+		slot.label = "Layers";
+		slot.order = 10;
+		slot.contextDomain = "font";
+		slot.draw = [this, layersSlot]() { layersSlot->drawBody(m_engine); };
+		slot.drawFooter = [this, layersSlot]() { layersSlot->drawFooter(m_engine); };
+		m_mui->registerPanelSlot(rigkit::panel::kLayers, std::move(slot), "Host");
+	}
 	if (auto* wm = m_mui->getWindowManager()) {
 		wm->createWindow<GlyphListPanel>(this);
 		wm->createWindow<GlyphSurfacePanel>(this);
@@ -2304,9 +2458,7 @@ void UfomatApp::setup() {
 		wm->createWindow<FeaturesPanel>(this);
 		wm->createWindow<PreviewPanel>(this);
 		wm->createWindow<FontInfoPanel>(this);
-		wm->createWindow<LayersPanel>(this);
 		wm->showWindow("Glyphs");
-		wm->showWindow("Layers");
 		wm->showWindow("Glyph");
 		wm->showWindow("Properties");
 		wm->showWindow("Kern");

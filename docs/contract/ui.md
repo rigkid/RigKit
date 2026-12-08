@@ -8,9 +8,10 @@ This file adds **RigKit** fulfillment notes. UI packs are not Rig. Host floor vs
 
 | Layer | What |
 |-------|------|
-| **Rig + UI** | Host seam; panels edit ECS/schemas; SUDE phases; no toolkit in Contract-facing components |
-| **rigImGui** | Default RigKit UI pack: dock layout, `ImGuiPanel` / `MWindow`, Properties |
-| **rigImTui** | Alternate `IMui`: GPU character-grid compositor (cell chrome over the live GL bed). Same Player/Viewer habit - not a terminal / ggerganov backend. Switch via Preferences > Interface (Chrome row - offered only when the pack is linked) or `--tui` / `--imgui` (`ui.chrome` in settings). `ImGuiPanel` docks are **rigImGui**-only. |
+| **Rig + UI** | Host loop seam (`IMui`); panels edit ECS/schemas; SUDE phases; no toolkit in Contract-facing components |
+| **rigGui** | Toolkit-free GUI shell pack (zero Dear ImGui / GL / GLFW): `GuiShell` (`CommandRegistry`, `ActiveContext`, `SurfaceRegistry`), canonical `PanelIds.h`, pure `LayerModel.h`, and `GuiJson` for web/remote surfaces |
+| **rigImGui** | Default desktop/Pi fulfillment: dock layout, `ImGuiPanel` / `MWindow`, context-aware `SlotPanel` (`Layers`, `Properties`, `Color`, `Brushes`, ...), opt-in `LayerStack` chrome |
+| **rigImTui** | Alternate `IMui`: GPU character-grid compositor (cell chrome over the live GL bed) reading the same engine-scoped `GuiShell`. Switch via Preferences > Interface (Chrome row - offered only when the pack is linked) or `--tui` / `--imgui` (`ui.chrome` in settings). `ImGuiPanel` docks are **rigImGui**-only. |
 | **ESP web** | MCU keeps **SUDE + POD**; author surface is a browser over the same document ([example-esp32](../../examples/example-esp32)). Does not implement `IMui` / `ImGuiPanel`. |
 
 Portable UI description is **data** (sections bound to ECS / property paths). Toolkits (`rigImGui`, `rigImTui`, ESP web) are **fulfillments** of that map - not a second scene graph and not per-window packs. Desktop/Pi: engine stores `IMui` for the loop; **author apps hold `Mui*`** from **rigImGui** (`mui()` / `authorMui`). ESP web speaks the document on its SUDE host.
@@ -56,11 +57,12 @@ No particular UI pack. No particular dock model. No GPU editor on light hosts.
 | `IApp::setWindowVisibility*` | Show windows by name |
 | `ImGuiPanel` + `MWindow` | Pack/app ImGui dock panels via `Mui::getWindowManager()` — fulfillment only, not a host `I*` |
 | Dock passthrough / central rect | On `Mui` (and TUI for the GL bed) |
-| File / export / undo hooks | Author chrome on `IMui` |
-| Gizmo / About / Image / Item | Author chrome on `Mui` |
+| File / export / undo / dialog hooks | Toolkit-free `GuiShell` (`rigGui`, via `guiShell(engine)` or `Mui` wrappers) |
+| Active document context | `GuiShell::setActiveContext(domain, docId)` / `Mui::setActiveContext` drives domain-scoped `SlotPanel`s, tool rail, and menus |
+| Gizmo / About / Image / Item | Author chrome on `Mui` (Image/Item actions stored on `GuiShell::commands()`) |
 | `Mui::registerFileThumbnailDecoder` | Pack CPU decoders for file-browser Icons (e.g. **rigSvg** `.svg`) — ImGui chrome only |
-| File > Open Recent | `IMui::noteRecentFile` + `setRecentFileOpenHandler`; persisted in `rigkit_settings.json` |
-| App > Workspace | Named dock layouts (`rigImGui` / `IMui::loadWorkspace`): save/load/delete `data/user/workspaces/<name>.ini` (docks + window visibility); active name in `rigkit_settings.json`; startup restores the session autosave, presets seed only the first session. A `[RigVisibility]` section hides every registered window, then shows only names marked visible. Visibility-only files (no `[Docking]`) re-seed docks from the workspace dock builder for that name. |
+| File > Open Recent | `GuiShell::commands().noteRecentFile` / `Mui::noteRecentFile` + `setRecentFileOpenHandler`; persisted in `rigkit_settings.json` |
+| App > Workspace | Named dock layouts (`rigImGui` / `Mui::loadWorkspace`): save/load/delete `data/user/workspaces/<name>.ini` (docks + window visibility); active name in `rigkit_settings.json`; startup restores the session autosave, presets seed only the first session. A `[RigVisibility]` section hides every registered window, then shows only names marked visible. Visibility-only files (no `[Docking]`) re-seed docks from the workspace dock builder for that name. |
 | [`IMui::progress()`](../../src/core/util/Progress.h) | Progress chrome (status bar or floating); null when UI detached |
 
 ### Standard chrome
@@ -69,22 +71,23 @@ Findable host / pack window entry points (open the file, do not invent a paralle
 
 | Entry | Register / open | File |
 |-------|-----------------|------|
-| Toolbar | `IMui::registerToolAction` | `Mui` tool rail (`panel::kToolbar`) |
-| Basic slot windows | `Mui::registerPanelSlot(panel::kBrushes, ...)` | `PanelIds.h`, `SlotPanel.*` |
+| Toolbar | `GuiShell::commands().registerToolAction` / `Mui::registerToolAction` | `Mui` tool rail (`panel::kToolbar`) |
+| Shared slot windows | `Mui::registerPanelSlot(panel::kLayers / kProperties / kColor / kBrushes, ...)` | `PanelIds.h` (`rigGui`), `SlotPanel.*` |
 | Camera View | `registerCameraViewMenu` / `openCameraView` | `CameraViewWindow.*` |
 | Ortho views | existing helpers | `OrthoViewWindow.*` |
-| Host Layers | `Mui::addHostPanel(HostPanel::Layers)` | `LayersWindow.*` |
+| Host Layers | `Mui::addHostPanel(HostPanel::Layers)` (fallback ECS slot on `panel::kLayers`) | `LayersWindow.*` |
+| Host Properties | `Mui::addHostPanel(HostPanel::Properties)` (fallback ECS slot on `panel::kProperties`) | `PropertiesWindow.*` |
 | Host Scene | `Mui::addHostPanel(HostPanel::Scene)` | `SceneWindow.*` |
-| Stack / Layers chrome | row + footer helpers (preview, mask, fold, footer icons) | `StackListChrome.*`, `LayerEyeLock.*` |
+| Unified LayerStack chrome | opt-in header + `[eye][lock][name]` top=front body + pinned footer | `LayerStack.*`, `LayerModel.h` (`rigGui`), `StackListChrome.*`, `LayerEyeLock.*` |
 
-Domain Layers panels (`PlotterLayersPanel`, `PpLayersWindow`) stay in their `*Ui` packs and call `StackListChrome`. The Windows panel groups docks by `ImGuiPanel::getCategory()`.
+Domain Layers panels (`VectorLayersPanel`, `PlotterLayersPanel`, `PixelLayersPanel`, Relay, ufomat) register a domain-scoped slot on `panel::kLayers` and draw through `LayerStack` instead of creating standalone `ImGuiPanel("Layers")` windows. The Windows panel groups docks by `ImGuiPanel::getCategory()`.
 
 ### Window naming and slot registration
 
-ImGui dock panels in **rigImGui** use a three-tier ID convention (`Title###<scope>.<id>`) so display titles can change without breaking saved layouts and packs do not collide:
+ImGui dock panels in **rigImGui** use canonical IDs from `packs/rigGui/src/PanelIds.h` so display titles can change without breaking saved layouts and packs do not collide:
 
-- **`Title###host.<role>`** - shared host basic windows (`PanelIds.h`: `panel::kToolbar`, `panel::kBrushes`, `panel::kBrushSettings`, `panel::kColor`, `panel::kLibrary`, `panel::kTools`). Packs register content into them with `Mui::registerPanelSlot(windowName, PanelSlot{...})`; one available slot draws directly, and two or more become tabs inside that window.
-- **`Title###doc.<id>`** - open document tabs (`panel::kDocIdPrefix`), listed under View > Windows > Documents.
+- **Shared host slot docks** - `panel::kLayers` (`"Layers"`), `panel::kProperties` (`"Properties"`), and `Title###host.<role>` (`panel::kToolbar`, `panel::kBrushes`, `panel::kBrushSettings`, `panel::kColor`, `panel::kLibrary`, `panel::kTools`). Packs register content into them with `Mui::registerPanelSlot(windowName, PanelSlot{...})`; slots carry an optional `contextDomain` matched against `GuiShell::activeContext()`, and host fallback slots (`isFallback = true`) automatically step aside when a domain slot is active.
+- **`Title###doc.<id>`** - open document tabs (`panel::kDocIdPrefix`), listed under View > Windows > Documents. Focusing a document tab calls `Mui::setActiveContext(domain, docId)`.
 - **`Title###<pack>.<panel>`** - domain-only panels owned by one pack (for example `Adjustments###pixelplotter.adjustments`).
 
 ### Progress

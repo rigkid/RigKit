@@ -286,7 +286,7 @@ for pack in packs/rigComponent packs/rigSystems packs/rigProject packs/rigImGui;
 	[[ -d "$pack/examples" ]] && window_paths+=("$pack/examples")
 done
 if [[ ${#window_paths[@]} -gt 0 ]]; then
-	window_hits="$(grep -RInE --include='*.h' --include='*.cpp' \
+	window_hits="$(grep -RInE --exclude-dir=build --exclude-dir=third_party --include='*.h' --include='*.cpp' \
 		'window\(\)\.(width|height)[[:space:]]*=|window\(\)\.title[[:space:]]*=[[:space:]]*"' \
 		"${window_paths[@]}" 2>/dev/null || true)"
 fi
@@ -584,6 +584,24 @@ if [[ -d packs ]]; then
 	if [[ -n "$comp_io_hits" ]]; then
 		hit "filesystem / fstream / AppPaths inside *Component data pack — move disk I/O to a CODE pack"
 		echo "$comp_io_hits" >&2
+	fi
+
+	# Gate F: packs/rigGui must stay toolkit-free (zero ImGui / GL / GLFW).
+	if [[ -d packs/rigGui/src ]]; then
+		riggui_hits="$(search '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"]([^>"]*imgui|glad/|GLFW/|GL/|GLES)' packs/rigGui/src || true)"
+		if [[ -n "$riggui_hits" ]]; then
+			hit "toolkit/GL/GLFW include inside packs/rigGui/src — rigGui must stay toolkit-free"
+			echo "$riggui_hits" >&2
+		fi
+	fi
+
+	# Gate G: no private standalone ImGuiPanel("Layers") or ImGuiPanel("Properties") outside rigImGui.
+	# Domain layers/properties drawers register a PanelSlot on panel::kLayers / panel::kProperties.
+	dup_dock_hits="$(search 'ImGuiPanel[[:space:]]*\([[:space:]]*"(Layers|Properties)"' examples packs \
+		| grep -vE '^packs[/\\]rigImGui[/\\]src[/\\]' || true)"
+	if [[ -n "$dup_dock_hits" ]]; then
+		hit "private standalone ImGuiPanel(\"Layers\"|\"Properties\") outside rigImGui — register a PanelSlot on panel::kLayers / panel::kProperties instead"
+		echo "$dup_dock_hits" >&2
 	fi
 fi
 

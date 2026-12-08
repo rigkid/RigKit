@@ -74,6 +74,18 @@ Git history is forever: a later `.gitignore` entry or `git rm` does nothing retr
 - A GPL/AGPL-licensed snippet or file dropped into first-party `src/`/`packs/` code, which would obligate the whole file/target under that license
 - Vendored third-party code pasted inline instead of pinned as a proper `third_party/` submodule with its own `LICENSE` file kept alongside it (the existing pattern - see `third_party/*/LICENSE*`)
 
+## Working tree & shared-repo safety
+
+Multiple product repos (`Relay`, `PaintPlotter`, `PixelPlotter`, `LeBeut_Bugs`, ...) and parallel agent sessions share the same `RigKit/` checkout and its `packs/` submodules.
+
+- **Never roll back, clean, or stash uncommitted work without explicit user approval.** Specifically, do not autonomously run:
+  - `git checkout -- ...`, `git checkout HEAD -- ...`, `git checkout .`, or `git restore ...`
+  - `git reset --hard` (or any `git reset` that moves `HEAD` or discards edits)
+  - `git clean -f` / `-fd` / `-fdx`
+  - `git stash` / `git stash push` / `save` / `drop` / `clear`
+  - `git submodule update` on a dirty submodule
+- **When shared WIP breaks a build:** stop immediately, report which files/packs are mid-migration, and ask the user how to proceed. Do not "temporarily stash" or "restore clean HEAD" to unblock another repo's build.
+
 ## Before staging or committing
 
 - [ ] New file outside `third_party/` - does it match a RISK category above? Open it, don't just glance at the name.
