@@ -2,7 +2,7 @@
 
 Living checklist for [packs/README.md](../packs/README.md) **Visibility**. Private until green pack CI, useful example (or data contract), and safe for outside clones; then public + [`docs/api/pack-remotes.txt`](api/pack-remotes.txt).
 
-Score snapshot: 2026-11-18. Re-score after each wave.
+Score snapshot: **2026-12-08**. Re-score after each wave.
 
 ## Tiers
 
@@ -29,9 +29,9 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 
 ### Wave 1 — Public gap + trunks
 
-**1a public-gap (remotes only):** `rigAbletonLink`, `rigArtboards`, `rigCadComponent`, `rigDocumentShell`, `rigNetScan`.
+**1a public-gap:** mostly closed. `rigArtboards` is public and listed in `pack-remotes.txt` (2026-12-08).
 
-**1b flip after CI green:** `rigSerial`, `rigPlotComponent`, `rigNode`, `rigColorspace`, `rigTrueType`, `rigFontComponent`, `rigBlend2D`, `rigMeshEdit`, plus already-green ready isolates `rigMarkdown`, `rigSQLite`, `rigJoystick`.
+**1b flip (manual, CI green @ HEAD):** see [Ready for you to make public](#ready-for-you-to-make-public-ci-green-2026-12-08).
 
 ### Wave 2 — Unblocked leaves
 
@@ -40,12 +40,14 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 | rigSerial | rigGrbl |
 | rigPlotComponent | rigGCode, rigCompositor, rigPlotFinders, rigPlotProcessors, rigPlotGenerators; then rigVectorEditor (needs TrueType); then rigPainty |
 | rigTrueType | rigImTui |
-| rigColorspace | rigPdfWrite |
-| rigNode + rigMusicComponent | rigAudio  to  rigDexed |
+| rigColorspace | rigPdfWrite (already public) |
+| rigNode + rigMusicComponent | rigAudio to rigDexed |
+
+Graph note: **`rigNodeComponent`** / **`rigNodeEditor`** are already public + remotes. Private **`rigNode`** is the remaining Wave 1b graph id if anything still pins that repo.
 
 ### Wave 3 — Remaining READY isolates
 
-`rigAgentty`, `rigEthereum`, `rigManifold`, `rigOpenCV`, `rigPython`, `rigPixelComponent`, `rigSolveSpace`, `rigTouch`, `rigVaseRenderer` (+ any Wave 1b still red once fixed).
+`rigEthereum`, `rigManifold`, `rigOpenCV`, `rigPython`, `rigPixelComponent`, `rigSolveSpace`, `rigVaseRenderer` (+ Wave 1b still red: `rigPlotComponent`, `rigSQLite`). `rigTouch` / `rigAgentty` moved to ready-green flip list.
 
 ### Wave 4 — FAR / NEAR +1 tier
 
@@ -57,51 +59,51 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 
 ### Wave 5 — Product stacks
 
-`rigPlotter`  to  `rigPlotterUi` / `rigVectorUi`  to  `rigPixelPlotter` (+ Ui). Update catalog wording; host `pack-remotes.txt`.
+`rigPlotter` to `rigPlotterUi` / `rigVectorUi` to `rigPixelPlotter` (+ Ui). Update catalog wording; host `pack-remotes.txt`.
 **rigPlotter** hard deps are **rigPlotComponent** / **rigProject**; SVG, DXF, finders, processors, generators, and G-code emit are opt-in via format / pipeline / emit registries (no longer transitive).
 
-## Per-pack next action (2026-11-18)
+## Per-pack next action (2026-12-08)
 
 ### public-gap
 
-| Pack | Next |
-|------|------|
-| rigAbletonLink | Append remotes |
-| rigArtboards | Append remotes |
-| rigCadComponent | Append remotes |
-| rigDocumentShell | Append remotes |
-| rigNetScan | Append remotes |
+None open. `rigArtboards` appended to `pack-remotes.txt`.
 
-### READY (public deps)
+### READY-GREEN (manual flip)
 
 | Pack | Next |
 |------|------|
-| rigSerial | CI green  to  Pages  to  public  to  remotes (Wave 1b); example `example-SerialMonitor`, tag `v1.0.0` |
-| rigPlotComponent | Fix wayland apt  to  CI green  to  public (Wave 1b) |
-| rigNode | CI green  to  public (Wave 1b) |
-| rigColorspace | Public, Pages live, in `pack-remotes.txt` |
-| rigTrueType | CI green  to  public (Wave 1b) |
-| rigFontComponent | CI green  to  public (Wave 1b) |
-| rigBlend2D | Sync CI token pattern  to  green  to  public (Wave 1b) |
-| rigMeshEdit | CI green  to  public (Wave 1b) |
-| rigMarkdown | Already CI green  to  public (Wave 1b) |
-| rigSQLite | Already CI green  to  public (Wave 1b) |
-| rigJoystick | Already CI green  to  public (Wave 1b) |
-| rigAgentty | Wave 3 |
-| rigEthereum | Wave 3 |
-| rigManifold | Wave 3 |
-| rigOpenCV | Wave 3 (no recent runs — trigger CI) |
-| rigPython | Wave 3 |
-| rigPixelComponent | Wave 3 |
-| rigSolveSpace | Wave 3 |
-| rigTouch | Wave 3 |
-| rigVaseRenderer | Wave 3 |
+| rigSerial | Pages (Actions) to public to remotes — unlocks Grbl |
+| rigTrueType | Pages to public to remotes — unlocks ImTui / VectorEditor |
+| rigNode | Pages to public to remotes (legacy graph id; Component/Editor already public) |
+| rigFontComponent | Pages to public to remotes |
+| rigBlend2D | Pages to public to remotes |
+| rigMeshEdit | Pages to public to remotes |
+| rigMarkdown | Pages to public to remotes |
+| rigJoystick | Pages to public to remotes |
+| rigTouch | Pages to public to remotes |
+| rigAgentty | Pages to public to remotes |
+
+Docs on these remotes fail at deploy with Pages 404 until Settings > Pages > Source = **GitHub Actions**.
+
+### READY-RED
+
+| Pack | Blocker |
+|------|---------|
+| rigPixelComponent | Style clang-format (local format + 0.3.0 bump in progress; push for CI) |
+| rigPlotComponent | CI: `ninja: error: unknown target 'paths'` |
+| rigSQLite | CI + docs build: bad `rigComponent` submodule ref |
+| rigEthereum | Example build fail |
+| rigManifold | Configure hero fail |
+| rigPython | Build hero fail |
+| rigSolveSpace | Configure hero fail |
+| rigVaseRenderer | Example + smoke build fail |
+| rigOpenCV | Zero workflow runs — trigger CI first |
 
 ### CLOSE
 
 | Pack | Blocked on | Next |
 |------|------------|------|
-| rigGrbl | rigSerial | Wave 2 |
+| rigGrbl | rigSerial | Wave 2 after Serial public |
 | rigGCode | rigPlotComponent | Wave 2 |
 | rigCompositor | rigPlotComponent | Wave 2 |
 | rigPlotFinders | rigPlotComponent | Wave 2 |
@@ -110,7 +112,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 | rigVectorEditor | rigPlotComponent, rigTrueType | Wave 2 |
 | rigPainty | plot + finders | Wave 2 |
 | rigImTui | rigTrueType | Wave 2 |
-| rigPdfWrite | none | Public, Pages live, in `pack-remotes.txt` |
+| rigPdfWrite | — | Already public + remotes |
 | rigAudio | rigNode, rigMusicComponent | Wave 2 after music |
 | rigDexed | rigAudio | After audio |
 | rigPlotter | plot family | Wave 5 |
@@ -129,26 +131,23 @@ See Wave 4 list. Next level for each: add CI+docs (and example/LICENSE where not
 - Visibility flip only after **CI success** on default branch; Docs/Pages may lag one commit.
 - Skip `RigVJ` / `RigVJ-Content`.
 
-## Ready for you to make public (CI green, 2026-11-18)
+## Ready for you to make public (CI green, 2026-12-08)
 
-Flip these private remotes to **public**, then enable Pages (GitHub Actions). After each flip, append the pack to \docs/api/pack-remotes.txt\ on RigKit (or ask the agent).
+Flip these private remotes to **public**, then enable Pages (GitHub Actions). After each flip, append the pack to `docs/api/pack-remotes.txt` on RigKit (or ask the agent).
 
 | Pack | Why first |
 |------|-----------|
-| rigSerial | I/O trunk - unlocks Grbl |
-| rigNode | Graph code |
-| rigColorspace | Data trunk |
-| rigTrueType | Font raster - unlocks ImTui |
+| rigSerial | I/O trunk — unlocks Grbl |
+| rigTrueType | Font raster — unlocks ImTui |
+| rigNode | Graph code (legacy id) |
 | rigFontComponent | Font data |
+| rigBlend2D | Blend2D leaf |
 | rigMeshEdit | Mesh tools |
 | rigMarkdown | Leaf |
-| rigSQLite | Leaf |
 | rigJoystick | Leaf |
 | rigTouch | Leaf |
 | rigAgentty | Leaf |
-| rigPixelComponent | Pixel data |
 
-Already public and now listed in `pack-remotes.txt`: rigAbletonLink, rigArtboards, rigCadComponent, rigColorspace, rigDocumentShell, rigLayout, rigLayoutComponent, rigNetScan, rigPdfWrite, rigStoryComponent.
+Already public and listed in `pack-remotes.txt`: basics + Wave 1a / earlier graduates including `rigArtboards`, `rigAbletonLink`, `rigCadComponent`, `rigColorspace`, `rigDocumentShell`, `rigLayout`, `rigLayoutComponent`, `rigNetScan`, `rigPdfWrite`, `rigStoryComponent`, `rigNodeComponent`, `rigNodeEditor`, …
 
-**Not ready yet (CI red / deeper fixes):** rigPlotComponent (example API drift), rigBlend2D (third_party header on CI), remaining Wave 3 isolates, Wave 2 leaves until trunks above are public.
-
+**Not ready yet (CI red / deeper fixes):** `rigPlotComponent`, `rigSQLite`, `rigPixelComponent` (until format push greens), remaining Wave 3 isolates, Wave 2 leaves until trunks above are public.

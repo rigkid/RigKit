@@ -5,6 +5,7 @@
 rigAbletonLink	https://github.com/rigkid/rigAbletonLink.git	main
 rigAcp	https://github.com/rigkid/rigAcp.git	main
 rigAnimComponent	https://github.com/rigkid/rigAnimComponent.git	main
+rigArtboards	https://github.com/rigkid/rigArtboards.git	main
 rigAssimp	https://github.com/rigkid/rigAssimp.git	main
 rigCad	https://github.com/rigkid/rigCad.git	main
 rigCadComponent	https://github.com/rigkid/rigCadComponent.git	main

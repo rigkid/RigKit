@@ -38,7 +38,7 @@ Author/tool surfaces share portable entity data. Skip ECS and you fork Propertie
 - Input in **Update**; UI present in **Draw** (after app `Draw`); teardown on **Exit**.
 - Edit ECS POD / schemas - not a second scene graph.
 - No toolkit types inside Contract-facing components.
-- `*Ui` packs present textures and editor chrome only: scene rendering (GL shaders, FBOs, `Compositor`, geometry tessellation, `ImDrawList::AddCallback` / `PrimReserve` scene meshes) and SUDE systems live in UI-free CODE packs so Show mode works without `rigImGui` attached. Non-UI CODE packs never hard-include `imgui.h` (optional UI hooks stay behind `#ifdef <PACK>_HAS_RIGIMGUI`).
+- `*Ui` packs present textures and editor chrome only: scene rendering (GL shaders, FBOs, `Compositor`, geometry tessellation, `ImDrawList::AddCallback` / `PrimReserve` scene meshes) and SUDE systems live in UI-free CODE packs so Show mode works without `rigImGui` attached. Non-UI CODE packs never hard-include `imgui.h` (optional UI hooks stay behind `#if defined(RIGKIT_HAS_RIGIMGUI)` — **rigImGui** publishes that define `PUBLIC` when linked).
 
 ## Non-requirements
 

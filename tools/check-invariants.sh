@@ -497,15 +497,16 @@ if [[ -d packs ]]; then
 	fi
 
 	# Gate D: no unguarded #include <imgui.h> in non-UI packs.
-	# Zero allowlist — explicit UI packs and packs with *_HAS_(RIG)?IMGUI optional guards only.
-	# Drop includes nested inside #ifdef/#if defined(...HAS_...IMGUI...).
+	# Zero allowlist — explicit UI packs and packs with RIGKIT_HAS_RIGIMGUI
+	# (or legacy *_HAS_(RIG)?IMGUI) optional guards only. rigImGui publishes
+	# RIGKIT_HAS_RIGIMGUI PUBLIC; drop includes nested inside those #if blocks.
 	filter_guarded_imgui_hits() {
 		awk -v path="$1" '
 			BEGIN { depth = 0 }
 			/^[[:space:]]*#[[:space:]]*(if|ifdef|ifndef)[[:space:]]/ {
 				depth++
 				line = $0
-				is_has = (line ~ /HAS_(RIG)?IMGUI/)
+				is_has = (line ~ /RIGKIT_HAS_RIGIMGUI/ || line ~ /HAS_(RIG)?IMGUI/)
 				if (line ~ /^[[:space:]]*#[[:space:]]*ifndef[[:space:]]/) {
 					frames[depth] = is_has ? 0 : (depth > 1 ? frames[depth - 1] : 0)
 				} else if (is_has) {
@@ -516,7 +517,7 @@ if [[ -d packs ]]; then
 				next
 			}
 			depth > 0 && /^[[:space:]]*#[[:space:]]*elif[[:space:]]/ {
-				frames[depth] = ($0 ~ /HAS_(RIG)?IMGUI/) ? 1 : 0
+				frames[depth] = ($0 ~ /RIGKIT_HAS_RIGIMGUI/ || $0 ~ /HAS_(RIG)?IMGUI/) ? 1 : 0
 				next
 			}
 			depth > 0 && /^[[:space:]]*#[[:space:]]*else([[:space:]]|$)/ {
@@ -565,7 +566,7 @@ if [[ -d packs ]]; then
 		fi
 	done
 	if [[ -n "$non_ui_imgui_hits" ]]; then
-		hit "ImGui include inside non-UI pack — move UI to a *Ui pack or guard optional adapter behind *_HAS_RIGIMGUI"
+		hit "ImGui include inside non-UI pack — move UI to a *Ui pack or guard optional adapter behind RIGKIT_HAS_RIGIMGUI"
 		echo "$non_ui_imgui_hits" >&2
 	fi
 
