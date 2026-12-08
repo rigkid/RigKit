@@ -569,14 +569,13 @@ if [[ -d packs ]]; then
 		echo "$non_ui_imgui_hits" >&2
 	fi
 
-	# Gate E: no filesystem / fstream / AppPaths inside *Component data packs.
+	# Gate E: no filesystem / fstream / AppPaths inside *Component data packs (zero allowlist).
 	comp_io_hits=""
 	for pj in packs/*Component/pack.json; do
 		[[ -f "$pj" ]] || continue
 		pdir="$(dirname "$pj")"
 		[[ -d "$pdir/src" ]] || continue
-		hits="$(search '(^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](filesystem|fstream|[^>"]*AppPaths\.h)[>"]|\bAppPaths::)' "$pdir/src" \
-			| grep -vE '^packs[/\\]rigPixelComponent[/\\]src[/\\](BrushPack|PixelFormatRegistry)\.cpp' || true)"
+		hits="$(search '(^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](filesystem|fstream|[^>"]*AppPaths\.h)[>"]|\bAppPaths::)' "$pdir/src" || true)"
 		if [[ -n "$hits" ]]; then
 			comp_io_hits="${comp_io_hits}${hits}"$'\n'
 		fi
