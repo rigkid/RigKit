@@ -191,7 +191,6 @@ std::string sectionForPack(const std::string& id) {
 		{"rigPlotProcessors", "Plot, Vector & Layout"},
 		{"rigPlotGenerators", "Plot, Vector & Layout"},
 		{"rigVectorEditor", "Plot, Vector & Layout"},
-		{"rigArtboards", "Plot, Vector & Layout"},
 
 		// Pixel & Generative Image
 		{"rigPixelComponent", "Pixel & Generative Image"},

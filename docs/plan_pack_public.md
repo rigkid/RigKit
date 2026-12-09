@@ -29,7 +29,7 @@ Sync private pack CI/docs to template patterns (optional token, wayland apt). Re
 
 ### Wave 1 — Public gap + trunks
 
-**1a public-gap:** mostly closed. `rigArtboards` is public and listed in `pack-remotes.txt` (2026-12-08).
+**1a public-gap:** closed.
 
 **1b flip (manual, CI green @ HEAD):** see [Ready for you to make public](#ready-for-you-to-make-public-ci-green-2026-12-08).
 
@@ -51,8 +51,6 @@ Graph note: **`rigNodeComponent`** / **`rigNodeEditor`** are already public + re
 
 ### Wave 4 — FAR / NEAR +1 tier
 
-**NEAR:** `rigPixelUi` — add `examples/example-*`.
-
 **FAR (scaffold CI+docs; public-deps potential):** `rigComposition`, `rigMusicComponent`, `rigPrintComponent`, `rigShowComponent`, `rigSimComponent`, `rigDmx`, `rigScreenCast`, `rigPdfRead`, `rigAtlas`, `rigVarFont`, `rigVideo`, `rigCast`, `rigSlice`, `rigAssetLib`.
 
 **FAR (scaffold CI; wait on parents):** `rigFont`, `rigUfo`, `rigJolt`, `rigPhysics`, `rigEnttec`, `rigSacn`, `rigTrace`, `rigTraceUi`, `rigAudioUi`, `rigAssetUi`, `rigOpen303`, `rigMidi`.
@@ -66,7 +64,7 @@ Graph note: **`rigNodeComponent`** / **`rigNodeEditor`** are already public + re
 
 ### public-gap
 
-None open. `rigArtboards` appended to `pack-remotes.txt`.
+None open.
 
 ### READY-GREEN (manual flip)
 
@@ -150,6 +148,6 @@ Flip these private remotes to **public**, then enable Pages (GitHub Actions). Af
 | rigTouch | Leaf |
 | rigAgentty | Leaf |
 
-Already public and listed in `pack-remotes.txt`: basics + Wave 1a / earlier graduates including `rigArtboards`, `rigAbletonLink`, `rigCadComponent`, `rigColorspace`, `rigDocumentShell`, `rigLayout`, `rigLayoutComponent`, `rigNetScan`, `rigPdfWrite`, `rigStoryComponent`, `rigNodeComponent`, `rigNodeEditor`, …
+Already public and listed in `pack-remotes.txt`: basics + Wave 1a / earlier graduates including `rigAbletonLink`, `rigCadComponent`, `rigColorspace`, `rigDocumentShell`, `rigLayout`, `rigLayoutComponent`, `rigNetScan`, `rigPdfWrite`, `rigStoryComponent`, `rigNodeComponent`, `rigNodeEditor`, …
 
 **Not ready yet (CI red / deeper fixes):** `rigPlotComponent`, `rigSQLite`, `rigPixelComponent` (until format push greens), remaining Wave 3 isolates, Wave 2 leaves until trunks above are public.
