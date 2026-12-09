@@ -1,6 +1,6 @@
 # example-studio
 
-One host, vector and pixel packs. **rigVectorUi** and **rigPixelPlotterUi** both register. App > Workspace switches chrome; the `.rig` document stays.
+One host, vector and pixel packs. **rigVectorUi** and **rigPixelUi** both register. App > Workspace switches chrome; the `.rig` document stays.
 
 | Workspace | Job |
 |-----------|-----|

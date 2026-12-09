@@ -22,10 +22,10 @@
 #include "packs/rigLlm/src/rigLlm.h"
 #include "packs/rigLlmComponent/src/rigLlmComponent.h"
 #include "packs/rigLlmUi/src/rigLlmUi.h"
+#include "packs/rigPixel/src/rigPixel.h"
 #include "packs/rigPixelComponent/src/rigPixelComponent.h"
-#include "packs/rigPixelPlotter/src/RasterIO.h"
-#include "packs/rigPixelPlotter/src/rigPixelPlotter.h"
-#include "packs/rigPixelPlotterUi/src/rigPixelPlotterUi.h"
+#include "packs/rigPixelFx/src/rigPixelFx.h"
+#include "packs/rigPixelUi/src/rigPixelUi.h"
 #include "packs/rigProject/src/Rigz.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigPsd/src/rigPsd.h"
@@ -40,7 +40,8 @@
 #include "PixelDoc.h"
 #include "PixelEffectIds.h"
 #include "PixelEffectOptions.h"
-#include "PixelPlotterPanel.h"
+#include "PixelUi.h"
+#include "RasterIO.h"
 
 #include <algorithm>
 #include <array>
@@ -267,7 +268,8 @@ void PixelEditorApp::setup() {
 	packs->registerPack<rigkit::rigColorspace>();
 	packs->registerPack<rigkit::rigPsd>();
 	packs->registerPack<rigkit::rigPixelComponent>();
-	packs->registerPack<rigkit::rigPixelPlotter>();
+	packs->registerPack<rigkit::rigPixelFx>();
+	packs->registerPack<rigkit::rigPixel>();
 	packs->registerPack<rigkit::rigImGui>();
 	packs->registerPack<rigkit::rigGenImage>();
 	packs->registerPack<rigkit::rigStableDiffusion>();
@@ -276,29 +278,29 @@ void PixelEditorApp::setup() {
 	packs->registerPack<rigkit::rigLlama>();
 	packs->registerPack<rigkit::rigColibri>();
 	packs->registerPack<rigkit::rigLlmUi>();
-	packs->registerPack<rigkit::rigPixelPlotterUi>();
+	packs->registerPack<rigkit::rigPixelUi>();
 	packs->initAll();
 	packs->setupAll();
 
-	m_plotter = packs->getPack<rigkit::rigPixelPlotter>();
-	m_uiPack = packs->getPack<rigkit::rigPixelPlotterUi>();
+	m_plotter = packs->getPack<rigkit::rigPixel>();
+	m_uiPack = packs->getPack<rigkit::rigPixelUi>();
 	m_document = packs->getPack<rigkit::rigProject>();
 	m_gen = packs->getPack<rigkit::rigGenImage>();
 	m_colibri = packs->getPack<rigkit::rigColibri>();
 	m_llm = packs->getPack<rigkit::rigLlm>();
 	if (!m_plotter || !m_document) {
-		spdlog::error("example-pixelEditor - missing rigPixelPlotter or rigProject");
+		spdlog::error("example-pixelEditor - missing rigPixel or rigProject");
 		return;
 	}
 
 	registerGenerateTool();
 
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 	if (m_mui) {
 		m_mui->loadWorkspace("Pixel", false);
 	}
 
-	if (auto uiPack = packs->getPack<rigkit::rigPixelPlotterUi>()) {
+	if (auto uiPack = packs->getPack<rigkit::rigPixelUi>()) {
 		uiPack->resyncFromDoc();
 	}
 
@@ -334,7 +336,7 @@ void PixelEditorApp::setup() {
 }
 
 void PixelEditorApp::onUiAttached() {
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 }
 
 bool PixelEditorApp::runSmoke() {
@@ -722,7 +724,7 @@ bool PixelEditorApp::runSmoke() {
 	}
 	// File > New / Open create parallel EcsDocument worlds via the UI.
 	if (!m_uiPack || !m_uiPack->ui()) {
-		spdlog::error("pixelEditor smoke: no PixelPlotterUi for New/Open");
+		spdlog::error("pixelEditor smoke: no PixelUi for New/Open");
 		return false;
 	}
 	auto* ui = m_uiPack->ui();

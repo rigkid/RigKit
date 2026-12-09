@@ -60,7 +60,7 @@ Two supported ways to provide `HF_TOKEN` for **rigGenImage**'s cloud backend (`h
 2. **In-memory session token (GUI only, never saved to disk):**
    - `HfImageBackend::setSessionToken(token)` stores a token in RAM for the current process only
      (exposed via a masked password field in `packs/rigGenImage/examples/example-gui` and in
-     `rigPixelPlotterUi`'s Generate panel / `examples/example-pixelEditor`).
+     `rigPixelUi`'s Generate panel / `examples/example-pixelEditor`).
    - Clearing it falls back to `HF_TOKEN` from the environment.
 
 Create a token with **Inference Providers** permission at

@@ -11,8 +11,8 @@ class GenImageService;
 class rigColibri;
 class rigLlm;
 class rigGenImage;
-class rigPixelPlotter;
-class rigPixelPlotterUi;
+class rigPixel;
+class rigPixelUi;
 class rigProject;
 } // namespace rigkit
 
@@ -43,8 +43,8 @@ class PixelEditorApp : public rigkit::IApp {
 	void registerGenerateTool();
 
 	rigkit::Mui* m_mui = nullptr;
-	std::shared_ptr<rigkit::rigPixelPlotter> m_plotter;
-	std::shared_ptr<rigkit::rigPixelPlotterUi> m_uiPack;
+	std::shared_ptr<rigkit::rigPixel> m_plotter;
+	std::shared_ptr<rigkit::rigPixelUi> m_uiPack;
 	std::shared_ptr<rigkit::rigProject> m_document;
 	std::shared_ptr<rigkit::rigGenImage> m_gen;
 	std::shared_ptr<rigkit::rigColibri> m_colibri;

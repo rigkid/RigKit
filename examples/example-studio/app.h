@@ -6,7 +6,7 @@
 
 namespace rigkit {
 class Mui;
-class rigPixelPlotter;
+class rigPixel;
 class rigPlotter;
 class rigProject;
 } // namespace rigkit
@@ -28,7 +28,7 @@ class StudioApp : public rigkit::IApp {
 
 	rigkit::Mui* m_mui = nullptr;
 	std::shared_ptr<rigkit::rigPlotter> m_plotter;
-	std::shared_ptr<rigkit::rigPixelPlotter> m_pixel;
+	std::shared_ptr<rigkit::rigPixel> m_pixel;
 	std::shared_ptr<rigkit::rigProject> m_document;
 	bool m_smoke = false;
 	bool m_smokeOk = false;

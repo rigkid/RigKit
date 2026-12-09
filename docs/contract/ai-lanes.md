@@ -6,7 +6,7 @@ Three separate seams for AI work. Do not unify them behind one host `I*` or one 
 |------|------|-----------------------|--------|--------|
 | A Vision | **rigVisionComponent** | none yet | **rigHailo** (planned) | none |
 | B Local LLM | **rigLlmComponent** | **rigLlm** (`ILlmBackend`) | **rigLlama**, **rigColibri**, **rigHailoGenAI** (planned) | **rigLlmUi** |
-| C Image generation | plain `GenImageRequest` | **rigGenImage** (`IGenImageBackend`) | built-in Hugging Face backend, **rigStableDiffusion** | **rigPixelPlotterUi** Generate panel |
+| C Image generation | plain `GenImageRequest` | **rigGenImage** (`IGenImageBackend`) | built-in Hugging Face backend, **rigStableDiffusion** | **rigPixelUi** Generate panel |
 
 What every lane shares (platform rules, below): a per-user [model store](#shared-model-store), pinned prebuilt runtimes run out of process, and the actual-backend status contract. Nothing in `src/` knows about AI. For practical configuration, **File > Preferences > AI**, and `HF_TOKEN` setup, see [docs/ai-setup.md](../ai-setup.md).
 

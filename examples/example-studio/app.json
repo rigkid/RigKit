@@ -20,9 +20,14 @@
     { "name": "rigVectorUi", "url": "https://github.com/rigkid/rigVectorUi.git", "ref": "main" },
     { "name": "rigPsd", "url": "https://github.com/rigkid/rigPsd.git", "ref": "main" },
     { "name": "rigPixelComponent", "url": "https://github.com/rigkid/rigPixelComponent.git", "ref": "main" },
-    { "name": "rigPixelPlotter", "url": "https://github.com/rigkid/rigPixelPlotter.git", "ref": "main" },
+    { "name": "rigRendering", "url": "https://github.com/rigkid/rigRendering.git", "ref": "main" },
+    { "name": "rigGL", "url": "https://github.com/rigkid/rigGL.git", "ref": "main" },
+    { "name": "rigPixelFx", "url": "https://github.com/rigkid/rigPixelFx.git", "ref": "main" },
+    { "name": "rigNode", "url": "https://github.com/rigkid/rigNode.git", "ref": "main" },
+    { "name": "rigVideo", "url": "https://github.com/rigkid/rigVideo.git", "ref": "main" },
+    { "name": "rigPixel", "url": "https://github.com/rigkid/rigPixel.git", "ref": "main" },
     { "name": "rigPainty", "url": "https://github.com/rigkid/rigPainty.git", "ref": "main" },
     { "name": "rigObj", "url": "https://github.com/rigkid/rigObj.git", "ref": "main" },
-    { "name": "rigPixelPlotterUi", "url": "https://github.com/rigkid/rigPixelPlotterUi.git", "ref": "main" }
+    { "name": "rigPixelUi", "url": "https://github.com/rigkid/rigPixelUi.git", "ref": "main" }
   ]
 }

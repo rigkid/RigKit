@@ -51,7 +51,7 @@ Graph note: **`rigNodeComponent`** / **`rigNodeEditor`** are already public + re
 
 ### Wave 4 — FAR / NEAR +1 tier
 
-**NEAR:** `rigPixelPlotterUi` — add `examples/example-*`.
+**NEAR:** `rigPixelUi` — add `examples/example-*`.
 
 **FAR (scaffold CI+docs; public-deps potential):** `rigComposition`, `rigMusicComponent`, `rigPrintComponent`, `rigShowComponent`, `rigSimComponent`, `rigDmx`, `rigScreenCast`, `rigPdfRead`, `rigAtlas`, `rigVarFont`, `rigVideo`, `rigCast`, `rigSlice`, `rigAssetLib`.
 
@@ -59,7 +59,7 @@ Graph note: **`rigNodeComponent`** / **`rigNodeEditor`** are already public + re
 
 ### Wave 5 — Product stacks
 
-`rigPlotter` to `rigPlotterUi` / `rigVectorUi` to `rigPixelPlotter` (+ Ui). Update catalog wording; host `pack-remotes.txt`.
+`rigPlotter` to `rigPlotterUi` / `rigVectorUi` to `rigPixel` (+ `rigPixelFx` + `rigPixelUi`). Update catalog wording; host `pack-remotes.txt`.
 **rigPlotter** hard deps are **rigPlotComponent** / **rigProject**; SVG, DXF, finders, processors, generators, and G-code emit are opt-in via format / pipeline / emit registries (no longer transitive).
 
 ## Per-pack next action (2026-12-08)
@@ -118,7 +118,9 @@ Docs on these remotes fail at deploy with Pages 404 until Settings > Pages > Sou
 | rigPlotter | plot family | Wave 5 |
 | rigPlotterUi | plotter + grbl + … | Wave 5 |
 | rigVectorUi | plotter + editor | Wave 5 |
-| rigPixelPlotter | many | Wave 5 |
+| rigPixelFx | rigPixelComponent | Wave 5 |
+| rigPixel | rigPixelComponent, rigPixelFx | Wave 5 |
+| rigPixelUi | rigPixel, rigImGui | Wave 5 |
 
 ### NEAR / FAR
 

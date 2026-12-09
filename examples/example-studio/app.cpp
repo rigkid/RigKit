@@ -11,9 +11,10 @@
 #include "packs/rigDxf/src/rigDxf.h"
 #include "packs/rigImGui/src/rigImGui.h"
 #include "packs/rigImage/src/rigImage.h"
+#include "packs/rigPixel/src/rigPixel.h"
 #include "packs/rigPixelComponent/src/rigPixelComponent.h"
-#include "packs/rigPixelPlotter/src/rigPixelPlotter.h"
-#include "packs/rigPixelPlotterUi/src/rigPixelPlotterUi.h"
+#include "packs/rigPixelFx/src/rigPixelFx.h"
+#include "packs/rigPixelUi/src/rigPixelUi.h"
 #include "packs/rigPlotComponent/src/rigPlotComponent.h"
 #include "packs/rigPlotter/src/rigPlotter.h"
 #include "packs/rigProject/src/rigProject.h"
@@ -99,18 +100,19 @@ void StudioApp::setup() {
 	packs->registerPack<rigkit::rigPlotter>();
 	packs->registerPack<rigkit::rigPsd>();
 	packs->registerPack<rigkit::rigPixelComponent>();
-	packs->registerPack<rigkit::rigPixelPlotter>();
+	packs->registerPack<rigkit::rigPixelFx>();
+	packs->registerPack<rigkit::rigPixel>();
 	packs->registerPack<rigkit::rigImGui>();
 	packs->registerPack<rigkit::rigVectorUi>();
-	packs->registerPack<rigkit::rigPixelPlotterUi>();
+	packs->registerPack<rigkit::rigPixelUi>();
 	packs->initAll();
 	packs->setupAll();
 
 	m_document = packs->getPack<rigkit::rigProject>();
 	m_plotter = packs->getPack<rigkit::rigPlotter>();
-	m_pixel = packs->getPack<rigkit::rigPixelPlotter>();
+	m_pixel = packs->getPack<rigkit::rigPixel>();
 
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 	if (m_mui) {
 		if (!m_mui->loadWorkspace("Vector", false)) {
 			spdlog::warn("example-studio - Vector workspace missing; using session layout");
@@ -119,7 +121,7 @@ void StudioApp::setup() {
 
 	seedVector();
 	seedPixel();
-	if (auto uiPack = packs->getPack<rigkit::rigPixelPlotterUi>()) {
+	if (auto uiPack = packs->getPack<rigkit::rigPixelUi>()) {
 		uiPack->resyncFromDoc();
 	}
 
@@ -162,5 +164,5 @@ bool StudioApp::runSmoke() {
 }
 
 void StudioApp::onUiAttached() {
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 }
