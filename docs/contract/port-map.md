@@ -152,9 +152,8 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.music.*` (sequencer / pattern / step) | **rigMusicComponent** - clock / transport are Close; grow this pack |
 | `rig.anim.*` / `rig.mod.*` (remaining) | **rigAnimComponent** - tween / LFO / binding / skeleton / bind / skin / clip / track are Close; blend and friends still grow here |
 | `rig.led.*` | **rigLedComponent** |
-| `rig.io.dmx` | **rigDmx** | Universe / direction / enabled. 512-slot buffer stays in the pack. No sockets, no USB. Transports (`rigSacn`, `rigArtnet`, `rigEnttec`) read this buffer. |
+| `rig.io.dmx` | **rigDmx** | Universe / direction / enabled. 512-slot buffer stays in the pack. No sockets, no USB. Transports (`rigSacn`, `rigEnttec`) read this buffer. |
 | `rig.io.sacn` | **rigSacn** | E1.31 endpoint. Depends on **rigDmx**. Pack exists; schema still Planned until POD fields Close. |
-| `rig.io.artnet` | **rigArtnet** | Art-Net endpoint. No schema yet; add when the pack is real. Depends on **rigDmx**. |
 | `rig.sensor.*` | - | No owning pack yet. Do not fold into serial. |
 | `rig.book.*` | Remaining book records (`identifier` / `title` / `contribution` / `cover` / `subject`). Binding is Close; publication extent is Partial on **rigLayoutComponent**. |
 | LAN host / TCP scan (no `rig.*` id yet) | **rigNetScan** - `CNetScan` / `CNetHost` as `x.rigkit.net_scan` / `x.rigkit.net_host` |

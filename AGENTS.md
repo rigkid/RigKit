@@ -142,7 +142,7 @@ See [docs/authoring.md](docs/authoring.md).
 | FBO layer compositor + masks | **rigCompositor** |
 | XY oscilloscope | **rigScope** - CODE / IO leaf on **rigAudio** (`publishScopeLayer` + `XyScopeSynth`) |
 | Serial port + monitor | **rigSerial** - CODE / IO (`CSerial` / `rig.io.serial`; trunk for GRBL / Enttec) |
-| TCP / WebSocket / UDP helpers | **rigNet** - CODE / IO (`TcpStream`, `WsClient`, `UdpSocket`; trunk for **rigGrbl** / **rigSacn** / **rigArtnet**; `UdpSocket` MCU-portable) |
+| TCP / WebSocket / UDP helpers | **rigNet** - CODE / IO (`TcpStream`, `WsClient`, `UdpSocket`; trunk for **rigGrbl** / **rigSacn**; `UdpSocket` MCU-portable) |
 | DMX512 universe buffer | **rigDmx** - CODE / IO (trunk; host-free `DmxBuffer` + `IPack`; MCU-portable; no sockets, no USB) |
 | sACN / E1.31 | **rigSacn** - CODE / IO (**leaf** on **rigDmx** + **rigNet**; TX/RX; MCU-portable) |
 | Enttec USB PRO | **rigEnttec** - CODE / IO (**leaf** on **rigDmx** + **rigSerial**) |

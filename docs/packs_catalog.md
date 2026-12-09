@@ -164,7 +164,7 @@ Folders stay flat. The tree is `pack.json` dependencies: an app lists a **leaf**
 | **rigMoonraker** | [rigkid/rigMoonraker](https://github.com/rigkid/rigMoonraker) | Moonraker / Klipper. Depends on **rigNet** + **rigPrintComponent**. **Leaf.** Sibling of **rigGrbl**, not a child. |
 | **rigSacn** | [rigkid/rigSacn](https://github.com/rigkid/rigSacn) | sACN / E1.31 TX + RX over UDP (`SacnCodec` + `Sacn` host-free core + `rigSacn` `IPack`). Depends on **rigDmx** + **rigNet**. Own cadence / memcmp. Desktop, Pi, and ESP32 (`library.json`). **Leaf.** |
 | **rigEnttec** | [rigkid/rigEnttec](https://github.com/rigkid/rigEnttec) | Enttec USB PRO. Depends on **rigDmx** + **rigSerial**. Universe 1, stub port, own cadence / memcmp. **Leaf.** |
-| **rigNet** | [rigkid/rigNet](https://github.com/rigkid/rigNet) | Shared IP helpers (`UdpSocket` Winsock / POSIX / ESP32 lwIP, `TcpStream`, `WsClient`). `UdpSocket` + `SocketUtil` build host-free for ESP32 (`library.json`). Trunk for **rigGrbl**, **rigSacn**, and **rigArtnet**. Not LAN scan |
+| **rigNet** | [rigkid/rigNet](https://github.com/rigkid/rigNet) | Shared IP helpers (`UdpSocket` Winsock / POSIX / ESP32 lwIP, `TcpStream`, `WsClient`). `UdpSocket` + `SocketUtil` build host-free for ESP32 (`library.json`). Trunk for **rigGrbl** and **rigSacn**. Not LAN scan |
 | **rigNetScan** | [rigkid/rigNetScan](https://github.com/rigkid/rigNetScan) | LAN TCP connect scan - `CNetScan` / `CNetHost` + `IpScannerWindow`. Example `netscan --smoke-netscan` |
 | **rigJoystick** | [rigkid/rigJoystick](https://github.com/rigkid/rigJoystick) | GLFW joystick / gamepad poll - per-frame axes, buttons, press / release edges, normalized gamepad layout. Pi via evdev. **Leaf.** |
 | **rigTouch** | [rigkid/rigTouch](https://github.com/rigkid/rigTouch) | Linux evdev Type-B multi-touch - per-frame `TouchFrame` (contacts + two-finger pan / pinch). **Leaf.** Empty frame on non-Linux. Pi: user needs `input` group. |
@@ -173,7 +173,7 @@ Folders stay flat. The tree is `pack.json` dependencies: an app lists a **leaf**
 | **rigScreenCast** | [rigkid/rigScreenCast](https://github.com/rigkid/rigScreenCast) | Host-window cast **send** + **receive** (RigKit peer; AirPlay RX via hard-linked UxPlay). POD in **rigComponent**. **Leaf / GPLv3** while UxPlay is linked. Never desktop capture. Google Cast RX still follow-on. |
 | **rigEthereum** | [rigkid/rigEthereum](https://github.com/rigkid/rigEthereum) | On-chain art record (`COnChainArt`) + keccak256 / wallet submit intent (existing wallet). **Leaf.** No keys / no broadcast. |
 
-Art-Net is a **planned leaf** on **rigDmx**. Do not stuff it into **rigSacn**.
+Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported.
 
 ### Assets
 

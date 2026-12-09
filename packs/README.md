@@ -41,7 +41,7 @@ Create from the **leaf the app needs**. Extract a trunk when a second leaf would
 
 Name packs by meaning (medium / domain / protocol), not by routing geography. There is no `rigWan`. LAN vs WAN is not a seam.
 
-I/O target tree: **rigSerial** (medium) and **rigDmx** (universe domain) are trunks. Protocol leaves: **rigGrbl** and **rigEnttec** on serial; **rigSacn**, **rigArtnet**, and **rigEnttec** on DMX. **rigOsc** and **rigNetScan** are siblings, not children of DMX. **rigEspnow** is a sibling of **rigOsc** and **rigSerial**, not a child of Wi-Fi. **rigNet** exists only after two packs would copy IP/interface helpers. See [docs/packs_catalog.md](../docs/packs_catalog.md).
+I/O target tree: **rigSerial** (medium) and **rigDmx** (universe domain) are trunks. Protocol leaves: **rigGrbl** and **rigEnttec** on serial; **rigSacn** and **rigEnttec** on DMX (network DMX uses sACN; Art-Net is not officially supported). **rigOsc** and **rigNetScan** are siblings, not children of DMX. **rigEspnow** is a sibling of **rigOsc** and **rigSerial**, not a child of Wi-Fi. **rigNet** exists only after two packs would copy IP/interface helpers. See [docs/packs_catalog.md](../docs/packs_catalog.md).
 
 ## Data pack
 
@@ -127,7 +127,7 @@ In-tree examples configure with `RIGKIT_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../..` s
 
 ## Dual-target packs (Desktop + Pi + ESP32)
 
-Packs that run on both the desktop/Pi host and ESP32/MCU (**rigEspnow**, **rigNet**, **rigDmx**, **rigSacn**, future **rigArtnet**) keep one shared implementation inside the pack repo instead of forking code:
+Packs that run on both the desktop/Pi host and ESP32/MCU (**rigEspnow**, **rigNet**, **rigDmx**, **rigSacn**) keep one shared implementation inside the pack repo instead of forking code:
 
 1. **Host-free core** (`src/<Core>.{h,cpp}`): plain C++17, zero `rigkit`, `IPack`, `PackRegistry`, `spdlog`, `EnTT`, or UI includes. Avoid per-frame heap allocations (`std::map` / `std::string`); bound buffers under `#if defined(RIGKIT_MCU)`. Return `bool` + short fixed-buffer `lastError()` instead of logging.
 2. **Thin desktop `IPack` adapter** (`src/<packId>.{h,cpp}`): subclasses `IPack`, registers with `PackRegistry`, and logs errors with `spdlog`.
