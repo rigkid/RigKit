@@ -603,6 +603,99 @@ if [[ -d packs ]]; then
 		hit "private standalone ImGuiPanel(\"Layers\"|\"Properties\") outside rigImGui — register a PanelSlot on panel::kLayers / panel::kProperties instead"
 		echo "$dup_dock_hits" >&2
 	fi
+	# Gate I: MCU-portable packs (packs/*/library.json) must keep MCU-shipped sources
+	# free of desktop host headers (IPack/PackRegistry/RigKitEngine/spdlog/entt/ImGui/GL)
+	# and must guard desktop `rigkit` linking behind `if(TARGET rigkit)` in CMakeLists.txt.
+	if command -v python3 >/dev/null 2>&1; then
+		MCU_PY=python3
+	elif command -v python >/dev/null 2>&1; then
+		MCU_PY=python
+	else
+		MCU_PY=
+	fi
+	if [[ -n "$MCU_PY" ]]; then
+		mcu_hits="$("$MCU_PY" - <<'PY'
+import fnmatch
+import json
+import pathlib
+import re
+
+banned_inc = re.compile(
+	r'^\s*#\s*include\s*[<"]([^>"]*(core/pack/IPack\.h|PackRegistry\.h|RigKitEngine\.h|spdlog/|entt/|imgui|GLFW/|glad/))',
+	re.IGNORECASE,
+)
+
+hits = []
+for lj in sorted(pathlib.Path("packs").glob("*/library.json")):
+	pdir = lj.parent
+	pname = pdir.name
+	src_dir = pdir / "src"
+	if not src_dir.is_dir():
+		continue
+	try:
+		data = json.loads(lj.read_text(encoding="utf-8"))
+	except Exception as exc:
+		hits.append(f"{lj}: invalid JSON ({exc})")
+		continue
+	filters = data.get("build", {}).get("srcFilter", ["+<*>"])
+
+	def included(rel_posix: str) -> bool:
+		keep = False
+		for rule in filters:
+			if len(rule) < 4 or rule[0] not in ("+", "-") or rule[1] != "<" or rule[-1] != ">":
+				continue
+			pat = rule[2:-1]
+			if fnmatch.fnmatch(rel_posix, pat) or fnmatch.fnmatch(pathlib.PurePosixPath(rel_posix).name, pat):
+				keep = (rule[0] == "+")
+		return keep
+
+	for f in sorted(src_dir.rglob("*")):
+		if f.suffix.lower() not in (".c", ".cpp", ".cc", ".cxx", ".h", ".hpp"):
+			continue
+		rel = f.relative_to(src_dir).as_posix()
+		# For headers, skip a header paired with an explicitly excluded desktop .cpp (e.g. rigDmx.h).
+		if f.suffix.lower() in (".h", ".hpp"):
+			paired_cpp = f.with_suffix(".cpp")
+			if paired_cpp.exists() and not included(paired_cpp.relative_to(src_dir).as_posix()):
+				continue
+		elif not included(rel):
+			continue
+		text = f.read_text(encoding="utf-8", errors="ignore")
+		for idx, line in enumerate(text.splitlines(), 1):
+			if banned_inc.search(line):
+				hits.append(f"{f.as_posix()}:{idx}: MCU pack core includes desktop host header ({line.strip()})")
+
+	cm = pdir / "CMakeLists.txt"
+	if cm.is_file():
+		depth = 0
+		in_rigkit_guard = []
+		for idx, line in enumerate(cm.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+			stripped = line.strip()
+			if stripped.startswith("#"):
+				continue
+			if re.match(r'^if\s*\(', stripped, re.IGNORECASE):
+				depth += 1
+				is_guard = bool(re.search(r'TARGET\s+rigkit\b', stripped))
+				in_rigkit_guard.append(is_guard or (in_rigkit_guard[-1] if in_rigkit_guard else False))
+			elif re.match(r'^elseif\s*\(', stripped, re.IGNORECASE) and in_rigkit_guard:
+				in_rigkit_guard[-1] = bool(re.search(r'TARGET\s+rigkit\b', stripped))
+			elif re.match(r'^else\s*\(', stripped, re.IGNORECASE) and in_rigkit_guard:
+				in_rigkit_guard[-1] = False
+			elif re.match(r'^endif\s*\(', stripped, re.IGNORECASE) and in_rigkit_guard:
+				in_rigkit_guard.pop()
+				depth = max(0, depth - 1)
+			elif re.search(r'target_link_libraries\s*\([^)]*\brigkit\b', stripped):
+				if not (in_rigkit_guard and in_rigkit_guard[-1]):
+					hits.append(f"{cm.as_posix()}:{idx}: MCU pack links rigkit outside if(TARGET rigkit)")
+
+print("\n".join(hits))
+PY
+)"
+		if [[ -n "$mcu_hits" ]]; then
+			hit "MCU-portable pack (library.json) violates host-free core boundary (see packs/README.md#dual-target-packs)"
+			echo "$mcu_hits" >&2
+		fi
+	fi
 fi
 
 if [[ "$FAIL" -ne 0 ]]; then

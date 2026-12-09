@@ -12,10 +12,11 @@ The self-test is the same Setup / Update / Draw with a stub radio. ESP-NOW is no
 
 ```bash
 cmake -S examples/example-esp32 -B examples/example-esp32/build
-cmake --build examples/example-esp32/build --target example-esp32
+cmake --build examples/example-esp32/build
+ctest --test-dir examples/example-esp32/build --output-on-failure
 ```
 
-The executable is under `examples/example-esp32/build/bin/` (a multi-config generator adds a configuration directory).
+The executables are under `examples/example-esp32/build/bin/` (a multi-config generator adds a configuration directory). When optional packs `rigDmx`, `rigSacn`, and `rigNet` are checked out locally, the same CMake tree also builds and tests `example-esp32-dmx` (compiled with `-DRIGKIT_MCU` and C++17, without `rigkit`) to verify DMX buffer bounds, E1.31 codec round-trip, and UDP loopback TX/RX cadence.
 
 ## Flash
 

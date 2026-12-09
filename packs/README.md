@@ -125,6 +125,17 @@ python tools/rigpack.py status --build examples/svgEditor/build     # RIGKIT_DIR
 
 In-tree examples configure with `RIGKIT_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../..` so they always build against this checkout. Sibling product apps should point at the same tree (e.g. `../RigKit`) and run rigpack from that RigKit checkout (`--rigkit` defaults to the tool's own repo).
 
+## Dual-target packs (Desktop + Pi + ESP32)
+
+Packs that run on both the desktop/Pi host and ESP32/MCU (**rigEspnow**, **rigNet**, **rigDmx**, **rigSacn**, future **rigArtnet**) keep one shared implementation inside the pack repo instead of forking code:
+
+1. **Host-free core** (`src/<Core>.{h,cpp}`): plain C++17, zero `rigkit`, `IPack`, `PackRegistry`, `spdlog`, `EnTT`, or UI includes. Avoid per-frame heap allocations (`std::map` / `std::string`); bound buffers under `#if defined(RIGKIT_MCU)`. Return `bool` + short fixed-buffer `lastError()` instead of logging.
+2. **Thin desktop `IPack` adapter** (`src/<packId>.{h,cpp}`): subclasses `IPack`, registers with `PackRegistry`, and logs errors with `spdlog`.
+3. **CMake guard:** compile core sources unconditionally; add the `IPack` adapter and `target_link_libraries(... rigkit)` only inside `if(TARGET rigkit)` so `firmware/esp` and standalone MCU tests can `add_subdirectory` the pack without the desktop engine.
+4. **PlatformIO manifest (`library.json`):** list `build.srcFilter` excluding the desktop `IPack` `.cpp` (and any desktop-only sources) so ESP32 apps consume the same folder via `symlink://../../packs/<packId>`.
+
+`tools/check-invariants.sh` Gate I enforces steps 1, 3, and 4 automatically for every pack that ships `library.json`.
+
 ## Pack example (README screenshot)
 
 A **code** pack should ship one example under `examples/example-<Name>/` when there is a window, a mesh, or a transport worth teaching. The id uses the same `example-` prefix as host examples so the exe is never a bare short name (`example-pixel`, not `pixel`). That app is how someone learns the pack. When the window is the picture, save it as `examples/example-<Name>/img/preview.png` and lead the pack README with `![preview](examples/example-<Name>/img/preview.png)`. A headless pack (CLI, smoke, library with nothing to draw) may ship `tools/*_smoke` and skip the screenshot.

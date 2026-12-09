@@ -64,7 +64,7 @@ A device that **is Rig** via entity/component POD under **RigKit-esp32-core** (a
 
 ### What travels / what does not
 
-- **Travels:** [SUDE](sude-loop.md) (`Setup` / `Update` / `Draw` / `Exit` - Draw always called; LED/GPIO present lives there); tags, POD transforms, state floats, LED/sensor fields.
+- **Travels:** [SUDE](sude-loop.md) (`Setup` / `Update` / `Draw` / `Exit` - Draw always called; LED/GPIO present lives there); tags, POD transforms, state floats, LED/sensor fields; dual-target protocol / buffer cores (`rigEspnow`, `rigNet` `UdpSocket`, `rigDmx` `DmxBuffer`, `rigSacn` `SacnCodec` / `Sacn` — see [packs/README.md](../../packs/README.md#dual-target-packs)).
 - **Does not:** **rigImGui** / any UI pack; optional render packs; document / font packs.
 
 ### Proof sketch

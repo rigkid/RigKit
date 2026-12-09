@@ -145,7 +145,7 @@ Folders stay flat. The tree is `pack.json` dependencies: an app lists a **leaf**
 | Pack | Remote | Role |
 |------|--------|------|
 | **rigSerial** | [rigkid/rigSerial](https://github.com/rigkid/rigSerial) (local `packs/` until published) | Serial medium - `CSerial` / `rig.io.serial` (`port` / `baud` / `enabled`) + OS port + Serial Monitor `ImGuiPanel`. Example `example-SerialMonitor`. Same shape as **rigOsc** / `COscEndpoint`. Not GRBL, not DMX. GPIO / presence stay out |
-| **rigDmx** | [rigkid/rigDmx](https://github.com/rigkid/rigDmx) (local `packs/` until published) | DMX512 universe buffer + `rig.io.dmx` / `rig.dmx.fixture`. No sockets, no USB. Transports read this buffer. **Trunk, not a leaf.** |
+| **rigDmx** | [rigkid/rigDmx](https://github.com/rigkid/rigDmx) (local `packs/` until published) | DMX512 universe buffer (`DmxBuffer` host-free core + `rigDmx` `IPack` adapter) + `rig.io.dmx` / `rig.dmx.fixture`. No sockets, no USB. Desktop, Pi, and ESP32 (`library.json`). **Trunk, not a leaf.** |
 
 **Protocol leaves** (one wire format each)
 
@@ -155,9 +155,9 @@ Folders stay flat. The tree is `pack.json` dependencies: an app lists a **leaf**
 | **rigEspnow** | local `packs/` until published | ESP-NOW peer send. `Endpoint` / `rig.io.espnow`. Action `espnow.send`. Sibling of **rigOsc** / **rigSerial**, not a Wi-Fi child. No window type. The browser page and desktop `presentUiPanels` both draw the `rig.ui.panel` on the entity. Transport compiles when `RIGKIT_ESP_ESPNOW` is set |
 | **rigGrbl** | [rigkid/rigGrbl](https://github.com/rigkid/rigGrbl) | GRBL lines. Depends on **rigSerial**. **Leaf.** |
 | **rigMoonraker** | [rigkid/rigMoonraker](https://github.com/rigkid/rigMoonraker) (local `packs/` until published) | Moonraker / Klipper. Depends on **rigNet** + **rigPrintComponent**. **Leaf.** Sibling of **rigGrbl**, not a child. |
-| **rigSacn** | [rigkid/rigSacn](https://github.com/rigkid/rigSacn) (local `packs/` until published) | sACN / E1.31 over UDP. Depends on **rigDmx**. Own cadence / memcmp. **Leaf.** |
+| **rigSacn** | [rigkid/rigSacn](https://github.com/rigkid/rigSacn) (local `packs/` until published) | sACN / E1.31 TX + RX over UDP (`SacnCodec` + `Sacn` host-free core + `rigSacn` `IPack`). Depends on **rigDmx** + **rigNet**. Own cadence / memcmp. Desktop, Pi, and ESP32 (`library.json`). **Leaf.** |
 | **rigEnttec** | [rigkid/rigEnttec](https://github.com/rigkid/rigEnttec) (local `packs/` until published) | Enttec USB PRO. Depends on **rigDmx** + **rigSerial**. Universe 1, stub port, own cadence / memcmp. **Leaf.** |
-| **rigNet** | [rigkid/rigNet](https://github.com/rigkid/rigNet) (local `packs/` until published) | Shared TCP / WebSocket stream helpers (`TcpStream`, `WsClient`). Trunk for **rigGrbl** Telnet / WS. Not LAN scan |
+| **rigNet** | [rigkid/rigNet](https://github.com/rigkid/rigNet) (local `packs/` until published) | Shared IP helpers (`UdpSocket` Winsock / POSIX / ESP32 lwIP, `TcpStream`, `WsClient`). `UdpSocket` + `SocketUtil` build host-free for ESP32 (`library.json`). Trunk for **rigGrbl**, **rigSacn**, and **rigArtnet**. Not LAN scan |
 | **rigNetScan** | [rigkid/rigNetScan](https://github.com/rigkid/rigNetScan) (local `packs/` until published) | LAN TCP connect scan - `CNetScan` / `CNetHost` + `IpScannerWindow`. Example `netscan --smoke-netscan` |
 | **rigJoystick** | [rigkid/rigJoystick](https://github.com/rigkid/rigJoystick) (local `packs/` until published) | GLFW joystick / gamepad poll - per-frame axes, buttons, press / release edges, normalized gamepad layout. Pi via evdev. **Leaf.** |
 | **rigTouch** | [rigkid/rigTouch](https://github.com/rigkid/rigTouch) (local `packs/` until published) | Linux evdev Type-B multi-touch - per-frame `TouchFrame` (contacts + two-finger pan / pinch). **Leaf.** Empty frame on non-Linux. Pi: user needs `input` group. |
