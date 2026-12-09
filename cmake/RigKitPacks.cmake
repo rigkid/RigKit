@@ -44,6 +44,17 @@ function(rigkit_json_get_string JSON_TEXT OUT_VAR)
 	endif()
 endfunction()
 
+# Publish RIGKIT_HAS_<UPPER_TARGET>=1 PUBLIC on a pack target (e.g. rigPainty -> RIGKIT_HAS_RIGPAINTY).
+# Consumers link the pack and test #if defined(RIGKIT_HAS_<UPPER_TARGET>); no per-consumer aliases.
+function(rigkit_publish_pack_define TARGET_NAME)
+	if(NOT TARGET "${TARGET_NAME}")
+		return()
+	endif()
+	string(TOUPPER "${TARGET_NAME}" _macro)
+	string(REGEX REPLACE "[^A-Z0-9_]" "_" _macro "${_macro}")
+	target_compile_definitions("${TARGET_NAME}" PUBLIC "RIGKIT_HAS_${_macro}=1")
+endfunction()
+
 # Load one pack and its nested pack.json deps. First wins.
 # Sets OUT_APPENDED to the pack name when newly (or already) available for linking.
 function(rigkit_ensure_pack depName depUrl depRef OUT_APPENDED)
@@ -104,6 +115,7 @@ function(rigkit_ensure_pack depName depUrl depRef OUT_APPENDED)
 
 	# Target exists (e.g. pack CMake or another loader created it) - keep it.
 	if(TARGET ${depName})
+		rigkit_publish_pack_define("${depName}")
 		list(APPEND _processed ${depName})
 		set_property(GLOBAL PROPERTY RIGKIT_PROCESSED_PACKS "${_processed}")
 		set(${OUT_APPENDED} "${depName}" PARENT_SCOPE)
@@ -187,6 +199,7 @@ function(rigkit_ensure_pack depName depUrl depRef OUT_APPENDED)
 
 	# Re-check: a nested dep must not have created us; skip double add.
 	if(TARGET ${depName})
+		rigkit_publish_pack_define("${depName}")
 		set(${OUT_APPENDED} "${depName}" PARENT_SCOPE)
 		message(STATUS "[RigKitPacks] Keep first: ${depName} (created while loading nested deps)")
 		return()
@@ -222,6 +235,7 @@ function(rigkit_ensure_pack depName depUrl depRef OUT_APPENDED)
 
 	if(TARGET ${depName})
 		message(STATUS "[RigKitPacks] Target ${depName} created successfully")
+		rigkit_publish_pack_define("${depName}")
 		if(EXISTS "${PACK_JSON_PATH}")
 			file(READ "${PACK_JSON_PATH}" PACK_JSON)
 			string(JSON INCLUDE_PATHS_LENGTH ERROR_VARIABLE _incErr LENGTH "${PACK_JSON}" include_paths)

@@ -498,7 +498,7 @@ if [[ -d packs ]]; then
 
 	# Gate D: no unguarded #include <imgui.h> in non-UI packs.
 	# Zero allowlist — explicit UI packs and packs with RIGKIT_HAS_RIGIMGUI
-	# (or legacy *_HAS_(RIG)?IMGUI) optional guards only. rigImGui publishes
+	# optional guards only. rigImGui (and RigKitPacks.cmake) publishes
 	# RIGKIT_HAS_RIGIMGUI PUBLIC; drop includes nested inside those #if blocks.
 	filter_guarded_imgui_hits() {
 		awk -v path="$1" '
@@ -506,7 +506,7 @@ if [[ -d packs ]]; then
 			/^[[:space:]]*#[[:space:]]*(if|ifdef|ifndef)[[:space:]]/ {
 				depth++
 				line = $0
-				is_has = (line ~ /RIGKIT_HAS_RIGIMGUI/ || line ~ /HAS_(RIG)?IMGUI/)
+				is_has = (line ~ /(^|[^A-Za-z0-9_])RIGKIT_HAS_RIGIMGUI([^A-Za-z0-9_]|$)/)
 				if (line ~ /^[[:space:]]*#[[:space:]]*ifndef[[:space:]]/) {
 					frames[depth] = is_has ? 0 : (depth > 1 ? frames[depth - 1] : 0)
 				} else if (is_has) {
@@ -517,7 +517,7 @@ if [[ -d packs ]]; then
 				next
 			}
 			depth > 0 && /^[[:space:]]*#[[:space:]]*elif[[:space:]]/ {
-				frames[depth] = ($0 ~ /RIGKIT_HAS_RIGIMGUI/ || $0 ~ /HAS_(RIG)?IMGUI/) ? 1 : 0
+				frames[depth] = ($0 ~ /(^|[^A-Za-z0-9_])RIGKIT_HAS_RIGIMGUI([^A-Za-z0-9_]|$)/) ? 1 : 0
 				next
 			}
 			depth > 0 && /^[[:space:]]*#[[:space:]]*else([[:space:]]|$)/ {
@@ -547,7 +547,7 @@ if [[ -d packs ]]; then
 				continue
 				;;
 		esac
-		# Fast path: rg for imgui includes, then drop HAS_*IMGUI-guarded ones.
+		# Fast path: rg for imgui includes, then drop RIGKIT_HAS_RIGIMGUI-guarded ones.
 		cand="$(search '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"][^>"]*imgui[^>"]*[>"]' "$pdir/src" || true)"
 		pack_hits=""
 		if [[ -n "$cand" ]]; then
@@ -603,6 +603,45 @@ if [[ -d packs ]]; then
 		hit "private standalone ImGuiPanel(\"Layers\"|\"Properties\") outside rigImGui — register a PanelSlot on panel::kLayers / panel::kProperties instead"
 		echo "$dup_dock_hits" >&2
 	fi
+
+	# Gate H: canonical pack-presence defines — every pack publishes RIGKIT_HAS_<UPPER_PACK_ID>=1 PUBLIC
+	# (via its own CMakeLists.txt and RigKitPacks.cmake). No per-consumer RIG<CONSUMER>_HAS_<PACK>
+	# aliases, no short RIG_HAS_* variants, and no consumer re-defining another pack's RIGKIT_HAS_RIG*.
+	short_has_hits="$(search '\bRIG_HAS_[A-Z0-9_]*\b' src examples packs docs AGENTS.md || true)"
+	if [[ -n "$short_has_hits" ]]; then
+		hit "non-canonical RIG_HAS_* macro — use RIGKIT_HAS_<UPPER_PACK_ID> published PUBLIC by the owning pack"
+		echo "$short_has_hits" >&2
+	fi
+	alias_has_hits="$(search '\bRIG[A-Z0-9]+_HAS_(PAINTY|IMGUI|IMTUI|TUIMUI|RIG[A-Z0-9]+|PLOT|PLOT_COMPONENT|SVG|GENERATORS|OBJ|SCOPE|AUDIO|VIDEO|NODEBUS|PSD|PDFWRITE|TRUETYPE|GENIMAGE|LLM|LLAMA|STABLEDIFFUSION|VIEWWRITE)\b|\bRIGPDF_HAS_VARFONT\b' packs examples \
+		| grep -vE 'RIGKIT_HAS_RIG[A-Z0-9_]+' || true)"
+	if [[ -n "$alias_has_hits" ]]; then
+		hit "per-consumer pack-presence macro alias — link the pack and test its PUBLIC RIGKIT_HAS_<UPPER_PACK_ID> define"
+		echo "$alias_has_hits" >&2
+	fi
+	foreign_has_hits="$(
+		search 'target_compile_definitions[[:space:]]*\([^)]*\bRIGKIT_HAS_RIG[A-Z0-9_]*' packs/*/CMakeLists.txt | awk '
+			{
+				file = $0
+				sub(/:.*/, "", file)
+				pname = file
+				sub(/^packs[\/\\]/, "", pname)
+				sub(/[\/\\]CMakeLists\.txt$/, "", pname)
+				upper = toupper(pname)
+				gsub(/[^A-Z0-9_]/, "_", upper)
+				if (match($0, /RIGKIT_HAS_RIG[A-Z0-9_]+/)) {
+					macro = substr($0, RSTART, RLENGTH)
+					if (macro != "RIGKIT_HAS_" upper && !(pname == "rigNode" && macro == "RIGKIT_HAS_RIGNODEBUS") && !(pname == "rigAudio" && macro == "RIGKIT_HAS_RIGAUDIOBUS")) {
+						print $0
+					}
+				}
+			}
+		'
+	)"
+	if [[ -n "$foreign_has_hits" ]]; then
+		hit "pack CMakeLists.txt sets another pack's RIGKIT_HAS_RIG* define — the owning pack publishes it PUBLIC"
+		echo "$foreign_has_hits" >&2
+	fi
+
 	# Gate I: MCU-portable packs (packs/*/library.json) must keep MCU-shipped sources
 	# free of desktop host headers (IPack/PackRegistry/RigKitEngine/spdlog/entt/ImGui/GL)
 	# and must guard desktop `rigkit` linking behind `if(TARGET rigkit)` in CMakeLists.txt.
