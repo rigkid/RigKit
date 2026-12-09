@@ -4,7 +4,7 @@ Three separate seams for AI work. Do not unify them behind one host `I*` or one 
 
 | Lane | Data | Trunk (headless CODE) | Leaves | Chrome |
 |------|------|-----------------------|--------|--------|
-| A Vision | **rigVisionComponent** | none yet | **rigHailo** (planned) | none |
+| A Vision | **rigVisionComponent** | none yet | **rigHailo** (Pi hardware verify pending) | none |
 | B Local LLM | **rigLlmComponent** | **rigLlm** (`ILlmBackend`) | **rigLlama**, **rigColibri**, **rigHailoGenAI** (planned) | **rigLlmUi** |
 | C Image generation | plain `GenImageRequest` | **rigGenImage** (`IGenImageBackend`) | built-in Hugging Face backend, **rigStableDiffusion** | **rigPixelUi** Generate panel |
 
@@ -20,7 +20,7 @@ flowchart TB
     LlmPrefs["rigLlmComponent\nrig.llm.model / session"]
   end
   subgraph visionBackends [Vision backends]
-    Hailo["rigHailo leaf later\nHEF on AI HAT+ / HAT+ 2"]
+    Hailo["rigHailo leaf\nHEF on AI HAT+ / HAT+ 2"]
     VisionGpu["future GPU vision leaf"]
     VisionCpu["future CPU vision leaf"]
   end
@@ -63,7 +63,7 @@ See [pi-host.md](pi-host.md).
 
 **Not this lane:** [`CPictureAnalysis`](../../packs/rigShowComponent/src/CPictureAnalysis.h) / `rig.picture.analysis` stays show color/temperature request. It is not NPU detect.
 
-**CODE later (not shipped):** **rigHailo** reads those PODs, probes the device, checks HEF arch, talks HailoRT, writes capped results. Example only when hardware + HEF path runs.
+**CODE leaf:** [rigHailo](../../packs/rigHailo/) reads those PODs, discovers `.hef` binaries from `AppPaths::getSharedModelsDir("vision")`, probes PCIe Hailo devices, enforces HEF arch compatibility, runs async `InferModel` inference on HailoRT when installed on Linux/Pi (reporting honest unavailable status when absent), decodes Hailo-NMS detect and YOLOv8-pose outputs, and optionally publishes smoothed skeleton tracks to **rigNodeBus** (`vision.pose`) and `.rig` codecs to **rigProject**. On-board Pi 5 + AI HAT+ 2 / AI HAT+ verification is pending hardware.
 
 ### Hailo compatibility
 
@@ -76,8 +76,8 @@ See [pi-host.md](pi-host.md).
 
 | Host | Backend | Status |
 |------|---------|--------|
-| Pi 5 + AI HAT+ 2 (10H) | Hailo HEF via planned **rigHailo** | **Planned primary** |
-| Pi 5 + AI HAT+ (8/8L) | Hailo HEF via planned **rigHailo** | **Planned legacy vision** |
+| Pi 5 + AI HAT+ 2 (10H) | Hailo HEF via **rigHailo** | **Scaffolded - Pi verify pending** |
+| Pi 5 + AI HAT+ (8/8L) | Hailo HEF via **rigHailo** | **Scaffolded - Pi verify pending** |
 | Desktop discrete GPU | Future separate leaf over the same POD | **Out** until a real model path runs |
 | Pi 5 VideoCore VII (V3DV) | Present GPU only (RigKit draws GLES2). Not a vision accelerator here | **Out** until proven within V3DV limits (256 max compute workgroup invocations, 16 KB shared memory, subgroup size 16 - query, never hardcode) |
 
@@ -145,7 +145,7 @@ One per-user root, not per app: `AppPaths::getSharedModelsDir(lane)`.
 |-------------|----------|---------|
 | `llm/` | `.gguf` | **rigLlama** |
 | `diffusion/` | `.gguf`, `.safetensors`, `.ckpt` (+ `vae/`, `clip/` if the model needs them) | **rigStableDiffusion** |
-| `vision/` | `.hef` | **rigHailo** (planned) |
+| `vision/` | `.hef` | **rigHailo** |
 
 Root: `RIGKIT_MODELS_DIR` when set (relative resolves against the exe dir), else `%LOCALAPPDATA%/RigKit/models`, `~/Library/Application Support/RigKit/models`, or `$XDG_DATA_HOME|~/.local/share/RigKit/models`. Each leaf lets prefs override its lane folder. **rigColibri** keeps its own `colibri/models` tree because `coli setup` owns that layout. Files stay on disk; **rigAssetLib** may index a lane (ULID, tags, favorites, relink) but is never required to run a model.
 
@@ -189,9 +189,9 @@ Rule for extracting anything above into a shared pack: a **second** leaf needs t
 | Pi 5 Vulkan LLM | Stays out until a `VK=1` source build runs a model on V3DV and tok/s + limits are logged in [pi-host.md](pi-host.md) |
 | Soak | 30 min vision + GLES on Pi 5 with active cooling; no thermal cliff in the verify log |
 
-## Explicit non-goals (this host change)
+## Explicit non-goals
 
-- No Hailo SDK, HEF loaders, camera demos, or detect UI in this change.
+- No Hailo SDK or HEF links in `src/` or **rigVisionComponent** (HailoRT stays isolated inside the opt-in **rigHailo** leaf).
 - No host `IInference` / `IVision` / `ILlm` / `IGenImage` in `src/`.
 - No merging vision, LLM, and image generation into one pack or one vtable.
 - No in-tree compile of `llama.cpp` or `stable-diffusion.cpp`; no in-process engine link in the first leaves.

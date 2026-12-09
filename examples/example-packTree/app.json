@@ -1,0 +1,15 @@
+{
+  "name": "example-packTree",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Agent-friendly Rig document to PDF route: pack connection map via rigGraphLayout + rigPdfWrite.",
+  "window": { "width": 420, "height": 600, "title": "RigKit pack tree PDF" },
+  "dependencies": [
+    { "name": "rigComponent", "url": "https://github.com/rigkid/rigComponent.git", "ref": "main" },
+    { "name": "rigSystems", "url": "https://github.com/rigkid/rigSystems.git", "ref": "main" },
+    { "name": "rigProject", "url": "https://github.com/rigkid/rigProject.git", "ref": "main" },
+    { "name": "rigColorspace", "url": "https://github.com/rigkid/rigColorspace.git", "ref": "main" },
+    { "name": "rigGraphLayout", "url": "https://github.com/rigkid/rigGraphLayout.git", "ref": "main" },
+    { "name": "rigPdfWrite", "url": "https://github.com/rigkid/rigPdfWrite.git", "ref": "main" }
+  ]
+}

@@ -23,7 +23,7 @@ Subfolders by lane:
 |-------------|------|----------------|
 | `<root>/llm/` | **rigLlama** | `.gguf` chat models |
 | `<root>/diffusion/` | **rigStableDiffusion** | `.gguf`, `.safetensors`, `.ckpt` (plus optional `vae/` / `clip/`) |
-| `<root>/vision/` | planned **rigHailo** | `.hef` compiled models |
+| `<root>/vision/` | **rigHailo** | `.hef` compiled models |
 
 **rigColibri** downloads its own model folders into `%LOCALAPPDATA%/RigKit/colibri/models` by
 default (configurable under **File > Preferences > AI > rigColibri > Models Dir**, or
@@ -41,6 +41,7 @@ All loaded AI packs register their preferences under the **AI** sidebar group in
 | **rigLlm** | `Backend` (empty = automatic), `Model`, `Temperature`, `Top P`, `Max Tokens` | Next chat turn (`onChanged` updates live sampling) |
 | **rigLlama** | `Executable`, `Models Folder`, `Model`, `Device`, `Port`, `Context Tokens`, `GPU Layers`, `Threads` | Rescans live on edit; `Port` / `Context Tokens` / `GPU Layers` / `Device` apply on next model start |
 | **rigColibri** | `Workspace`, `Models Dir`, `Fixed Port`, `Max Tokens`, `Context Tokens`, `GPU Devices`, `Backend` | Applied live to the panel; engine settings (`Context Tokens`, `GPU Devices`, `Backend`) apply on next model start |
+| **rigHailo** | `Models folder`, `Default pose HEF`, `Default detect HEF`, `Publish to rigNode PoseBus`, `Pose velocity smoothing` | Re-probes device on edit (`onChanged`); smoothing / PoseBus apply live |
 
 ## Hugging Face token (`HF_TOKEN`)
 

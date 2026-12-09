@@ -21,8 +21,8 @@ Full dual-lane architecture (vision vs local LLM, HEF arch rules, GPU matrix): [
 
 - **In (host floor, primary):** **AI HAT+ 2** (Hailo-10H). Board boots with `hailo-h10-all`, Hailo shows up under Raspberry Pi OS, camera / vision demos can use the NPU, and GenAI (`hailo-ollama`) can run LLMs from the 8 GB on-board RAM. RigKit GLES show/author still must stay smooth with the HAT fitted (PCIe + thermals).
 - **In (legacy vision):** original **AI HAT+** (Hailo-8L / Hailo-8) with `hailo-all`. Vision only - no LLM lane. The two OS package sets cannot coexist; verify rows name which HAT they ran on.
-- **In (data now / CODE later):** **rigVisionComponent** holds `rig.vision.*` request PODs. A **leaf** **rigHailo** (HEF detect / segment / pose) and a **leaf** **rigHailoGenAI** (`hailo-ollama` REST for Pi LLM) may land later. Survey [packs_catalog.md](../packs_catalog.md) before scaffolding; do not invent a second scene graph.
-- **Out (today):** no Hailo CODE leaf ships yet. **rigColibri** / Colibri GGUF MoE does **not** run on any Hailo HAT - it stays its own desktop/CPU runtime (**Pi risk**, opt-in, keep off lean show installs). Pi 5 VideoCore Vulkan for Colibri is unverified and out until logged in this doc.
+- **In (vision CODE leaf + data):** **rigVisionComponent** holds `rig.vision.*` request PODs; **rigHailo** (`packs/rigHailo`) implements HEF arch validation, async HailoRT pose/detect inference, CPU pre/post, and optional **rigNodeBus** `PoseBus` publishing (pending on-board Pi verify). A **leaf** **rigHailoGenAI** (`hailo-ollama` REST for Pi LLM) is planned later. Survey [packs_catalog.md](../packs_catalog.md) before scaffolding; do not invent a second scene graph.
+- **Out (today):** no Pi LLM Hailo leaf (`rigHailoGenAI`) ships yet. **rigColibri** / Colibri GGUF MoE does **not** run on any Hailo HAT - it stays its own desktop/CPU runtime (**Pi risk**, opt-in, keep off lean show installs). Pi 5 VideoCore Vulkan for Colibri is unverified and out until logged in this doc.
 - **No fake stubs:** do not ship a Hailo path that pretends to work. Reserving docs / POD / draft RigWorks schemas is fine; UI and fulfillments expose only what runs.
 
 ## Requirements
@@ -84,7 +84,8 @@ Out-of-tree PaintPlotter uses the same packs; verify with its own CMake tree whe
 |------|-------|-----|-------|-------------------|-----------------|-------|
 | _pending_ | Pi 5 + AI HAT+ 2 | Pi OS arm64 | | | | Floor board: `examples/oscHost` `--show` / `--author` |
 | _pending_ | Pi 5 + AI HAT+ 2 | Pi OS arm64 | | | | Confirm Hailo-10H present (`hailortcli fw-control identify`); `hailo-h10-all` installed; no RigKit Hailo CODE pack required for this row |
-| _pending_ | Pi 5 + AI HAT+ (8L/8) | Pi OS arm64 | | | | Legacy vision: identify reports HAILO8L or HAILO8; LLM leaves unavailable |
+| _pending_ | Pi 5 + AI HAT+ 2 | Pi OS arm64 | | | | **rigHailo**: `packs/rigHailo/examples/hailo` `hailo_smoke` + `example-hailo --camera 0 --task pose --hef <h10h.hef>` |
+| _pending_ | Pi 5 + AI HAT+ (8L/8) | Pi OS arm64 | | | | Legacy vision: identify reports HAILO8L or HAILO8; `rigHailo` runs `8l` HEF and rejects `10h` HEF; LLM leaves unavailable |
 | _pending_ | | | | | | PixelPlotter `--show` / `--author` / `--smoke` — **blocked on hardware** |
 | 2026-08-02 | - | desktop interim | OK | all `*_smoke` OK (Win) | PaintPlotter + `plot` rebuilt | **Pi blocked on hardware** this session - run plot family checklist above on arm64 when a board is available; do not treat desktop as a Pi pass |
 | 2026-08-02 | - | desktop interim | OK | + gcode_import / contours / maze / toolpath3d smokes | Toolpath 3D Kit panel | v2 software closed (import + 20 finders + Toolpath 3D). **Pi/Grbl still blocked on hardware** |
