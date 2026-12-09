@@ -111,6 +111,8 @@ See [docs/authoring.md](docs/authoring.md).
 | Generic POD components | **rigComponent** - DATA ONLY |
 | Show deck + analysis PODs | **rigShowComponent** - DATA ONLY (`CVisualizer`, `CAudioAnalysis`, `CPictureAnalysis`) |
 | Vision NPU request PODs | **rigVisionComponent** - DATA ONLY (`CVisionDevice`, `CVisionModel`, `CVisionDetect`, `CVisionSegment`, `CVisionPose`) |
+| Hailo NPU vision (Pi 5 + AI HAT+ 2 / HAT+) | **rigHailo** - CODE / IO, **leaf** on **rigVisionComponent** (HailoRT HEF pose/detect, optional `rigNodeBus` `PoseBus`) |
+| Sugiyama DAG graph layout | **rigGraphLayout** - CODE, **leaf** (variable-sized boxes + routed edge polylines, MIT) |
 | CAD solid / datum PODs | **rigCadComponent** - DATA ONLY (`CCad*`, `rig.cad.*`) |
 | Music clock / transport PODs | **rigMusicComponent** - DATA ONLY (`CMusicClock`, `CMusicTransport`) |
 | Tween / LFO / binding PODs | **rigAnimComponent** - DATA ONLY (`CTween`, `CModLfo`, `CModBinding`) |
@@ -146,7 +148,7 @@ See [docs/authoring.md](docs/authoring.md).
 | Enttec USB PRO | **rigEnttec** - CODE / IO (**leaf** on **rigDmx** + **rigSerial**) |
 | Register for inspector | `MEcs::registerComponent` + plain structs + `GetProperties()` |
 
-Never put systems in data packs (`rigComponent`, `rigPlotComponent`, ...). Never put scene rendering (GL shaders/FBOs, `Compositor`, `SolidFillDrawer`, Clipper2/earcut tessellation, or `ImDrawList::AddCallback` / `PrimReserve` scene draws) in `*Ui` packs — CODE packs / SUDE `Draw` systems render to `IRenderer` or an FBO texture (`rigRender3D`, `rigPixelPlotter`, `rigCompositor`), and `*Ui` panels display that texture (`PresentImage.h`) with editor chrome on top. Never add unguarded `#include <imgui.h>` in non-UI packs — optional hooks use `#if defined(RIGKIT_HAS_RIGIMGUI)` (published PUBLIC by **rigImGui**; `tools/check-invariants.sh` Gate D).
+Never put systems in data packs (`rigComponent`, `rigPlotComponent`, ...). Never put scene rendering (GL shaders/FBOs, `Compositor`, `SolidFillDrawer`, Clipper2/earcut tessellation, or `ImDrawList::AddCallback` / `PrimReserve` scene draws) in `*Ui` packs — CODE packs / SUDE `Draw` systems render to `IRenderer` or an FBO texture (`rigRender3D`, `rigPixel`, `rigCompositor`), and `*Ui` panels display that texture (`PresentImage.h`) with editor chrome on top. Never add unguarded `#include <imgui.h>` in non-UI packs — optional hooks use `#if defined(RIGKIT_HAS_RIGIMGUI)` (every pack publishes `RIGKIT_HAS_<UPPER_PACK_ID>=1` `PUBLIC` — e.g. `rigPainty` -> `RIGKIT_HAS_RIGPAINTY`, `rigImGui` -> `RIGKIT_HAS_RIGIMGUI` — via its `CMakeLists.txt` and `RigKitPacks.cmake`; no per-consumer `RIGFOO_HAS_BAR` aliases; `tools/check-invariants.sh` Gates D & H).
 
 ## Read order
 

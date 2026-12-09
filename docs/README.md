@@ -47,6 +47,8 @@ Long-form living checklists. Progress summary: [TODO.md](TODO.md).
 | Doc | Purpose |
 |-----|---------|
 | [plan_pack_public.md](plan_pack_public.md) | Pack public graduation waves |
+| [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md) | `rigRendering` / `rigGL` seam, `RasterIO` to `rigImage`, `rigBlend2D` present, and `rigAudioBus` reorg |
+| [plan_god_files.md](plan_god_files.md) | Full-workspace God-file audit, `*Ui` boundary fixes, and phased TU splits |
 
 Boundary policy: [packs_using.md](packs_using.md). Near-term tasks:
 [TODO.md](TODO.md). Observations: [notes.md](notes.md).

@@ -162,7 +162,7 @@ void SvgEditorApp::setup() {
 	packs->initAll();
 	packs->setupAll();
 
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 	m_document = packs->getPack<rigkit::rigProject>();
 	m_plotter = packs->getPack<rigkit::rigPlotter>();
 	m_traceUi = packs->getPack<rigkit::rigTraceUi>();
@@ -1026,5 +1026,5 @@ bool SvgEditorApp::runSmoke() {
 }
 
 void SvgEditorApp::onUiAttached() {
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 }

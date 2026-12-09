@@ -2425,7 +2425,7 @@ void UfomatApp::setup() {
 
 	loadContractDemo();
 
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 	if (!m_mui) {
 		return;
 	}
@@ -2506,5 +2506,5 @@ void UfomatApp::setup() {
 }
 
 void UfomatApp::onUiAttached() {
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 }

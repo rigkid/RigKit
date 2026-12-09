@@ -12,12 +12,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Install clang-format
-        run: sudo apt-get update && sudo apt-get install -y clang-format
+      - name: Install clang-format and glslang-tools
+        run: sudo apt-get update && sudo apt-get install -y clang-format glslang-tools
       - name: Ten Commandments invariants
         run: |
-          chmod +x tools/check-invariants.sh
+          chmod +x tools/check-invariants.sh tools/check-shaders.sh
           ./tools/check-invariants.sh
+          ./tools/check-shaders.sh --strict
       - name: Check formatting
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

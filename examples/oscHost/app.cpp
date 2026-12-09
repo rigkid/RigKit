@@ -177,11 +177,11 @@ void OscHost::bootstrapPacks() {
 }
 
 void OscHost::onUiAttached() {
-	m_mui = getEngine() ? rigkit::authorMui(*getEngine()) : nullptr;
+	m_mui = rigkit::rigImGui::mui(getEngine());
 }
 
 void OscHost::setupAuthorUi() {
-	m_mui = getEngine() ? rigkit::authorMui(*getEngine()) : nullptr;
+	m_mui = rigkit::rigImGui::mui(getEngine());
 	if (!m_mui) {
 		spdlog::warn("Author mode but no Mui - rigImGui failed to attach");
 		return;

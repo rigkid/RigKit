@@ -14,7 +14,7 @@ This file adds **RigKit** fulfillment notes. UI packs are not Rig. Host floor vs
 | **rigImTui** | Alternate `IMui`: GPU character-grid compositor (cell chrome over the live GL bed) reading the same engine-scoped `GuiShell`. Switch via Preferences > Interface (Chrome row - offered only when the pack is linked) or `--tui` / `--imgui` (`ui.chrome` in settings). `ImGuiPanel` docks are **rigImGui**-only. |
 | **ESP web** | MCU keeps **SUDE + POD**; author surface is a browser over the same document ([example-esp32](../../examples/example-esp32)). Does not implement `IMui` / `ImGuiPanel`. |
 
-Portable UI description is **data** (sections bound to ECS / property paths). Toolkits (`rigImGui`, `rigImTui`, ESP web) are **fulfillments** of that map - not a second scene graph and not per-window packs. Desktop/Pi: engine stores `IMui` for the loop; **author apps hold `Mui*`** from **rigImGui** (`mui()` / `authorMui`). ESP web speaks the document on its SUDE host.
+Portable UI description is **data** (sections bound to ECS / property paths). Toolkits (`rigImGui`, `rigImTui`, ESP web) are **fulfillments** of that map - not a second scene graph and not per-window packs. Desktop/Pi: engine stores `IMui` for the loop; **author apps hold `Mui*`** from **rigImGui** (`rigImGui::mui()`). ESP web speaks the document on its SUDE host.
 
 Another UI pack may honor the same Rig + UI rules. Dock chrome is layout, not entity meaning.
 
@@ -50,7 +50,7 @@ No particular UI pack. No particular dock model. No GPU editor on light hosts.
 | Seam | Role |
 |------|------|
 | [`IMui`](../../src/core/IMui.h) | Host UI seam for the loop (`chromeId()`, attach / swap). Toolkit chrome stays on `Mui`. [seams.md](seams.md) |
-| `rigImGui::mui()` / `authorMui` | Author handle to the ImGui fulfillment — hold this; do not rediscover via `getUiManager()` cast |
+| `rigImGui::mui()` | Author handle to the ImGui fulfillment — hold this; do not rediscover via `getUiManager()` cast |
 | `CUiPanel` / `CUiGroup` / `CUiControl` / `CUiAction` | Portable tool / HUD surfaces in **rigComponent**. **rigImGui** presents visible panels; controls bind `target` + `propertyKey`; actions fire `SEvent`. |
 | `attachUiManager` / `detachUiManager` | Attach or omit UI |
 | `requestUiChrome` / `registerUiChrome` | Deferred ImGui / ImTui (or other) swap; rebind held `Mui*` in `onUiAttached` |

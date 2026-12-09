@@ -12,6 +12,9 @@ Long-form work lives in a `plan_*.md` file. Observations (not tasks):
 | Plan | Progress |
 |------|----------|
 | [plan_pack_public.md](plan_pack_public.md) | Living graduation waves — see plan for per-pack next actions |
+| [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md) | Phases 1-5 landed (`rigRendering` + `rigGL`, `RasterFile` in `rigImage`, `rigBlend2D` present, `rigAudioBus` in `rigAudio`); follow-up workstreams in progress |
+| [plan_shaders.md](plan_shaders.md) | Phase 1 in progress (`rigRendering::ShaderLibrary`, `rigGL` invalidation + last-good fallback, pack namespacing, Pi GLES2 ISF/LEDshows, multi-folder RigVJ library) |
+| [plan_god_files.md](plan_god_files.md) | Planned — phased God-file splits across core submodules, `*Ui` packs, examples, and optional packs |
 
 ## Near
 
@@ -25,17 +28,15 @@ done.
   `examples/<name>/img/preview.png` for **rigSQLite**, **rigMarkdown**,
   **rigImage**, then restore the README `![preview]` embeds (see table
   below).
-- [ ] **Multi-folder shader library (`IsfShader.h` + `rigAssetLib`)** — replace
-  the single `defaultIsfLibraryDir()` assumption with an ordered list of shader
-  search paths persisted in `MSettings` (Preferences > Shaders), scanned by
-  `rigPixelPlotter` (`scanIsfLibrary(dirs)`), `rigPixelPlotterUi`, and fed into
-  `rigAssetLib::Catalog` roots in hosts like RigVJ so external banks (such as
-  `RigVJ-Content` or personal shader folders) work directly without build-time
-  copying. Keep it data + thin helpers (no new `MShader` manager). When hosts
-  beyond `rigPixelPlotter` / RigVJ want the first-party ISF and Shadertoy set,
-  split those artist shaders out of `rigPixelPlotter/data/isf/` into a thin
-  **rigShaders** asset pack while keeping internal pipeline passes in
-  `rigPixelPlotter/data/shaders/`.
+- [ ] **RigViewer Export to PDF** — opt-in **rigPdfWrite** leaf on [RigViewer](https://github.com/rigkid/RigViewer) (`File > Export PDF` over the live ECS pages via `pdf::writeFile`, likely wired alongside **rigDocumentShell** / **rigGui** once Viewer owns page documents). Future product work; [`examples/example-packTree`](../examples/example-packTree/) exercises the `.rig` to **rigPdfWrite** route in-tree.
+- [ ] **Multi-folder shader library (`IsfShader.h` + `rigAssetLib`)** — tracked in
+  [plan_shaders.md](plan_shaders.md) (Phase 4): replace the single
+  `defaultIsfLibraryDir()` assumption with an ordered list of shader search
+  paths persisted in `MSettings` (Preferences > Shaders), scanned into
+  `rigAssetLib::Catalog` roots so external banks (`RigVJ-Content`, LEDshow
+  banks, personal folders) work directly without build-time copying. Keep it
+  data + thin helpers (no new `MShader` manager); optional **`rigShaders`**
+  asset pack once multiple hosts share the first-party bank.
 
 ## Other (no plan yet)
 
@@ -77,6 +78,8 @@ Real window, then `examples/<name>/img/preview.png`. Lead the pack README with
 | rigImTui | `examples/imtui` |
 | rigLayout | `examples/layout` |
 | rigMidi | `examples/MidiEditor` |
+| rigGenImage | `examples/example-gui` |
+| rigPixelUi | `examples/example-pixelui` |
 
 #### No example yet
 
@@ -85,9 +88,7 @@ skip the screenshot.
 
 | Pack | What to show |
 |------|----------------|
-| rigGenImage | `examples/genimage` CLI / `--smoke` (headless; screenshot optional) |
 | rigDocumentShell | Viewer/Player chrome: File Open, skipped keys |
-| rigPixelPlotterUi | Kit panels (product app is out-of-tree PixelPlotter) |
 | rigAudioUi | Time ruler, clip lanes, sampler |
 | rigAssetUi | Content browser (host owns the dock) |
 | rigCast | App-to-app AV peer |

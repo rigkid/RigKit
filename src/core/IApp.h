@@ -99,7 +99,7 @@ class IApp {
 	virtual void registerUIActions(rigkit::ecs::SEvent&) {}
 
 	/**
-	 * @brief Chrome attached or swapped — rebind held `Mui*` via `authorMui`.
+	 * @brief Chrome attached or swapped — rebind held `Mui*` via `rigImGui::mui`.
 	 * @details Called from `notifyUiAttached` after `registerUIActions`.
 	 */
 	virtual void onUiAttached() {}

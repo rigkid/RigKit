@@ -1,53 +1,74 @@
 # Using ECS packs from apps and packs
 
-**One id** (spoken name = folder = manifests) plus suffixes (`*Component`, `*Editor`, `*Ui`) and what a **data pack** may contain: [packs/README.md](../packs/README.md#naming).
+This page covers the **seams** between the host, data packs, code packs, and UI chrome. For the full inventory of known and planned packs see [packs_catalog.md](packs_catalog.md); public supported remotes live in [`docs/api/pack-remotes.txt`](api/pack-remotes.txt). Naming and branch rules: [packs/README.md](../packs/README.md#naming). Host seam rules: [contract/seams.md](contract/seams.md).
 
-## Pack split (data vs code)
+## Pack seams
 
-| Pack | Role |
-|------|------|
-| **rigComponent** | Data-only POD components + `GetProperties` - **no systems** |
-| **rigSystems** | Update/Draw systems that register on `MEcs` |
-| **rigRender3D** | GLES mesh present when an active `CCamera` exists |
-| **rigObj** | Wavefront OBJ load/save for `CMesh` (tinyobjloader) |
-| **rigPdfWrite** | PDF emit from `CPage` / paths / shaped `CText` (PDF-Writer + ImVarFont core; leaf) |
-| **rigStoryComponent** | Story PODs (`CStoryFlow`, paragraph, table, named styles) - DATA ONLY |
-| **rigLayoutComponent** | Layout PODs (master, facing, visual styles, frame chain, book binding) - DATA ONLY |
-| **rigLayout** | Compose engine - story to placed `CText` on pages (Setup bake) |
-| **rigEthereum** | On-chain art record POD + keccak256 / wallet submit intent (leaf; existing wallet; no keys) |
-| **rigAssimp** | Optional Assimp multi-format to `CMesh` (leaf; app opt-in only) |
-| **rigOpenCV** | Optional OpenCV Raster bridge (leaf; FetchContent core+imgproc; app opt-in only) |
-| **rigMeshEdit** | ImGuizmo TRS edit for selected `CTransform` |
-| **rigNodeComponent** | Generic node-graph PODs (`CNodeGraph`) + pure graph helpers - DATA ONLY. Artist guide: [nodes.md](nodes.md) |
-| **rigNode** | Node graph code - evaluation, `SGraphEval`, catalog, buses, `.rig` codecs over `CNodeGraph` |
-| **rigNodeEditor** | ImGui editor over `CNodeGraph` ([nodes.md](nodes.md)) |
-| **rigProjectComponent** | Project envelope PODs (`CProject`, `CPage`, `FaceInsets`) - DATA ONLY |
-| **rigProject** | `.rig` document IO + host session (document = portable `.rig`, or `.rigz` when files travel with it; this pack writes the JSON; project = host session) |
-| **rigImGui** | Properties/Debug read the **component catalog** |
-| **rigNet** | TCP / WebSocket stream helpers (`TcpStream`, `WsClient`). Trunk for **rigGrbl** network media |
-| **rigNetScan** | LAN TCP connect scan over `CNetScan` / `CNetHost`; `IpScannerWindow` on rigImGui |
-| **rigSerial** | Serial medium (`CSerial` / `rig.io.serial`) + port + optional monitor. Trunk for **rigGrbl** / **rigEnttec** |
-| **rigDmx** | DMX512 universe buffer. Trunk for **rigSacn** / **rigEnttec** |
-| **rigSacn** | sACN / E1.31 over **rigDmx** (leaf) |
-| **rigEnttec** | Enttec USB PRO over **rigDmx** + **rigSerial** (leaf) |
-| **rigGrbl** | GRBL lines over **rigSerial** / Telnet / WebSocket (leaf) |
+Packs stay decoupled across three boundaries: **layer split** (data, code, chrome), **host seams** (`src/`), and **pack-to-pack seams** (registries and trunk interfaces).
 
-Core (`MEcs`) only provides thin `registerComponent` / `registerSystem` glue.
+### 1. Layer split (data, code, UI)
 
-### Capability registries (format and pipeline)
+| Layer | Examples | Owns | Never owns |
+|-------|----------|------|------------|
+| **Data pack** (`*Component`, `rigColorspace`, `rigComposition`) | `rigComponent`, `rigPlotComponent`, `rigNodeComponent`, `rigPixelComponent` | Plain POD `C*` structs, `GetProperties()`, `registerComponent<T>`, pure helpers over that POD | Update/Draw systems, Dear ImGui / panels, GPU or window handles |
+| **Code pack** (engine, I/O, present, `*Edit`) | `rigSystems`, `rigRender3D`, `rigProject`, `rigPlotter`, `rigAudio`, `rigSvg`, `rigMeshEdit` | SUDE systems, `.rig` codecs, file/network/device I/O, GLES/Blend2D present, domain pipelines | Portable POD definitions belonging to a data pack, unguarded Dear ImGui (`#if defined(RIGKIT_HAS_RIGIMGUI)` only) |
+| **UI chrome pack** (`rigGui`, `rigImGui`, `rigImTui`, `*Ui`) | `rigGui`, `rigImGui`, `rigImTui`, `rigPlotterUi`, `rigVectorUi`, `rigLlmUi` | Toolkit-free shell state (`rigGui`), `IMui` fulfillment, dock panels, toolbars, viewport overlays | Scene rendering (GL shaders/FBOs, tessellation), portable POD definitions |
 
-On-demand per-`MEcs` tables on `ecs.registry().ctx()` - not ECS Update/Draw systems and not `.rig` codecs:
+### 2. Host seams (`src/`)
+
+Core (`MEcs`, `MPack`, `MRendering`) provides thin registration and dispatch — no domain headers in `src/`.
+
+| Seam | Home | How packs attach |
+|------|------|------------------|
+| `IPack` | `src/core/pack/` | Lifecycle (`init` / `setup` / `update` / `draw` / `cleanup`, `onUiAttached`); identity and dependency sort come from `pack.json` |
+| `MEcs` registers | `src/ecs/` | `registerComponent<T>` (catalog read by Properties) and `registerSystem(name, phase, fn)` (Update / Draw) |
+| `IRenderer` + `ITextBackend` | `src/rendering/` | Swappable 2D present (`OpenGLRenderer` default, `rigBlend2D` optional) and filled text (`rigVarFont`) |
+| `IMui` | `src/core/` | Optional author chrome (`rigImGui`, `rigImTui`); detached in show / headless mode |
+
+### 3. Cross-pack seams (registries and trunks)
+
+Packs talk across pack boundaries through **registries** (function/codec tables) or **trunk interfaces** — never by pulling heavy leaves into core or into sibling trunks.
+
+**Shared host-level pack seams**
+
+| Seam | Home | Filled by | Used by |
+|------|------|-----------|---------|
+| `ComponentSerializerRegistry` (`project::addSerializer<T>`) | **rigProject** | Code packs that fulfill each POD (`rigSystems`, `rigPlotter`, `rigLayout`, ...) | `.rig` document load / save (`rigProject` never includes domain headers) |
+| `GuiShell` (`CommandRegistry`, `SurfaceRegistry`, `ActiveContext`, `PanelIds`) | **rigGui** | Apps and `*Ui` packs (toolkit-free; zero Dear ImGui / GL) | `rigImGui`, `rigImTui`, and web chrome — survives chrome swaps |
+
+**Capability registries (per-`MEcs` on `ecs.registry().ctx()`)**
+
+On-demand tables stored in the ECS context — not Update/Draw systems and not `.rig` codecs:
 
 | Registry | Home | Filled by | Used by |
 |----------|------|-----------|---------|
 | `PlotFormatRegistry` | **rigPlotComponent** | `rigSvg` / `rigDxf` / `rigGCode` `setup()` (`registerPlotFormats` / `registerPlotImport`) | `VectorDoc::importFile` / `exportFile` |
-| `PlotPipelineRegistry` | **rigPlotComponent** | `rigPlotFinders` / `rigPotrace` / `rigPainty` / `rigPlotProcessors` / `rigPlotGenerators` `setup()` | `VectorDoc` generate / prepare / stamp paths |
+| `PlotPipelineRegistry` | **rigPlotComponent** | `rigPlotFinders` / `rigPotrace` / `rigPainty` / `rigPlotProcessors` / `rigPlotGenerators` `setup()` | `VectorDoc` generate / prepare paths |
 | `PlotEmitRegistry` | **rigPlotComponent** | `rigGCode` `setup()` (`registerPlotEmit`) | `VectorDoc::exportGCode` / `PlotInjections` snippet preview |
-| `PixelFormatRegistry` | **rigPixelComponent** | `rigPixelPlotter` `setup()` (still + PSD / PDF when linked) | `PixelDoc::importFile` / `exportFile` |
+| `StampRegistry` | **rigPlotComponent** | `rigPlotStamp` `setup()` | `VectorDoc` / `rigPlotterUi` stamp grids and calibration sheets |
+| `PixelFormatRegistry` | **rigPixelComponent** | `rigPixel` `setup()` (still + optional `rigPsd` / `rigPdfWrite`) | `PixelDoc::importFile` / `exportFile` |
+| `PixelEffectRegistry` | **rigPixelComponent** | `rigPixelFx` `setup()` (or custom effect packs) | `SPixelUpdate` / `rigPixel` chain drive slots & catalog |
+| `PixelStepUiRegistry` | **rigPixelUi** | `rigPixelUi` `setup()` (built-in drawers when `rigPixelFx` is linked) + custom packs | `drawStepSettings` |
 
-Apps opt into format, pipeline, and emit packs via `registerPack` (or `app.json` deps). **rigPlotter** stays thin: **rigPlotComponent** + **rigProject** (no hard **rigGCode**). SVG / DXF / finders / processors / generators / G-code emit register when those packs load. UI gates Import/Export with `canImportFormat` / `canExportFormat` and G-code Output with `canEmitGCode`. Plot and Pixel stay parallel domain sessions - not one shared doc interface.
+Apps opt into format, pipeline, and emit packs via `registerPack` (and `app.json` deps). **rigPlotter** stays thin: **rigPlotComponent** + **rigProject** (no hard **rigGCode** or GPL finders). UI gates Import/Export with `canImportFormat` / `canExportFormat` and G-code Output with `canEmitGCode`. Plot and Pixel stay parallel domain sessions — not one shared doc interface.
 
-In-org **basics** (`rigComponent`, `rigSystems`, `rigProject`, `rigImGui`) are git submodules on the host. Optional packs (e.g. `rigOsc`, `rigBlend2D`, plotter family) are cloned locally or fetched via CPM at a pinned **`ref`**. Survey [packs_catalog.md](packs_catalog.md) before scaffolding; then [`templates/rigTemplate`](../templates/rigTemplate/) - see [packs/README.md](../packs/README.md#new-pack).
+**Trunk interfaces (fulfillment to fulfillment)**
+
+Virtual seams between a domain trunk and swappable leaves live on the trunk pack, not in `src/`:
+
+| Interface | Trunk pack | Leaves / fulfillments |
+|-----------|------------|-----------------------|
+| `ISynth`, `ISendFx` | **rigAudio** | `rigOpen303`, `rigDexed`, `rigScope`, app synths / FX |
+| `ISimBackend` | **rigPhysics** | `rigJolt` |
+| `ILlmBackend` | **rigLlm** | `rigLlama`, `rigColibri` |
+| `IGenImageBackend` | **rigGenImage** | Built-in Hugging Face backend, `rigStableDiffusion` |
+| `IPixelFeeder` | **rigPixel** | Host-wired vector / region feeder (keeps MIT pixel engine free of GPL finders) |
+
+**Medium trunks (concrete types, no virtuals)**
+
+Shared transport/catalog trunks expose plain C++ types that leaves link directly: **rigSerial** (`rigGrbl`, `rigEnttec`), **rigNet** (`rigGrbl`, `rigMoonraker`, `rigSacn`), **rigDmx** (`rigSacn`, `rigEnttec`), and **rigAssetLib** (`rigAssetUi`). Packs that also target ESP32/MCU (**rigEspnow**, **rigNet**, **rigDmx**, **rigSacn**) keep a host-free C++17 core, guard `rigkit` behind `if(TARGET rigkit)`, and ship `library.json` ([packs/README.md](../packs/README.md#dual-target-packs), enforced by `tools/check-invariants.sh` Gate I).
+
+In-org **basics** (`rigComponent`, `rigSystems`, `rigProject`, `rigImGui`) are git submodules on the host. Optional packs are cloned locally or fetched via CPM at a pinned **`ref`**. Survey [packs_catalog.md](packs_catalog.md) before scaffolding; then [`templates/rigTemplate`](../templates/rigTemplate/) - see [packs/README.md](../packs/README.md#new-pack).
 
 ## Component authority (where types live)
 
@@ -63,11 +84,11 @@ Pick a home before writing systems or UI. Agents: [rigkit-data](../skills/rigkit
 
 A data pack is **components-first**, not “literally only `struct` files.” Allowed: `C*` PODs, `GetProperties`, `registerComponent`, pure helpers over the POD (graph construction, catalog shapes, flatten). Forbidden: Update/Draw systems, ImGui panels, GPU/window handles in components. Engines (e.g. PlotDoc) and editors stay in **code** packs.
 
-**Codec policy (hybrid).** A `.rig` codec is filed by the code pack that fulfills the PODs (floor PODs by `rigSystems`, CAD by `rigManifold`, node by `rigNode`, pixel by `rigPixelPlotter`, plotter by `rigPlotter`, layout/story/book by `rigLayout`, font by `rigFont`, pages by `rigProject`) - not by the data pack that registers the component. Named exceptions keep their codecs at home: **rigShowComponent** (no code pack), **rigColorspace** (its own domain home). Moving a codec requires a consumer list first: every app that loads the data pack without the code pack must be shown not to need document IO.
+**Codec policy (hybrid).** A `.rig` codec is filed by the code pack that fulfills the PODs (floor PODs by `rigSystems`, CAD by `rigManifold`, node by `rigNode`, pixel by `rigPixel`, plotter by `rigPlotter`, layout/story/book by `rigLayout`, font by `rigFont`, pages by `rigProject`) - not by the data pack that registers the component. Named exceptions keep their codecs at home: **rigShowComponent** (no code pack), **rigColorspace** (its own domain home). Moving a codec requires a consumer list first: every app that loads the data pack without the code pack must be shown not to need document IO.
 
 **Decisions on record:**
 - Transport PODs (`COscEndpoint`, `CNetworkIdentity`, `CSerial`, `CNetScan`, `CNetHost`, `COnChainArt`) stay in their code packs: session/transport state, no `.rig` codec, no second consumer. No shared IO data pack until one exists.
-- Cast PODs (`CScreenCast`, `CScreenCastReceive`, `CCastReceiver`) stay on the floor in `rigComponent`: generic scene data with two independent consumers (`rigScreenCast`, `rigPixelPlotter`).
+- Cast PODs (`CScreenCast`, `CScreenCastReceive`, `CCastReceiver`) stay on the floor in `rigComponent`: generic scene data with two independent consumers (`rigScreenCast`, `rigPixel`).
 - Layout bake markers (`CLayoutBake`, `CLayoutOverflowPage`, `CLayoutMasterItem`) are transient engine state in `rigLayout` - component types, never catalog names. `CLayoutTextVariable` stays registered (artist-editable folio tokens).
 - **rigColorspace** and **rigComposition** keep their shipped ids (no `Component` suffix). They are domain data homes; a rename breaks every consumer manifest for symmetry alone.
 
@@ -147,4 +168,4 @@ Fire-and-forget packs stay as `registerPack<T>()` with no member. Plotter/SVG UI
 
 `registerPack<T>(args...)` constructs and owns the instance; the `shared_ptr` overload remains for data-driven registration (PackLoader / manifests). `getPack<T>()` keys on the pack class, so the id lives in one place and a wrong type is a compile error. The name overload `getPack("rigProject")` returns `IPack` and stays for enable/disable, settings, and dependency lookups.
 
-> SUDE bootstrap: `examples/oscHost`. Creators + meshes: `examples/minimal`. CAD CSG: `packs/rigManifold/examples/cad`. Sprite sheet: `packs/rigComponent/examples/pixel` (rename to `example-*` when touched).
+> SUDE bootstrap: `examples/oscHost`. Creators + meshes: `examples/minimal`. CAD CSG: `packs/rigManifold/examples/cad`.

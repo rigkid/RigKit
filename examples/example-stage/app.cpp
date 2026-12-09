@@ -55,7 +55,7 @@ StageApp::~StageApp() {
 
 void StageApp::onUiAttached() {
 #if STAGE_WITH_EDITOR
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 #else
 	m_mui = nullptr;
 #endif
@@ -544,7 +544,7 @@ void StageApp::setup() {
 
 #if STAGE_WITH_EDITOR
 	if (!m_play && !m_smoke) {
-		m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+		m_mui = rigkit::rigImGui::mui(m_engine);
 		if (m_mui) {
 			dockEditor(m_mui);
 		}

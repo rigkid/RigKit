@@ -46,7 +46,7 @@ Document (`.rig` + POD + `rig.ui.*`) is the product. Every host keeps **SUDE** (
 | Role | Floor | Author surface |
 |------|-------|----------------|
 | Show / Player | SUDE + present | None (`IMui` detached) |
-| Desktop / Pi author | SUDE + ECS + `IRenderer` | Hold **`Mui*`** from **rigImGui** (`mui()` / `authorMui`) |
+| Desktop / Pi author | SUDE + ECS + `IRenderer` | Hold **`Mui*`** from **rigImGui** (`rigImGui::mui()`) |
 | ESP | SUDE + POD | Browser over the document — not `IMui` / rigImGui |
 
 **Engine stores `unique_ptr<IMui>`** for the desktop/Pi input/render loop and chrome swap. That is not the author programming surface. Author apps that link **rigImGui** hold `Mui*` (set after pack init; rebind in `onUiAttached` / `notifyUiAttached` after a chrome swap). Docks, `MWindow`, kerning, and layout builders go through that pointer — never `asMui(engine->getUiManager())`.
@@ -59,7 +59,7 @@ Shared studio state — menus (`File` / `App` / `Edit` / `Image` / `Item` / `Vie
 
 Do **not** add `getWindowManager`, `createWindow`, typed dock panels, or studio menus back onto `IMui`. Do **not** register menu rows as fulfillment draw callbacks (`ImGui::MenuItem` inside a registrar lambda).
 
-Keep on **`Mui`** (rigImGui) what assumes Dear ImGui: dock builders, `SlotPanel` / `registerPanelSlot` (`panel::kLayers`, `panel::kProperties`, `panel::kColor`, `panel::kBrushes`, ...), `LayerStack` chrome, file-browser thumbnails, chrome kerning, `addHostPanel`, preferences drawers, notifications, `ImGuiPanel` / `MWindow`, and viewport overlays. Author code uses `rigImGui::mui()` / `authorMui(engine)` or `guiShell(engine)`.
+Keep on **`Mui`** (rigImGui) what assumes Dear ImGui: dock builders, `SlotPanel` / `registerPanelSlot` (`panel::kLayers`, `panel::kProperties`, `panel::kColor`, `panel::kBrushes`, ...), `LayerStack` chrome, file-browser thumbnails, chrome kerning, `addHostPanel`, preferences drawers, notifications, `ImGuiPanel` / `MWindow`, and viewport overlays. Author code uses `rigImGui::mui(engine)` or `guiShell(engine)`.
 
 ESP keeps SUDE + POD; author UI is **web** over the same document ([example-esp32](../../examples/example-esp32)). It does not implement `IMui` or `ImGuiPanel`. `#ifdef RIGKIT_MCU` may strip desktop weight — it does not license a dock factory in `src/`.
 

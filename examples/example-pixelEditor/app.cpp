@@ -12,6 +12,7 @@
 #include "packs/rigColorspace/src/ColorProfiles.h"
 #include "packs/rigColorspace/src/rigColorspace.h"
 #include "packs/rigComponent/src/rigComponent.h"
+#include "packs/rigGL/src/rigGL.h"
 #include "packs/rigGenImage/src/GenImageModels.h"
 #include "packs/rigGenImage/src/GenImageRequest.h"
 #include "packs/rigGenImage/src/GenImageService.h"
@@ -29,6 +30,7 @@
 #include "packs/rigProject/src/Rigz.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigPsd/src/rigPsd.h"
+#include "packs/rigRendering/src/rigRendering.h"
 #include "packs/rigStableDiffusion/src/rigStableDiffusion.h"
 #include "packs/rigSystems/src/rigSystems.h"
 #include "CAssetRef.h"
@@ -268,6 +270,8 @@ void PixelEditorApp::setup() {
 	packs->registerPack<rigkit::rigColorspace>();
 	packs->registerPack<rigkit::rigPsd>();
 	packs->registerPack<rigkit::rigPixelComponent>();
+	packs->registerPack<rigkit::rigRendering>();
+	packs->registerPack<rigkit::rigGL>();
 	packs->registerPack<rigkit::rigPixelFx>();
 	packs->registerPack<rigkit::rigPixel>();
 	packs->registerPack<rigkit::rigImGui>();

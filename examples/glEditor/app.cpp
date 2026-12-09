@@ -151,7 +151,7 @@ void GlEditorApp::watchDiskBuffers() {
 }
 
 void GlEditorApp::onUiAttached() {
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 }
 
 void GlEditorApp::syncPreviewWithEditor() {
@@ -302,7 +302,7 @@ void GlEditorApp::setup() {
 		}
 	}
 
-	m_mui = m_engine ? rigkit::authorMui(*m_engine) : nullptr;
+	m_mui = rigkit::rigImGui::mui(m_engine);
 	auto* wm = m_mui ? m_mui->getWindowManager() : nullptr;
 	if (m_mui && wm) {
 		auto win = wm->createWindow<ShaderPreviewWindow>();

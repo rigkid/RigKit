@@ -53,10 +53,10 @@ A `"ref": "main"` (or any branch) is a **track**, not a pin: `update` leaves it 
 | unreleased | `MRendering` drops entity-keyed renderer/Graphics maps; `ITextBackend` attach on `IRenderer`; `MEcs` no longer holds `MRendering*`. |
 | unreleased | Live node buses (`AudioBus` / CV / tempo / picture) owned by `NodeLiveBus` (pack instance or process default); not Mixer FX; not XY. |
 | unreleased | Host `ScopeOutput` moved to **rigScope** leaf on **rigAudio** (`ScopeBus` + `XyScopeSynth`). Audio trunk no longer owns XY. |
-| unreleased | `IMui` thinned: dock passthrough / central rect, gizmo, About, thumbnails, Image/Item menus, and monitor glyphs move to `Mui`. Hold `Mui*` via `authorMui` / `rigImGui::mui()`. |
+| unreleased | `IMui` thinned: dock passthrough / central rect, gizmo, About, thumbnails, Image/Item menus, and monitor glyphs move to `Mui`. Hold `Mui*` via `rigImGui::mui()`. |
 | unreleased | Removed `RigKitEngine::getEngine` / `setEngine` / `s_instance`. `MPack::registerPack` stamps the engine onto `IPack`; packs read `IPack::getEngine()`. |
 | unreleased | `presentFpsOverlay` draws `getCurrentFrameRate()` and no longer takes a delta. The half-second wall-clock average lives on the engine. |
-| unreleased | Author chrome ownership: apps hold `Mui*` from `rigImGui::mui()` / `authorMui`; engine `IMui*` is loop/attach only. Removed `asMui` / `windowManager(IMui*)` rediscovery. |
+| unreleased | Author chrome ownership: apps hold `Mui*` from `rigImGui::mui()`; engine `IMui*` is loop/attach only. Removed `asMui` / `windowManager(IMui*)` rediscovery. |
 | unreleased | Chrome kerning (`setChromeKerning` / `setChromeKernFn` / `chromeKernPairCount`) moved off `IMui` onto `Mui`. |
 | unreleased | `IMui` menu rows are hooks only: dropped `register*Submenu(drawContents)`; `register*Action` takes optional `group` for nested menus. Chrome (`Mui` / `TuiMui`) draws; registrars do not emit toolkit widgets. |
 | unreleased | `IWindow` renamed to `ImGuiPanel` (rigImGui panel base — not a host `I*`). `MWindow` stays the dock manager. Named surfaces on `IMui` remain the portable show/hide agreement; ESP web fulfills POD without `IMui`. |
