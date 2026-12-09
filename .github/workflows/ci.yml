@@ -9,7 +9,7 @@ jobs:
   style:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Install clang-format
@@ -56,7 +56,7 @@ jobs:
           if [ -z "$RIGKIT_CI_TOKEN" ]; then
             echo "::warning::No RIGKIT_CI_TOKEN. Public remotes still clone; private in-org pack will fail."
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
           token: ${{ secrets.RIGKIT_CI_TOKEN || github.token }}
@@ -95,7 +95,7 @@ jobs:
           if [ -z "$RIGKIT_CI_TOKEN" ]; then
             echo "::warning::No RIGKIT_CI_TOKEN. Public remotes still clone; jobs that reach a private in-org pack will fail."
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
           token: ${{ secrets.RIGKIT_CI_TOKEN || github.token }}
@@ -144,7 +144,7 @@ jobs:
           if [ -z "$RIGKIT_CI_TOKEN" ]; then
             echo "::warning::No RIGKIT_CI_TOKEN. Public remotes still clone; jobs that reach a private in-org pack will fail later. Fine-grained PAT with Contents:read on rigkid/RigKit and the in-org packs, set as an org secret (visibility: all repositories) or a repo secret. On GitHub Free, private repos never receive org secrets - they need a repo secret."
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
           token: ${{ secrets.RIGKIT_CI_TOKEN || github.token }}

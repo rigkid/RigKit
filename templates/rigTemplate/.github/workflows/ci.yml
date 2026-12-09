@@ -16,7 +16,7 @@ jobs:
   style:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install clang-format
         run: sudo apt-get update && sudo apt-get install -y clang-format
       - name: Check formatting
@@ -36,7 +36,7 @@ jobs:
   boundary:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Data packs register components, never systems
         run: |
           NAME=$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' pack.json | head -1)
@@ -65,12 +65,12 @@ jobs:
           fi
 
       - name: Checkout pack
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           path: pack
 
       - name: Checkout RigKit host
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: rigkid/RigKit
           path: host
