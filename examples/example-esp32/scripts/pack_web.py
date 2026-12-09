@@ -7,7 +7,14 @@ import json
 import pathlib
 import re
 
-root = pathlib.Path(__file__).resolve().parents[3]
+_in_scons = False
+if "__file__" in globals():
+    root = pathlib.Path(__file__).resolve().parents[3]
+else:
+    # PlatformIO executes pre-scripts via SCons exec() without __file__.
+    Import("env")  # noqa: F821
+    _in_scons = True
+    root = pathlib.Path(env.subst("$PROJECT_DIR")).resolve().parents[1]  # noqa: F821
 scene = root / "examples" / "example-esp32" / "device.rig"
 html = root / "examples" / "example-esp32" / "web" / "index.html"
 vendor_web = root / "firmware" / "esp" / "web"
@@ -74,6 +81,6 @@ def pack_html() -> None:
     print(f"packed web_ui_gz.inc: {len(page)} B raw -> {len(payload)} B gzip")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" or _in_scons:
     pack_scene()
     pack_html()

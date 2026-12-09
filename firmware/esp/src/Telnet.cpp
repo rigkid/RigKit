@@ -26,28 +26,21 @@ void reply(const char* text) {
 }
 
 void onLine(App& app, char* line) {
-	size_t n = std::strlen(line);
-	while (n > 0 && (line[n - 1] == ' ' || line[n - 1] == '\t')) {
-		line[--n] = '\0';
-	}
-	if (line[0] == '\0') {
+	std::string out;
+	halLock();
+	const bool handled = applyConsoleLine(app, line, out);
+	halUnlock();
+	if (handled) {
+		if (!out.empty()) {
+			reply(out.c_str());
+			halPrint("telnet ");
+			halPrint(out.c_str());
+		}
 		return;
 	}
-	if (std::strcmp(line, "radio ap") == 0) {
-		halLock();
-		app.radio.mode = RadioMode::Ap;
-		app.radioDirty = true;
-		halSaveBlob("sections", radioWrite(app.radio));
-		halUnlock();
-		reply("radio ap\n");
-		halPrint("telnet radio ap\n");
-		return;
+	if (line && line[0] != '\0') {
+		reply("?\n");
 	}
-	if (std::strcmp(line, "help") == 0) {
-		reply("radio ap\n");
-		return;
-	}
-	reply("?\n");
 }
 
 } // namespace
@@ -69,7 +62,7 @@ void telnetPoll(App& app) {
 		gClient = gServer.available();
 		gLineLen = 0;
 		if (gClient) {
-			reply("RigKit telnet. Commands: radio ap, help\n");
+			reply("RigKit telnet. Commands: radio off|ap|sta|ap-sta|status, help\n");
 		}
 	}
 	if (!gClient || !gClient.connected()) {

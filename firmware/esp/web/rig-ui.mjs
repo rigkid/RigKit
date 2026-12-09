@@ -791,7 +791,7 @@ export function mountRigUi(hostEl, source, adapter, opts = {}) {
 /**
  * Mount RigKit host preference sections (e.g. ESP32 /api/preferences) using the exact same UI widgets.
  */
-export function mountPrefs(hostEl, prefs, { layout = "flow", theme, onPatch, onStaPass, onError } = {}) {
+export function mountPrefs(hostEl, prefs, { layout = "flow", theme, onPatch, onStaPass, onApPass, onError } = {}) {
 	if (!hostEl || !prefs?.sections) return { dispose() {} };
 	const ui = createUi(hostEl, { layout, theme });
 	ui.clear();
@@ -836,21 +836,38 @@ export function mountPrefs(hostEl, prefs, { layout = "flow", theme, onPatch, onS
 				panel.text(label, { value: cur ?? "", onChange: commit });
 			}
 		}
-		if (id === "host.radio" && onStaPass) {
+		if (id === "host.radio" && (onStaPass || onApPass)) {
 			panel.separator();
-			panel.passwordRow("STA password", {
-				buttonLabel: "Save",
-				placeholder: "enter password",
-				onSubmit: async (pass) => {
-					try {
-						await onStaPass(pass);
-						return true;
-					} catch (err) {
-						if (onError) onError(err);
-						return false;
-					}
-				},
-			});
+			if (onStaPass) {
+				panel.passwordRow("STA password", {
+					buttonLabel: "Save",
+					placeholder: "8-63 chars (blank = open)",
+					onSubmit: async (pass) => {
+						try {
+							await onStaPass(pass);
+							return true;
+						} catch (err) {
+							if (onError) onError(err);
+							return false;
+						}
+					},
+				});
+			}
+			if (onApPass) {
+				panel.passwordRow("AP password", {
+					buttonLabel: "Save",
+					placeholder: "8-63 chars (blank = open)",
+					onSubmit: async (pass) => {
+						try {
+							await onApPass(pass);
+							return true;
+						} catch (err) {
+							if (onError) onError(err);
+							return false;
+						}
+					},
+				});
+			}
 		}
 	}
 

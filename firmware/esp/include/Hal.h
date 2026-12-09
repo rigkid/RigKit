@@ -25,6 +25,7 @@ void halUnlock();
 void halPrint(const char* text);
 bool halReadLine(char* buf, size_t cap);
 void halRadioApply(const Radio& radio);
+void halRadioTick(const Radio& radio);
 void halRadioRead(RadioCache& cache);
 void halLedShow(float r, float g, float b, float a);
 bool halLoadBlob(const char* key, std::string& out);

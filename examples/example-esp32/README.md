@@ -19,7 +19,7 @@ The executable is under `examples/example-esp32/build/bin/` (a multi-config gene
 
 ## Flash
 
-Default env `esp32s3`: Wi-Fi page and ESP-NOW, status pixels on GPIO 47 (two WS2812, GRB). Open AP **RigKit**, then http://192.168.4.1. The page prefers WebSocket `/ws` for live cache (HTTP poll is the fallback). Telnet on port **2323** accepts the same `radio ap` line as USB serial (not GRBL).
+Default env `esp32s3`: Wi-Fi page and ESP-NOW, status pixels on GPIO 47 (two WS2812, GRB). Sets `-DRIGKIT_ESP_WIFI_DEFAULT_MODE=1` so the sign-off image boots into SoftAP **RigKit** (`http://192.168.4.1`, mDNS `<hostname>.local`). The library default is `0` (`off`, matching `rig.io.wifi`). `esp32s3-psram` shows the headless OPI-PSRAM template (boots with radio off, body buffer in PSRAM; send `radio ap` on USB serial to enable). The page prefers WebSocket `/ws` for live cache (HTTP poll is the fallback). Telnet on port **2323** and USB serial both accept `radio off | ap | sta | ap-sta | status` and `help` (not GRBL). If `sta` fails to join within 20 s it falls back to SoftAP and retries STA every 60 s when idle.
 
 ```bash
 pio run -t upload -e esp32s3

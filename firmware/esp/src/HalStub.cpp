@@ -44,6 +44,10 @@ void halRadioApply(const Radio& radio) {
 	++gView.applyCount;
 }
 
+void halRadioTick(const Radio& radio) {
+	(void)radio;
+}
+
 void halRadioRead(RadioCache& cache) {
 	cache = {};
 	if (gMode == RadioMode::Off) {

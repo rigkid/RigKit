@@ -60,26 +60,43 @@ int main() {
 	CHECK(app.document.find("example-esp32") != std::string::npos);
 	CHECK(std::strcmp(app.espnow.peer, "ff:ff:ff:ff:ff:ff") == 0);
 	CHECK(app.espnow.enabled);
-	CHECK(app.radio.mode == RadioMode::Ap);
+	// Library default follows rig.io.wifi (absent = off) unless overridden by build flag.
+	CHECK(app.radio.mode == defaultRadioMode());
 	const std::string prefs = prefsJson(app);
 	CHECK(prefs.find("host.radio") != std::string::npos);
 	CHECK(prefs.find("RigKit") != std::string::npos);
+	CHECK(prefs.find("hostname") != std::string::npos);
 	CHECK(prefs.find("sta-secret-value") == std::string::npos);
+	CHECK(prefs.find("ap-secret-value") == std::string::npos);
 
 	Update(app, 0.016f);
 	const HalView* view = halView();
 	CHECK(view != nullptr);
-	CHECK(view->mode == RadioMode::Ap);
+	CHECK(view->mode == defaultRadioMode());
 	CHECK(view->applyCount >= 1);
 	Draw(app);
 	CHECK(near(view->r, 0.2f));
 	CHECK(near(view->g, 0.55f));
 	CHECK(near(view->b, 1.f));
 
+	// Bring AP up over USB serial console (same recovery path as headless boards).
+	halStubPushLine("radio ap");
+	Update(app, 0.016f);
+	CHECK(view->mode == RadioMode::Ap);
+
 	CHECK(postPass(app, "{\"pass\":\"sta-secret-value\"}", err));
 	CHECK(std::strcmp(app.radio.staPass, "sta-secret-value") == 0);
+	CHECK(!postApPass(app, "{\"pass\":\"short\"}", err));
+	CHECK(postApPass(app, "{\"pass\":\"ap-secret-value\"}", err));
+	CHECK(std::strcmp(app.radio.apPass, "ap-secret-value") == 0);
 	CHECK(prefsJson(app).find("sta-secret-value") == std::string::npos);
+	CHECK(prefsJson(app).find("ap-secret-value") == std::string::npos);
 	CHECK(stateJson(app).find("sta-secret-value") == std::string::npos);
+	CHECK(stateJson(app).find("ap-secret-value") == std::string::npos);
+
+	CHECK(patchPrefs(app, "{\"sections\":{\"host.radio\":{\"hostname\":\"rigkit-01\"}}}", err));
+	CHECK(std::strcmp(app.radio.hostname, "rigkit-01") == 0);
+	CHECK(!patchPrefs(app, "{\"sections\":{\"host.radio\":{\"hostname\":\"-bad-\"}}}", err));
 
 	CHECK(postAction(app, "{\"actionId\":\"espnow.send\"}", err));
 	Update(app, 0.016f);
@@ -91,6 +108,10 @@ int main() {
 	CHECK(postAction(app, "{\"actionId\":\"espnow.send\"}", err));
 	Update(app, 0.016f);
 	CHECK(std::strcmp(app.espnowCache.lastResult, "radio is off") == 0);
+
+	halStubPushLine("radio sta");
+	Update(app, 0.016f);
+	CHECK(view->mode == RadioMode::Sta);
 
 	halStubPushLine("radio ap");
 	Update(app, 0.016f);
@@ -136,8 +157,11 @@ int main() {
 	CHECK(std::strcmp(again.espnow.peer, "01:02:03:04:05:06") == 0);
 	CHECK(!again.espnow.enabled);
 	CHECK(again.radio.mode == RadioMode::Ap);
+	CHECK(std::strcmp(again.radio.hostname, "rigkit-01") == 0);
 	CHECK(std::strcmp(again.radio.staPass, "sta-secret-value") == 0);
+	CHECK(std::strcmp(again.radio.apPass, "ap-secret-value") == 0);
 	CHECK(prefsJson(again).find("sta-secret-value") == std::string::npos);
+	CHECK(prefsJson(again).find("ap-secret-value") == std::string::npos);
 	CHECK(near(again.lamp.r, 1.f));
 
 	if (gFails) {

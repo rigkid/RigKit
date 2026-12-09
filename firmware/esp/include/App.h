@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EspNow.h"
+#include "rig_esp_features.h"
 
 #include <string>
 
@@ -8,13 +9,27 @@ namespace rigkit::espapp {
 
 enum class RadioMode { Off, Ap, Sta, ApSta };
 
-/// @brief This board's radio. Same fields as `rig.io.wifi`. The password is not a field.
+inline constexpr RadioMode defaultRadioMode() {
+#if RIGKIT_ESP_WIFI_DEFAULT_MODE == 1
+	return RadioMode::Ap;
+#elif RIGKIT_ESP_WIFI_DEFAULT_MODE == 2
+	return RadioMode::Sta;
+#elif RIGKIT_ESP_WIFI_DEFAULT_MODE == 3
+	return RadioMode::ApSta;
+#else
+	return RadioMode::Off;
+#endif
+}
+
+/// @brief This board's radio. Same fields as `rig.io.wifi`. Passwords are not document fields.
 struct Radio {
-	RadioMode mode = RadioMode::Ap;
+	RadioMode mode = defaultRadioMode();
 	char apSsid[33] = "RigKit";
 	char staSsid[33]{};
+	char hostname[64]{};
 	int channel = 1;
 	char staPass[65]{};
+	char apPass[65]{};
 };
 
 /// @brief Status colour from `rig.paint.solid` `rgba` (0-1). The pin is not a field.
@@ -28,6 +43,7 @@ struct Lamp {
 /// @brief Link snapshot. Host cache, not a component.
 struct RadioCache {
 	bool connected = false;
+	bool staFallback = false;
 	char ip[16]{};
 	int rssi = 0;
 };
@@ -84,8 +100,14 @@ bool patchState(App& app, const std::string& body, std::string& err);
 /// @brief Merge `sections.host.radio` into the radio. Stores values only.
 bool patchPrefs(App& app, const std::string& body, std::string& err);
 
-/// @brief Store `{ "pass" }` in NVS. Empty clears it. GET never returns it.
+/// @brief Store `{ "pass" }` for STA in NVS. Empty clears it. GET never returns it.
 bool postPass(App& app, const std::string& body, std::string& err);
+
+/// @brief Store `{ "pass" }` for SoftAP in NVS. Empty = open AP; 8-63 chars = WPA2. GET never returns it.
+bool postApPass(App& app, const std::string& body, std::string& err);
+
+/// @brief Handle one console line (`radio off|ap|sta|ap-sta|status`, `help`). Shared by Serial & Telnet.
+bool applyConsoleLine(App& app, const char* line, std::string& reply);
 
 /// @brief `{ "actionId" }`. `espnow.send` queues the endpoint. Other ids are rejected.
 bool postAction(App& app, const std::string& body, std::string& err);

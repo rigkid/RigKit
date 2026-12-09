@@ -8,9 +8,12 @@
 #include <Preferences.h>
 
 #include <cstdio>
+#include <cstring>
 
 #if defined(RIGKIT_ESP_WIFI)
+#include <ESPmDNS.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #endif
 
 #if defined(RIGKIT_ESP_STATUS_LED)
@@ -92,33 +95,178 @@ bool halReadLine(char* buf, size_t cap) {
 	return false;
 }
 
+#if defined(RIGKIT_ESP_WIFI)
+constexpr uint32_t kStaJoinTimeoutMs = 20000;
+constexpr uint32_t kStaRetryFromApMs = 60000;
+bool gStaFallback = false;
+bool gStaJoining = false;
+bool gMdnsUp = false;
+uint32_t gStaJoinStartMs = 0;
+uint32_t gLastRetryMs = 0;
+
+void startMdns(const Radio& radio) {
+	const char* raw = radio.hostname[0] ? radio.hostname : (radio.apSsid[0] ? radio.apSsid : "rigkit");
+	char host[64];
+	size_t n = 0;
+	for (size_t i = 0; raw[i] && n + 1 < sizeof host; ++i) {
+		char c = raw[i];
+		if (c >= 'A' && c <= 'Z') {
+			c = static_cast<char>(c - 'A' + 'a');
+		}
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-') {
+			host[n++] = c;
+		} else if (n > 0 && host[n - 1] != '-') {
+			host[n++] = '-';
+		}
+	}
+	while (n > 0 && host[n - 1] == '-') {
+		--n;
+	}
+	host[n] = '\0';
+	if (n == 0) {
+		std::snprintf(host, sizeof host, "%s", "rigkit");
+	}
+	MDNS.end();
+	if (MDNS.begin(host)) {
+		MDNS.addService("http", "tcp", 80);
+		MDNS.setInstanceName(host);
+		gMdnsUp = true;
+	} else {
+		gMdnsUp = false;
+	}
+}
+
+void beginSoftAp(const Radio& radio, int channel) {
+	const char* ap = radio.apSsid[0] ? radio.apSsid : "RigKit";
+	const char* pass = std::strlen(radio.apPass) >= 8 ? radio.apPass : nullptr;
+	if (!WiFi.softAP(ap, pass, channel) && pass != nullptr) {
+		WiFi.softAP(ap, nullptr, channel);
+	}
+}
+
+void beginSta(const Radio& radio) {
+	if (!radio.staSsid[0]) {
+		return;
+	}
+	if (radio.staPass[0]) {
+		WiFi.begin(radio.staSsid, radio.staPass);
+	} else {
+		WiFi.begin(radio.staSsid);
+	}
+}
+#endif
+
 void halRadioApply(const Radio& radio) {
 #if defined(RIGKIT_ESP_WIFI)
-	const char* ap = radio.apSsid[0] ? radio.apSsid : "RigKit";
 	int channel = radio.channel;
 	if (channel < 1 || channel > 14) {
 		channel = 1;
 	}
+	gStaFallback = false;
+	gStaJoining = false;
+	gMdnsUp = false;
+	MDNS.end();
 	WiFi.persistent(false);
-	WiFi.setSleep(false);
+	WiFi.disconnect(true, true);
+	WiFi.softAPdisconnect(true);
 	WiFi.mode(WIFI_OFF);
+	delay(80);
 	if (radio.mode == RadioMode::Off) {
 		return;
 	}
 	if (radio.mode == RadioMode::Ap) {
 		WiFi.mode(WIFI_AP);
-	} else if (radio.mode == RadioMode::Sta) {
+		delay(50);
+		WiFi.setSleep(false);
+		beginSoftAp(radio, channel);
+		delay(100);
+		startMdns(radio);
+		return;
+	}
+	if (radio.mode == RadioMode::Sta) {
+		if (!radio.staSsid[0]) {
+			WiFi.mode(WIFI_AP);
+			delay(50);
+			WiFi.setSleep(false);
+			beginSoftAp(radio, channel);
+			gStaFallback = true;
+			gLastRetryMs = millis();
+			delay(100);
+			startMdns(radio);
+			return;
+		}
 		WiFi.mode(WIFI_STA);
-	} else {
-		WiFi.mode(WIFI_AP_STA);
+		delay(50);
+		WiFi.setSleep(false);
+		WiFi.setAutoReconnect(true);
+		beginSta(radio);
+		gStaJoining = true;
+		gStaJoinStartMs = millis();
+		return;
 	}
-	if (radio.mode == RadioMode::Ap || radio.mode == RadioMode::ApSta) {
-		WiFi.softAP(ap, nullptr, channel);
-	}
-	if (radio.mode == RadioMode::Sta || radio.mode == RadioMode::ApSta) {
-		WiFi.begin(radio.staSsid, radio.staPass);
-	}
+	// RadioMode::ApSta
+	WiFi.mode(WIFI_AP_STA);
+	delay(50);
+	WiFi.setSleep(false);
+	WiFi.setAutoReconnect(true);
+	beginSoftAp(radio, channel);
+	beginSta(radio);
 	delay(100);
+	startMdns(radio);
+#else
+	(void)radio;
+#endif
+}
+
+void halRadioTick(const Radio& radio) {
+#if defined(RIGKIT_ESP_WIFI)
+	if (radio.mode != RadioMode::Sta) {
+		return;
+	}
+	const uint32_t now = millis();
+	if (gStaJoining) {
+		if (WiFi.status() == WL_CONNECTED) {
+			gStaJoining = false;
+			gStaFallback = false;
+			if (!gMdnsUp) {
+				startMdns(radio);
+			}
+			return;
+		}
+		if (now - gStaJoinStartMs >= kStaJoinTimeoutMs) {
+			int channel = radio.channel;
+			if (channel < 1 || channel > 14) {
+				channel = 1;
+			}
+			gStaJoining = false;
+			gStaFallback = true;
+			gLastRetryMs = now;
+			WiFi.disconnect(true, true);
+			WiFi.mode(WIFI_AP);
+			delay(50);
+			WiFi.setSleep(false);
+			beginSoftAp(radio, channel);
+			startMdns(radio);
+			halPrint("radio sta timeout — AP fallback\n");
+		}
+		return;
+	}
+	if (gStaFallback && radio.staSsid[0] && now - gLastRetryMs >= kStaRetryFromApMs) {
+		gLastRetryMs = now;
+		if (WiFi.softAPgetStationNum() == 0) {
+			gStaFallback = false;
+			gStaJoining = true;
+			gStaJoinStartMs = now;
+			gMdnsUp = false;
+			MDNS.end();
+			WiFi.softAPdisconnect(true);
+			WiFi.mode(WIFI_STA);
+			delay(50);
+			WiFi.setSleep(false);
+			WiFi.setAutoReconnect(true);
+			beginSta(radio);
+		}
+	}
 #else
 	(void)radio;
 #endif
@@ -131,6 +279,7 @@ void halRadioRead(RadioCache& cache) {
 	if (esp_wifi_get_mode(&mode) != ESP_OK || mode == WIFI_MODE_NULL) {
 		return;
 	}
+	cache.staFallback = gStaFallback;
 	IPAddress ip;
 	if (mode == WIFI_MODE_STA || (mode == WIFI_MODE_APSTA && WiFi.status() == WL_CONNECTED)) {
 		cache.connected = WiFi.status() == WL_CONNECTED;

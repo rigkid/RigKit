@@ -5,6 +5,18 @@
 
 // RIGKIT_ESP_WIFI: rig.io.wifi. Off means no radio and no page.
 
+// RIGKIT_ESP_WIFI_DEFAULT_MODE: boot radio mode when NVS has no saved host.radio section.
+//   0 = off (rig.io.wifi absent = off), 1 = ap, 2 = sta, 3 = ap-sta
+#ifndef RIGKIT_ESP_WIFI_DEFAULT_MODE
+#define RIGKIT_ESP_WIFI_DEFAULT_MODE 0
+#endif
+
+// RIGKIT_ESP_BODY_MAX: shared HTTP POST/PATCH body collector capacity in bytes.
+// Allocated in PSRAM when BOARD_HAS_PSRAM is defined.
+#ifndef RIGKIT_ESP_BODY_MAX
+#define RIGKIT_ESP_BODY_MAX 12288
+#endif
+
 // RIGKIT_ESP_ESPNOW: rigEspnow transport. Off means a send reports ESP-NOW is not in this build.
 
 // RIGKIT_ESP_A2DP: Classic Bluetooth audio sink. Original ESP32 only.

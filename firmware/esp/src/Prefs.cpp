@@ -85,16 +85,17 @@ bool radioMerge(Radio& radio, const std::string& json, std::string& err) {
 	}
 	const json::Value* values = host->find("values");
 	const json::Value* src = values ? values : host;
+	Radio next = radio;
 	if (const json::Value* mode = src->find("mode")) {
 		if (mode->type != json::Value::Type::String ||
-			!radioModeParse(mode->s.c_str(), radio.mode)) {
+			!radioModeParse(mode->s.c_str(), next.mode)) {
 			err = "mode must be off, ap, sta, or ap-sta";
 			return false;
 		}
 	}
 	if (const json::Value* ap = src->find("apSsid")) {
 		if (ap->type != json::Value::Type::String ||
-			!copyText(radio.apSsid, sizeof radio.apSsid, ap->s, "apSsid is too long", err)) {
+			!copyText(next.apSsid, sizeof next.apSsid, ap->s, "apSsid is too long", err)) {
 			if (err.empty()) {
 				err = "apSsid must be a string";
 			}
@@ -103,11 +104,30 @@ bool radioMerge(Radio& radio, const std::string& json, std::string& err) {
 	}
 	if (const json::Value* sta = src->find("staSsid")) {
 		if (sta->type != json::Value::Type::String ||
-			!copyText(radio.staSsid, sizeof radio.staSsid, sta->s, "staSsid is too long", err)) {
+			!copyText(next.staSsid, sizeof next.staSsid, sta->s, "staSsid is too long", err)) {
 			if (err.empty()) {
 				err = "staSsid must be a string";
 			}
 			return false;
+		}
+	}
+	if (const json::Value* hostName = src->find("hostname")) {
+		if (hostName->type != json::Value::Type::String ||
+			!copyText(next.hostname, sizeof next.hostname, hostName->s, "hostname is too long",
+					  err)) {
+			if (err.empty()) {
+				err = "hostname must be a string";
+			}
+			return false;
+		}
+		for (size_t i = 0; next.hostname[i]; ++i) {
+			const char c = next.hostname[i];
+			const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+							(c >= '0' && c <= '9') || c == '-';
+			if (!ok || (i == 0 && c == '-') || (next.hostname[i + 1] == '\0' && c == '-')) {
+				err = "hostname must use letters, digits, or inner hyphens";
+				return false;
+			}
 		}
 	}
 	if (const json::Value* channel = src->find("channel")) {
@@ -120,8 +140,9 @@ bool radioMerge(Radio& radio, const std::string& json, std::string& err) {
 			err = "channel must be 1-14";
 			return false;
 		}
-		radio.channel = n;
+		next.channel = n;
 	}
+	radio = next;
 	err.clear();
 	return true;
 }
@@ -131,6 +152,7 @@ std::string radioWrite(const Radio& radio) {
 	values.set("mode", json::Value::str(radioModeName(radio.mode)));
 	values.set("apSsid", json::Value::str(radio.apSsid));
 	values.set("staSsid", json::Value::str(radio.staSsid));
+	values.set("hostname", json::Value::str(radio.hostname));
 	values.set("channel", json::Value::number(radio.channel));
 	json::Value host = json::Value::obj();
 	host.set("host.radio", std::move(values));
@@ -154,12 +176,14 @@ std::string prefsResponse(const Radio& radio) {
 	fields.a.push_back(std::move(mode));
 	fields.a.push_back(field("apSsid", "AP name", "string"));
 	fields.a.push_back(field("staSsid", "Network", "string"));
+	fields.a.push_back(field("hostname", "Hostname (.local)", "string"));
 	fields.a.push_back(std::move(channel));
 
 	json::Value values = json::Value::obj();
 	values.set("mode", json::Value::str(radioModeName(radio.mode)));
 	values.set("apSsid", json::Value::str(radio.apSsid));
 	values.set("staSsid", json::Value::str(radio.staSsid));
+	values.set("hostname", json::Value::str(radio.hostname));
 	values.set("channel", json::Value::number(radio.channel));
 
 	json::Value section = json::Value::obj();

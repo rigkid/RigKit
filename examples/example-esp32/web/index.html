@@ -132,7 +132,7 @@ main {
 		<div id="prefs"></div>
 		<div id="panels"></div>
 	</div>
-	<p class="hint">When the radio is off this page is gone. Serial or Telnet (port 2323): radio ap. Live cache prefers WebSocket /ws.</p>
+	<p class="hint">When the radio is off this page is gone. Serial or Telnet (port 2323): radio off | ap | sta | status. Live cache prefers WebSocket /ws.</p>
 </main>
 <script type="module">
 /* RIG_UI_JS */
@@ -184,7 +184,8 @@ function setStatus(cache) {
 	if (!cache) return;
 	const radio = cache.radio || {};
 	const now = cache.espnow || {};
-	const parts = [radio.mode || "radio", radio.connected ? radio.ip || "up" : "down"];
+	const parts = [radio.mode || "radio", radio.staFallback ? "ap fallback" : (radio.connected ? radio.ip || "up" : "down")];
+	if (radio.staFallback && radio.ip) parts.push(radio.ip);
 	if (typeof radio.rssi === "number" && radio.mode && radio.mode.includes("sta")) {
 		parts.push(radio.rssi + " dBm");
 	}
@@ -233,7 +234,11 @@ async function boot() {
 		onPatch: (body) => sendJson("/api/preferences", "PATCH", body),
 		onStaPass: async (pass) => {
 			await sendJson("/api/sta-pass", "POST", { pass });
-			statusBar.set("password stored", "ok");
+			statusBar.set("STA password stored", "ok");
+		},
+		onApPass: async (pass) => {
+			await sendJson("/api/ap-pass", "POST", { pass });
+			statusBar.set(pass ? "AP password stored" : "AP set to open", "ok");
 		},
 		onError: (err) => statusBar.set(err.message, "err"),
 	});
