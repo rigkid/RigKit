@@ -60,18 +60,19 @@ std::string findPackManifestPath(const std::string& name) {
 	}
 
 	// Shipped next to the exe: <exeDir>/data/packs/<name>/pack.json
-	const fs::path deployed = fs::path(AppPaths::getDataDir()) / "packs" / name / "pack.json";
+	const fs::path deployed =
+		AppPaths::toPath(AppPaths::getDataDir()) / "packs" / AppPaths::toPath(name) / "pack.json";
 	std::error_code ec;
 	if (fs::is_regular_file(deployed, ec)) {
-		return deployed.lexically_normal().string();
+		return AppPaths::fromPath(deployed.lexically_normal());
 	}
 
 	// Dev / smoke: walk up from the exe looking for packs/<name>/pack.json
-	fs::path dir = fs::path(AppPaths::getExecutableDir());
+	fs::path dir = AppPaths::toPath(AppPaths::getExecutableDir());
 	for (int i = 0; i < 8 && !dir.empty(); ++i) {
-		const fs::path candidate = dir / "packs" / name / "pack.json";
+		const fs::path candidate = dir / "packs" / AppPaths::toPath(name) / "pack.json";
 		if (fs::is_regular_file(candidate, ec)) {
-			return candidate.lexically_normal().string();
+			return AppPaths::fromPath(candidate.lexically_normal());
 		}
 		const fs::path parent = dir.parent_path();
 		if (parent == dir) {
@@ -88,7 +89,7 @@ void applyPackManifestFile(rigkit::IPack& pack) {
 		return;
 	}
 	try {
-		std::ifstream f(path);
+		std::ifstream f(AppPaths::toPath(path));
 		if (!f.is_open()) {
 			return;
 		}
@@ -227,23 +228,25 @@ void rigkit::MPack::loadDefaultPacks() {
 void rigkit::MPack::scanPackDirectory(const std::string& directory) {
 	spdlog::info("Scanning pack directory: {}", directory);
 
-	if (!std::filesystem::exists(directory)) {
+	namespace fs = std::filesystem;
+	const fs::path dirPath = AppPaths::toPath(directory);
+	std::error_code ec;
+	if (!fs::exists(dirPath, ec)) {
 		spdlog::warn("Pack directory does not exist: {}", directory);
 		return;
 	}
 
-	for (const auto& entry : std::filesystem::directory_iterator(directory)) {
-		if (entry.is_directory()) {
-			std::string packPath = entry.path().string();
-			std::string packName = entry.path().filename().string();
-
-			// Check for pack.json manifest
-			std::ostringstream oss;
-			oss << packPath << "/pack.json";
-			std::string manifestPath = oss.str();
-			if (std::filesystem::exists(manifestPath)) {
-				spdlog::info("Found pack manifest: {}", manifestPath);
-				loadFromManifest(manifestPath);
+	for (const auto& entry : fs::directory_iterator(dirPath, ec)) {
+		if (ec) {
+			break;
+		}
+		std::error_code entryEc;
+		if (entry.is_directory(entryEc)) {
+			const fs::path manifestPath = entry.path() / "pack.json";
+			if (fs::exists(manifestPath, entryEc)) {
+				const std::string manifestStr = AppPaths::fromPath(manifestPath);
+				spdlog::info("Found pack manifest: {}", manifestStr);
+				loadFromManifest(manifestStr);
 			}
 		}
 	}
@@ -252,16 +255,18 @@ void rigkit::MPack::scanPackDirectory(const std::string& directory) {
 bool rigkit::MPack::loadPack(const std::string& path) {
 	spdlog::info("Loading pack from path: {}", path);
 
+	namespace fs = std::filesystem;
+	const fs::path packPath = AppPaths::toPath(path);
+	std::error_code ec;
+
 	// Try to load from manifest first
-	std::ostringstream oss1;
-	oss1 << path << "/pack.json";
-	std::string manifestPath = oss1.str();
-	if (std::filesystem::exists(manifestPath)) {
-		return loadFromManifest(manifestPath);
+	const fs::path manifestPath = packPath / "pack.json";
+	if (fs::exists(manifestPath, ec)) {
+		return loadFromManifest(AppPaths::fromPath(manifestPath));
 	}
 
 	// Single-file / DLL packs are not a host path - packs load via pack.json + static link.
-	if (std::filesystem::exists(path)) {
+	if (fs::exists(packPath, ec)) {
 		spdlog::warn("Direct pack file load unsupported (use pack.json / STATIC packs): {}", path);
 		return false;
 	}
@@ -293,7 +298,7 @@ bool rigkit::MPack::loadFromManifest(const std::string& path) {
 	spdlog::info("Loading pack from manifest: {}", path);
 
 	try {
-		std::ifstream f(path);
+		std::ifstream f(AppPaths::toPath(path));
 		if (!f.is_open()) {
 			spdlog::error("Could not open manifest file: {}", path);
 			return false;

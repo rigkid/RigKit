@@ -1,5 +1,7 @@
 #include "core/util/AppIcon.h"
 
+#include "core/util/AppPaths.h"
+
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -228,7 +230,7 @@ IconImage renderIdenticon(const bool cells[5][5], const unsigned char bg[3],
 
 std::vector<IconImage> loadIco(const std::string& path) {
 	std::vector<IconImage> icons;
-	std::ifstream in(path, std::ios::binary);
+	std::ifstream in(AppPaths::toPath(path), std::ios::binary);
 	if (!in) {
 		return icons;
 	}
@@ -343,7 +345,7 @@ bool writeIco(const std::string& path, const std::vector<IconImage>& icons) {
 		file.insert(file.end(), entry.begin(), entry.end());
 	}
 
-	std::ofstream out(path, std::ios::binary);
+	std::ofstream out(AppPaths::toPath(path), std::ios::binary);
 	if (!out) {
 		return false;
 	}

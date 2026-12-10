@@ -88,6 +88,7 @@ if(WIN32 AND NOT TARGET gen-app-icon)
 	add_executable(gen-app-icon
 		"${RIGKIT_ROOT}/tools/gen-app-icon/main.cpp"
 		"${RIGKIT_ROOT}/src/core/util/AppIcon.cpp"
+		"${RIGKIT_ROOT}/src/core/util/AppPaths.cpp"
 	)
 	target_include_directories(gen-app-icon PRIVATE "${RIGKIT_ROOT}/src")
 	set_target_properties(gen-app-icon PROPERTIES
@@ -131,6 +132,9 @@ else()
 endif()
 
 target_link_libraries(rigkit PRIVATE glfw)
+if(APPLE)
+	target_link_libraries(rigkit PRIVATE "-framework CoreFoundation")
+endif()
 
 # PUBLIC includes so nested hosts / pack STATIC libs get EnTT, GLM, etc.
 # (directory include_directories do not propagate across out-of-tree add_subdirectory).

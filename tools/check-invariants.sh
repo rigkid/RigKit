@@ -737,6 +737,20 @@ PY
 	fi
 fi
 
+# --- Host path & locale safety (src/) ------------------------------------------
+# Never mutate process locale (breaks float parsing and MSYS2/MinGW UTF-8),
+# never call throwing fs::canonical() or no-arg fs::current_path() in host src/.
+locale_hits="$(search '\b(std::locale|setlocale)[[:space:]]*\(' src || true)"
+if [[ -n "$locale_hits" ]]; then
+	hit "std::locale / setlocale in src/ — breaks decimal parsing and MSYS2/MinGW UTF-8"
+	echo "$locale_hits" >&2
+fi
+fs_throw_hits="$(search '(std::filesystem|fs)::(canonical[[:space:]]*\(|current_path[[:space:]]*\([[:space:]]*\))' src || true)"
+if [[ -n "$fs_throw_hits" ]]; then
+	hit "throwing fs::canonical() or no-arg fs::current_path() in src/ — use AppPaths / std::error_code"
+	echo "$fs_throw_hits" >&2
+fi
+
 if [[ "$FAIL" -ne 0 ]]; then
 	echo "" >&2
 	echo "Ten Commandments invariant check failed. See docs/contract/commandments.md" >&2

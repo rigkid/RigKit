@@ -6,6 +6,7 @@ rigkit_load_packs("${CONTRACT_SMOKE_MANIFEST}" CONTRACT_SMOKE_PACKS)
 
 add_executable(contract_smoke
 	main.cpp
+	test_app_paths.cpp
 	test_rigComponent.cpp
 	test_rigSystems.cpp
 	test_rigProject.cpp

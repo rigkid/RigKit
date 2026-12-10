@@ -1,7 +1,26 @@
 #pragma once
+#include <filesystem>
 #include <string>
+#include <string_view>
 
 namespace AppPaths {
+
+/// Convert a UTF-8 path string to std::filesystem::path without touching the
+/// process ANSI codepage on Windows. Direct passthrough on POSIX.
+std::filesystem::path toPath(std::string_view utf8);
+
+/// Convert std::filesystem::path to a UTF-8 string without touching the process
+/// ANSI codepage on Windows. Normalizes NFD to NFC on macOS when non-ASCII.
+std::string fromPath(const std::filesystem::path& p);
+
+/// Convert std::filesystem::path to a UTF-8 string with `/` separators
+/// (portable `.rig` / `.rigz` paths without Windows ANSI codepage conversion).
+std::string fromPathGeneric(const std::filesystem::path& p);
+
+/// Lexically normalize a UTF-8 path string: strips short Windows extended-length
+/// prefixes (`\\?\UNC\` to `\\`, `\\?\X:\` to `X:\`), preserves root slashes
+/// (`\\host\share`, `C:\`, `/`), and strips trailing separators on non-root paths.
+std::string normalizePath(std::string_view utf8);
 
 /// Call once at process start (from main argv) so all paths are exe-relative.
 /// On Windows also sets the console to UTF-8 so log lines keep their punctuation.

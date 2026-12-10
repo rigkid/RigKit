@@ -13,9 +13,10 @@ MSettings::MSettings() = default;
 
 bool MSettings::saveSettings(const rigkit::json& settings) {
 	const std::string settingsFile = AppPaths::getUserSettingsFile();
+	const auto settingsPath = AppPaths::toPath(settingsFile);
 	std::error_code ec;
-	std::filesystem::create_directories(std::filesystem::path(settingsFile).parent_path(), ec);
-	std::ofstream out(settingsFile);
+	std::filesystem::create_directories(settingsPath.parent_path(), ec);
+	std::ofstream out(settingsPath);
 	if (out.is_open()) {
 		out << settings.dump(2);
 		spdlog::info("[Settings] Saved settings to {}", settingsFile);
@@ -27,7 +28,7 @@ bool MSettings::saveSettings(const rigkit::json& settings) {
 
 bool MSettings::loadSettings(rigkit::json& outSettings) {
 	const std::string settingsFile = AppPaths::getUserSettingsFile();
-	std::ifstream in(settingsFile);
+	std::ifstream in(AppPaths::toPath(settingsFile));
 	if (!in.is_open()) {
 		spdlog::info("[Settings] No settings file found, using defaults");
 		outSettings = rigkit::json::object();

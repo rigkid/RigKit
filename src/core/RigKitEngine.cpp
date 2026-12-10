@@ -150,7 +150,7 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 		m_app->setEngine(this);
 		// Deployed app.json next to the exe - identity + default window before CLI/prefs.
 		{
-			std::ifstream in(AppPaths::getManifestPath());
+			std::ifstream in(AppPaths::toPath(AppPaths::getManifestPath()));
 			if (in) {
 				try {
 					json manifest;
