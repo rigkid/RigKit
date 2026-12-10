@@ -37,12 +37,34 @@ if(NOT TARGET imvarfont_core)
 	target_include_directories(imvarfont_core PUBLIC
 		$<BUILD_INTERFACE:${IMVARFONT_ROOT}>
 	)
-	# Include system FreeType headers for the compile. Do not link Freetype::Freetype
-	# - Relay already links PDF-Writer's bundled FreeType, and two FT copies collide.
+	# Include system FreeType headers for the compile. Defer linking FreeType
+	# until top-level configure ends: apps with rigPdfWrite bundle PDF-Writer's
+	# FreeType (linking both collides), while layout-only apps need system FT.
 	get_target_property(_ft_inc Freetype::Freetype INTERFACE_INCLUDE_DIRECTORIES)
 	if(_ft_inc)
 		target_include_directories(imvarfont_core PRIVATE ${_ft_inc})
 	endif()
+	function(_imvarfont_link_freetype)
+		if(NOT TARGET imvarfont_core)
+			return()
+		endif()
+		get_property(_ft_done GLOBAL PROPERTY IMVARFONT_FT_LINKED)
+		if(_ft_done)
+			return()
+		endif()
+		set_property(GLOBAL PROPERTY IMVARFONT_FT_LINKED TRUE)
+		if(TARGET FreeType)
+			target_link_libraries(imvarfont_core PUBLIC FreeType)
+		elseif(TARGET PDFHummus::FreeType)
+			target_link_libraries(imvarfont_core PUBLIC PDFHummus::FreeType)
+		else()
+			find_package(Freetype QUIET)
+			if(TARGET Freetype::Freetype)
+				target_link_libraries(imvarfont_core PUBLIC Freetype::Freetype)
+			endif()
+		endif()
+	endfunction()
+	cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _imvarfont_link_freetype)
 	target_compile_definitions(imvarfont_core PUBLIC RIGKIT_HAS_VARFONT=1)
 
 	find_package(PkgConfig QUIET)

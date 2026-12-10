@@ -19,6 +19,11 @@ set(RIGIMGUI_SYSTEM_FREETYPE OFF CACHE BOOL
 add_subdirectory("${RIGKIT_DIR}" "${CMAKE_BINARY_DIR}/rigkit")
 add_rigkit_application(SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 
+target_sources(example-pixelEditor PRIVATE
+	smoke/PixelEditorSmoke.cpp
+	batch/PixelEditorBatch.cpp
+)
+
 # Local image generation: pinned sd-cli next to the exe (cmake/FetchStableDiffusion.cmake).
 if(COMMAND rigsd_deploy)
 	rigsd_deploy(example-pixelEditor)

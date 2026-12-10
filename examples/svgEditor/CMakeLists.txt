@@ -14,6 +14,10 @@ endif()
 add_subdirectory("${RIGKIT_DIR}" "${CMAKE_BINARY_DIR}/rigkit")
 add_rigkit_application(SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 
+target_sources(example-svgEditor PRIVATE
+	smoke/SvgEditorSmoke.cpp
+)
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data" AND TARGET svgEditor)
 	add_custom_command(TARGET svgEditor POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy_directory

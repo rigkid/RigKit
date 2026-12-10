@@ -21,7 +21,7 @@ flowchart LR
   subgraph phase1 [Phase 1: Core Submodules]
     CS[rigSystems ComponentSerializers - done]
     CI[rigProject ContractImport - done]
-    MUI[rigImGui Mui]
+    MUI[rigImGui Mui - done]
   end
 
   subgraph phase2 [Phase 2: Ui Boundary Fixes]
@@ -71,20 +71,21 @@ Highest host-wide leverage: every RigKit app links these packs. Neither `rigSyst
 
 ### 1.3 `rigImGui` `Mui` class and hot header
 
-- [ ] Slim `packs/rigImGui/src/Mui.h` (798 lines, ~75 member fields, 14 `#include "Mui.h"` TUs plus downstream consumers via `rigImGui.h`) and split `packs/rigImGui/src/Mui.cpp` (2,810 lines, ~57 includes).
-- **Why pure `.cpp` sharding is not enough:** moving `Mui::*` method bodies into 4 `.cpp` files while leaving all 75 fields and value-member headers (`FileDialogs.h`, `StatusBar.h`, `ShortcutManager.h`, `TtfKern.h`, `Rulers.h`, `HostMenuBar.h`, `SlotPanel.h`) inside `Mui.h` does not stop rebuild cascades when private UI state changes.
-- **How (slim the header and ownership first, then split `.cpp`):**
-  1. **Cut `Mui.h` include fan-out:**
-     - Extract `UiPrefs`, `HostPanel`, `Notification`, and `Modal` into `packs/rigImGui/src/UiPrefs.h`, and extract `GizmoOp` into a tiny `GizmoOp.h` so `Handle2D.h` drops `#include "Mui.h"`.
-     - Remove `#include "HostMenuBar.h"` (already held by `std::unique_ptr`), `#include "Rulers.h"` (moves to `UiPrefs.h`), `#include "SlotPanel.h"` (forward-declare `SlotPanel` / `PanelSlot`), and `#include "core/json.h"` (unused in `Mui.h`).
-     - Check whether `rigImGui.h` can forward-declare `Mui` for callers that only register the pack.
-  2. **Move self-contained state off `Mui`:**
-     - Move `MSettings` file-browser persistence (`recentFiles`, `pinnedFolders`, `fileBrowserView`, `fileBrowserHidden`, lines 1776 to 1943) onto `FileDialogs` (which already owns the dialog state) instead of a `MuiFileBrowserPrefs.cpp` shard.
-     - Move private tool-rail hold/flyout state and workspace staging fields behind `std::unique_ptr` sub-objects (or `Mui::Impl`) so edits do not dirty `Mui.h`.
-  3. **Split remaining `Mui.cpp` subsystems** (following `MuiWorkspaces.cpp`) and list them in `packs/rigImGui/CMakeLists.txt`:
-     - `MuiToolRail.cpp` (`hasActiveToolRail`, `dockToolRail`, `renderToolRail`)
-     - `MuiStatusBar.cpp` (status bar and progress helpers)
-     - `MuiHostPanels.cpp` (`hostPanelTitle`, `ensureHostPanel`, `addHostPanel*`, `setFirstRunHostDockLayout`, `showPreferences`)
+- [x] Slim `packs/rigImGui/src/Mui.h` (798 to 652 lines, 23 to 17 `#include`s, 67 to 54 member fields) and split `packs/rigImGui/src/Mui.cpp` (2,810 to 1,459 lines, 49 to 34 `#include`s).
+- **Outcome:**
+  - **Cut `Mui.h` include fan-out:**
+    - Extracted `UiPrefs`, `HostPanel`, `Notification`, and `Modal` into `packs/rigImGui/src/UiPrefs.h` (114 lines, 7 includes; `Rulers.cpp` now includes `UiPrefs.h` instead of `Mui.h`).
+    - Extracted `GizmoOp` into `packs/rigImGui/src/GizmoOp.h` (8 lines, 0 includes) with `using GizmoOp = rigkit::GizmoOp;` on `Mui` for 100% source compatibility; `Handle2D.h` and `Handle2D.cpp` dropped `#include "Mui.h"`.
+    - Extracted `FileThumbnailPixels` and `FileThumbnailDecoder` into `packs/rigImGui/src/FileThumbnailTypes.h` (24 lines, 4 includes; included by `ThumbnailCache.h` and `Mui.h`).
+    - Moved `FileDialogs` and `TtfKern` behind `std::unique_ptr` on `Mui`, dropping `#include "FileDialogs.h"` (and transitively `imfilebrowser.h`, `ThumbnailCache.h`, `<filesystem>`, `<thread>`, `<mutex>`, `AppPaths.h`, `UiDpi.h`), `#include "TtfKern.h"`, `#include "HostMenuBar.h"`, `#include "Rulers.h"`, `#include "ImGuiStyleKit.h"`, `#include "core/json.h"`, `#include "core/util/View2D.h"`, `#include "ecs/PropertyReflection.h"`, and `<unordered_map>` from `Mui.h`.
+    - Kept `#include "Mui.h"` in `rigImGui.h` (20 sibling pack/example TUs include `rigImGui.h` without `Mui.h` and dereference `Mui*`), and kept `SlotPanel.h` / `StatusBar.h` / `ShortcutManager.h` / `MWindow.h` in `Mui.h` for downstream source compatibility (`rigPlotterUi`, `rigVectorUi`, `rigPixelUi`, `ufomat`).
+  - **Moved self-contained state off `Mui`:**
+    - Moved `MSettings` file-browser persistence (`recentFiles`, `pinnedFolders`, `fileBrowserView`, `fileBrowserShowHidden`, plus `bindSettings` and automatic sync on dialog changes) onto `FileDialogs`.
+    - Moved private tool-rail state (6 fields) into `Mui::ToolRailState` (`std::unique_ptr` with out-of-line deleter in `MuiToolRail.cpp`) and workspace staging state (9 fields plus ImGui `RigVisibility` settings callbacks) into `Mui::WorkspaceState` (`std::unique_ptr` with out-of-line deleter in `MuiWorkspaces.cpp`).
+  - **Split `Mui.cpp` subsystems** (registered in `packs/rigImGui/CMakeLists.txt`):
+    - `packs/rigImGui/src/MuiToolRail.cpp` (452 lines, 9 includes; owns `ToolRailState` and `IconsFontAwesome5.h`)
+    - `packs/rigImGui/src/MuiStatusBar.cpp` (567 lines, 10 includes; status bar, FPS chrome, and progress helpers)
+    - `packs/rigImGui/src/MuiHostPanels.cpp` (208 lines, 16 includes; isolates all 12 built-in host panel headers out of `Mui.cpp`)
 
 ## Phase 2: `*Ui` pack boundary violations and mega-panels
 
@@ -93,44 +94,31 @@ Coordinate with [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md)
 ### 2.1 `rigPixelUi` state and include cleanup (supersedes `rigPixelPlotterUi`)
 
 - [x] Replace the 9,825-line `rigPixelPlotterUi/src/PixelPlotterPanel.cpp` monolith: `packs/rigPixelUi` already ships modular panel TUs, a 176-line `PixelStepUiRegistry` (`StepUiGenerate/Image/Draw/Codex/Isf`), and zero `U_gladGlfw.h` / raw GL calls.
-- [ ] Finish cleaning the remaining `rigPixelUi` God-class and include smells:
-  1. **Trim copy-pasted includes:** `PixelUi.cpp` (2,261 lines), `PixelPanels.cpp` (1,764 lines), `PixelDocumentView.cpp` (1,268 lines), and `PixelTools.cpp` (279 lines) all repeat the same ~65-line `#include` preamble. Reduce each TU to only what it uses.
-  2. **Break up `PixelUi.h` (558 lines, ~120 fields):** group unrelated tool/panel state into cohesive owned structs (`CropToolState`, `XformToolState`, `SelectionToolState`, `BrushPanelState`, `GenImagePanelState`, `PixelSessionManager`) so editing one tool does not rebuild every `rigPixelUi` TU.
-  3. **Move remaining CPU-raster/texture helpers out of `*Ui`:** move `makeThumbTex` (CPU nearest-neighbor downsample + upload, currently inline in `PixelUiInternal.h`) and floating-selection overlay texture upload (`m_selOverlayTex` in `PixelDocumentView.cpp`) into `rigImage` / `rigPixel` so `rigPixelUi` only holds `TextureHandle`s and draws via `PresentImage.h`.
+- [x] Finish cleaning the remaining `rigPixelUi` God-class and include smells:
+  - **Moved preview/thumbnail/selection upload out of `*Ui`:** added `packs/rigPixel/src/PixelPreviewTex.{h,cpp}` (`makeThumbnailTexture`, `uploadPreviewRgba`, `destroyPreviewTexture`, `updateFloatingSelectionOverlay`); `packs/rigPixelUi/src/` now has zero `Image.h`, `U_gladGlfw.h`, `WebcamCapture.h`, raw GL calls, or CPU pixel upload loops.
+  - **Broke up `PixelUi.h`:** slimmed from 558 lines / 16 includes / 157 top-level fields to **454 lines / 11 includes / 33 top-level fields** via owned state structs in `PixelUiState.h` and TU-private `PixelUndoGestureState`.
+  - **Trimmed duplicated 81-include preamble:** `PixelUi.cpp` (29), `PixelPanels.cpp` (37), `PixelDocumentView.cpp` (21), `PixelTools.cpp` (9), `PixelBrushPanel.cpp` (22), `PixelColourPanel.cpp` (12). Verified with `example-pixelEditor` + `--smoke`.
 
 ### 2.2 `rigPlotterUi` bed view and toolpath panels
 
-- [ ] Clean up `packs/rigPlotterUi/src/PlotterMainView.cpp` (2,651 lines), `PlotterToolpath3DPanel.cpp`, and companion `PlotterToolPanel.cpp` (1,728 lines).
-- **Boundary and static-cache fixes first (move to `rigPlotter` / `rigImage`):**
-  - Replace the **three process-wide static GPU texture caches** in `PlotterMainView.cpp` (`placedImageCache()`, `stampPreviewTexCache()`, `workingRasterTexCache()`) with instanced per-document/per-view caches in `rigPlotter` (violates Commandment 6 instancing and `*Ui` GL boundary). Add a texture-filter helper in `rigImage` so `*Ui` never calls `glBindTexture` / `glTexParameteri`.
-  - Move `stampBag` CPU raster + upload (`PlotterMainView.cpp`, lines 473 to 646) to `packs/rigPlotter/src/PlotBedPaintRaster.cpp`.
-  - Deduplicate `gcode::preparePreviewPaths` + `plot::buildToolpath3D` (currently called across `PlotterMainView.cpp`, `PlotterToolpath3DPanel.cpp`, `PlotterOutputPanel.cpp`, and `PlotterPipelinePanel.cpp`) into one `rigPlotter` helper (`PlotToolpathOverlay2D.cpp`).
-  - Remove `#include "rendering/U_gladGlfw.h"` from **both** `PlotterMainView.cpp` and `PlotterToolpath3DPanel.cpp` (move the `glClearColor`/`glClear` in `PlotterToolpath3DPanel.cpp` lines 817 to 818 into the renderer/FBO path in `rigRender3D` or `rigPlotter`).
-- **Slim `PlotterMainView.h` and split TUs inside `packs/rigPlotterUi/src/`:**
-  - Extract tool/drag gesture state (~55 fields in `PlotterMainView.h`) into an owned interaction struct, then split:
-    - `PlotterMainViewDraw.cpp` (bed presentation stack: sheet, zones, baked path texture, overlays)
-    - `PlotterMainViewInteraction.cpp` (rulers, picking, workzone drag, pen/shape tools, gizmos)
-    - `PlotterMainView.cpp` (panel shell, selection/undo, menus)
-  - Optional follow-up: split `PlotterToolPanel.cpp` into `PlotterToolBrushUi.cpp`, `PlotterToolStampUi.cpp`, `PlotterToolLeadUi.cpp`.
+- [x] Clean up `packs/rigPlotterUi/src/PlotterMainView.cpp` (2,653 lines, 61 includes), `PlotterToolpath3DPanel.cpp`, and `PlotterMainView.h` (183 lines, 56 direct fields).
+- **Outcome:**
+  - Moved the three process-wide static GPU texture caches (`placedImageCache`, `stampPreviewTexCache`, `workingRasterTexCache`) into instanced `packs/rigPlotter/src/PlotBedTextureCache.{h,cpp}`, paint-overlay CPU raster/upload into `PlotBedPaintRaster.{h,cpp}`, and shared 2D/3D toolpath overlay prep into `PlotToolpathOverlay2D.{h,cpp}` + `PlotterPreviewPrep.h`.
+  - Removed `#include "rendering/U_gladGlfw.h"` and all raw GL calls from `packs/rigPlotterUi/src/` (`PlotterToolpath3DPanel.cpp` uses `Canvas::clear`).
+  - Slimmed `PlotterMainView.h` to 148 lines / 10 includes / 19 direct fields and split `PlotterMainView.cpp` into `PlotterMainView.cpp` (828 lines), `PlotterMainViewDraw.cpp` (379 lines), and `PlotterMainViewInteraction.cpp` (1,203 lines). Verified with `example-plotui`.
+  - Optional follow-up: split `PlotterToolPanel.cpp` (1,728 lines) into `PlotterToolBrushUi.cpp`, `PlotterToolStampUi.cpp`, `PlotterToolLeadUi.cpp`.
 
 ## Phase 3: Host examples and misplaced pack smokes
 
 ### 3.1 `ufomat` app and `rigFontComponent` data/code boundary
 
-- [ ] Fix **Commandment 4** violation first: `packs/rigFontComponent/src/FontFind.h` / `FontFind.cpp` live in the `*Component` DATA-ONLY pack but take `MEcs&` and run ECS queries/mutations (`rewriteImportedRefs`, `ensureNames`, `setKernPair`, `findGlyphByUnicode`). Move `FontFind` (and audit `FontCharsets`) into `packs/rigFont` (CODE pack) and update callers.
-- [ ] Split [../examples/ufomat/app.cpp](../examples/ufomat/app.cpp) (2,510 lines) into sibling panel TUs under `examples/ufomat/` (or promote reusable font panels into a `rigFontUi` pack if a second app needs them):
-  - `GlyphSurfacePanel.cpp` (lines 869 to 1553)
-  - `UfomatLayersSlot.cpp` (lines 345 to 719)
-  - `GlyphListPanel.cpp` (lines 172 to 338)
-  - `FontInfoPanel.cpp` (lines 721 to 867)
-  - `KernPanel.cpp` (lines 1795 to 1976)
-  - `UfomatPreview.cpp` (`drawShapedPreview`, `drawKernMetricsTable`, `PreviewPanel`, `FeaturesPanel`)
-  - `app.cpp` (thin `UfomatApp` bootstrap, UFO open/save, dock wiring)
+- [x] Fix **Commandment 4** violation first: moved `FontFind.{h,cpp}` and `FontCharsets.{h,cpp}` (`generateCharset(MEcs&, ...)`) out of data-only `packs/rigFontComponent` into `packs/rigFont` (CODE pack), leaving `rigFontComponent` 100% pure data, and wired `rigFont` into `packs/rigUfo`.
+- [x] Split [../examples/ufomat/app.cpp](../examples/ufomat/app.cpp) from 2,508 lines / 57 includes down to **488 lines / 35 includes** across sibling panel TUs (`GlyphSurfacePanel.cpp` 813, `UfomatLayersSlot.cpp` 428, `UfomatPreview.cpp` 294, `KernPanel.cpp` 271, `GlyphListPanel.cpp` 215, `FontInfoPanel.cpp` 174) plus a 30-line forward-declared `UfomatPanels.h`. Verified with `example-ufomat` (`--smoke`, `--smoke-ttf`), `ufo_smoke`, `example-shape`, and `example-fontFace`.
 
 ### 3.2 `example-pixelEditor` and `svgEditor` smoke harnesses
 
-- [ ] Extract `smoke/PixelEditorSmoke.cpp` and `batch/PixelEditorBatch.cpp` out of [../examples/example-pixelEditor/app.cpp](../examples/example-pixelEditor/app.cpp) (1,253 lines; ~910 lines are `runSmoke` and `runBatch`). Migrate pure pack checks into `packs/rigPixel/tools/` over time. Check whether `registerGenerateTool()` (LLM `generate_image` tool wiring) belongs in `rigGenImage` (under `#if defined(RIGKIT_HAS_RIGLLM)`) rather than an example TU so product apps do not copy-paste it.
-- [ ] Extract `smoke/SvgEditorSmoke.cpp` out of [../examples/svgEditor/app.cpp](../examples/svgEditor/app.cpp) (1,030 lines; ~660 lines are `runSmoke`), and move the raster trace regression tests (lines 732 to 1022) into the existing `packs/rigTrace/tools/trace_smoke.cpp` per Commandment 7.
+- [x] Extracted `smoke/PixelEditorSmoke.cpp` (758 lines), `batch/PixelEditorBatch.cpp` (222 lines), and `PixelEditorGenImageTool.cpp` (183 lines) out of [../examples/example-pixelEditor/app.cpp](../examples/example-pixelEditor/app.cpp), slimming `app.cpp` from 1,253 lines / 56 includes to **133 lines / 25 includes**. (`registerGenerateTool()` stays app-wired because it binds `rigPixel` capture + `rigColibri`/`rigLlm`; a future `rigGenImage` helper would take capture callbacks.) Verified with `example-pixelEditor --smoke`.
+- [x] Extracted `smoke/SvgEditorSmoke.cpp` (470 lines) out of [../examples/svgEditor/app.cpp](../examples/svgEditor/app.cpp), slimming `app.cpp` from 1,028 lines / 51 includes to **286 lines / 37 includes**, and moved the 4 pure raster trace regression checks (`unclassified square`, `hue merge`, `nested accents`, `bone + lock`) into `packs/rigTrace/tools/trace_smoke.cpp` per Commandment 7. Verified `example-svgEditor --smoke` (exit 0) and all 4 migrated checks in `trace_smoke`.
 
 ### 3.3 `example-kicadSch` document monolith (defer until active work)
 
@@ -141,16 +129,13 @@ Coordinate with [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md)
 
 Execute one pack repo per PR, ordered by rebuild and maintenance pain:
 
-- [ ] **`rigPixelFx`:** fix the 4x duplicated effect switches, not just file length.
-  1. Split `packs/rigPixelFx/src/PixelEffectSettings.h` (1,558 lines; 27 direct `#include`s across `rigPixelFx` and `rigPixelUi`) into per-family POD headers under `src/settings/` (`SettingsGenerate.h`, `SettingsImage.h`, `SettingsDraw.h`, `SettingsCodex.h`), keeping `PixelEffectSettings.h` as a thin umbrella only for callers that genuinely need all families.
-  2. Replace the four parallel giant switches in `packs/rigPixelFx/src/PixelEffectOptions.cpp` (4,527 lines: `defaultOptionsJson`, `encode*`/`decode*`, `appendDriveSlotsForStep`, `flushStepDriveSlots`) with a per-effect descriptor registry (mirroring `PixelStepUiRegistry` in `rigPixelUi`, or deriving drive slots from `GetProperties()` on each `*Settings` POD), registered from per-family TUs (`OptionsGenerate.cpp`, `OptionsImage.cpp`, `OptionsDraw.cpp`, `OptionsCodex.cpp`) plus `PixelEffectLegacyMigrate.cpp`.
-- [ ] **`rigPlotter` and `rigPdfWrite`:**
-  - In `packs/rigPlotter/src/VectorDoc.h` (593 lines), **replace the 26 direct component `#include`s with forward declarations** wherever methods return `ecs::C*` references — that is the actual rebuild bottleneck for `rigPlotter` and `rigPlotterUi` (pulling nested PODs into `VectorDocTypes.h` alone does not stop the cascade). Then split `VectorDoc.cpp` (2,426 lines) into `VectorDocLayers.cpp`, `VectorDocAssets.cpp`, `VectorDocRasters.cpp`, `VectorDocProjectIo.cpp`, and `VectorDocRebind.cpp` (preferring free `plot::*` functions over growing the `VectorDoc` class).
-  - Split `packs/rigPdfWrite/src/PdfEmit.cpp` (2,457 lines) into `PdfEmitPrimitives.cpp`, `PdfEmitText.cpp`, `PdfEmitMarks.cpp`, `PdfEmitPreflight.cpp` (keep preflight pure-data with zero `PDFWriter` / `VarFont` includes), and thin `PdfEmit.cpp`.
-- [ ] **`rigDxf`:** split `packs/rigDxf/src/DxfLoader.cpp` (3,544 lines; mixes `dxflib` reader, geometry conversion, path promotion, ASCII writer, and document ops) along clean dependency boundaries: keep `dxflib` headers private to `DxfAdapter.cpp` and `DxfWriter.cpp`, separate `DxfEntityGeom.cpp`, `DxfPathPromote.cpp`, `DxfDocumentOps.cpp`, and thin `DxfLoader.cpp`.
-- [ ] **`rigLayout`:** split `packs/rigLayout/src/LayoutCompose.cpp` (3,825 lines) along pipeline stages (`LayoutComposeStyles.cpp`, `LayoutComposeMasters.cpp`, `LayoutComposeWrap.cpp`, `LayoutComposePlace.cpp`, and thin `LayoutCompose.cpp`) with shared UTF-8 / measure helpers in one narrow internal header. Follow up on `LayoutCover.cpp` (1,672) and `LayoutOps.cpp` (1,600) by sub-domain.
-- [ ] **`rigPlotProcessors`:** replace the 22-branch `if/else if (id == ...)` chain in `packs/rigPlotProcessors/src/PipelineRunner.cpp` (2,032 lines) with a small static processor handler table (`id -> fn`) populated from processor-family TUs (`PipelineProcessorsGeom.cpp`, `PipelineProcessorsWave.cpp`, `PipelineProcessorsDash.cpp`) plus a narrow `PipelinePathUtil.h` and thin `PipelineRunner.cpp` dispatch.
-- [ ] **`rigNodeEditor`:** first fix the **Commandment 6** global (`Metrics g_m;` at file scope in `packs/rigNodeEditor/src/NodeEditorWindow.cpp`, line 68) by moving `Metrics` onto `NodeEditorWindow` (or passing `const Metrics&` per frame); then split `NodeEditorWindow.cpp` (1,635 lines) into `NodeEditorCanvas.cpp`, `NodeEditorMenus.cpp`, and thin `NodeEditorWindow.cpp`.
+- [x] **`rigPixelFx`:** split `packs/rigPixelFx/src/PixelEffectSettings.h` (1,558 -> 15-line umbrella) into `src/settings/Settings{Generate,Image,Draw,Codex}.h` (narrowing 26 of 27 internal consumers), and replaced the 4 parallel giant switches in `packs/rigPixelFx/src/PixelEffectOptions.cpp` (4,527 -> 485 lines) with `EffectOptionsRegistry` across `OptionsGenerate.cpp` (1,369), `OptionsImage.cpp` (1,574), `OptionsDraw.cpp` (825), `OptionsCodex.cpp` (244), and `PixelEffectLegacyMigrate.cpp` (153). Verified with `example-pixelEditor --smoke` (106 effects).
+- [x] **`rigPlotter` (`VectorDoc`):** slimmed `packs/rigPlotter/src/VectorDoc.h` from 32 to **9 `#include`s** (25 of 26 component/plot headers replaced with forward declarations + `VectorDocTypes.h`) and split `packs/rigPlotter/src/VectorDoc.cpp` (2,426 lines / 78 includes -> **244 lines / 18 includes**) across `VectorDocLayers.cpp` (487), `VectorDocAssets.cpp` (374), `VectorDocRasters.cpp` (604), `VectorDocProjectIo.cpp` (515), `VectorDocRebind.cpp` (319), and `VectorDocInternal.h` (43), fixing missing explicit includes across `rigPlotter`, `rigPlotterUi`, `rigVectorUi`, `rigDxf`, and `svgEditor`. Verified with `example-plot`, `plot_unit_smokes`, `stamp_smoke`, and `example-plotui`.
+- [x] **`rigPdfWrite`:** split `packs/rigPdfWrite/src/PdfEmit.cpp` (2,459 lines / 53 includes -> **546 lines / 24 includes**) into `PdfEmitPreflight.cpp` (344; verified zero `PDFWriter`/`VarFont`/FreeType transitive includes via `ninja -t deps`), `PdfEmitPrimitives.cpp` (949), `PdfEmitText.cpp` (432; isolates `RIGKIT_HAS_VARFONT`), `PdfEmitMarks.cpp` (195), and `PdfEmitInternal.h` (157), replacing 8 `thread_local` export globals with stack-local `PdfEmitState`. Verified with `example-pdf --smoke-pdf`.
+- [x] **`rigDxf`:** split `packs/rigDxf/src/DxfLoader.cpp` (3,544 lines / 23 includes -> **51 lines / 2 includes**) across `DxfEntityGeom.cpp` (951), `DxfAdapter.cpp` (881), `DxfWriter.cpp` (816), `DxfDocumentOps.cpp` (562), `DxfPathPromote.cpp` (365), and `DxfInternal.h` (107), isolating all `dxflib` (`dl_*.h`) headers exclusively to `DxfAdapter.cpp` and `DxfWriter.cpp`. Verified with `dxf_smoke` and `dxf_inspect`.
+- [x] **`rigLayout`:** split `packs/rigLayout/src/LayoutCompose.cpp` (3,825 lines / 32 includes -> **287 lines / 14 includes**) along pipeline stages (`LayoutComposeStyles.cpp` 650, `LayoutComposeMasters.cpp` 586, `LayoutComposeWrap.cpp` 1,230 isolating `<regex>`, `LayoutComposePlace.cpp` 1,002, and `LayoutComposeInternal.h` 310). Verified with `example-layout --smoke-layout`. Follow-up on `LayoutCover.cpp` (1,672) and `LayoutOps.cpp` (1,600) deferred until active work.
+- [x] **`rigPlotProcessors`:** replaced the 23-branch `if/else if (id == ...)` dispatch in `packs/rigPlotProcessors/src/PipelineRunner.cpp` (2,032 lines / 14 includes -> **166 lines / 5 includes**) with a static `ProcessorTable` (`id -> ProcessorEntry`) populated from processor-family TUs (`PipelineProcessorsGeom.cpp` 1,019, `PipelineProcessorsWave.cpp` 458, `PipelineProcessorsDash.cpp` 282) plus narrow internal `PipelinePathUtil.h` (60) and `PipelinePathUtil.cpp` (181). Verified with `example-plot` and `pipeline_smoke`.
+- [x] **`rigNodeEditor`:** removed Commandment 6 file-scope `Metrics g_m;` (now per-frame stack-local `NodeEditorMetrics` in `NodeEditorInternal.h` + per-instance `m_nodeWidth` on `NodeEditorWindow`) and split `packs/rigNodeEditor/src/NodeEditorWindow.cpp` from 1,635 lines / 30 includes down to **344 lines / 17 includes** across `NodeEditorCanvas.cpp` (891 lines) and `NodeEditorMenus.cpp` (393 lines). Verified with `example-nodes`, `node_smoke`, and `orbit_nav_smoke`.
 - [ ] **Defer until actively touching those packs:** `packs/rigTrace/src/Trace.cpp` (4,801; cohesive pipeline — split by stage when editing), `packs/rigVideo/src/WebcamCapture.cpp` (2,122; split `#ifdef _WIN32` MF/VFW vs Linux V4L2), `packs/rigVectorEditor/src/PathEditOps.cpp` (1,743), `packs/rigSvg/src/SvgLoader.cpp` (1,570), `packs/rigPlotter/src/PlotSerializers.cpp` (1,530), `packs/rigRender3D/src/SMeshPresent3D.cpp` (1,511), `packs/rigVectorUi/src/VectorDocumentCommands.cpp` (1,450), `packs/rigAssetUi/src/AssetBrowser.cpp` (1,292), and `packs/rigPlotterUi/src/PlotterResourcesPanel.cpp` (1,289).
 
 ## Leave alone (cohesive long files)

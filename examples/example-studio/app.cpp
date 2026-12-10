@@ -26,6 +26,7 @@
 #include "packs/rigVectorEditor/src/rigVectorEditor.h"
 #include "packs/rigVectorUi/src/rigVectorUi.h"
 #include "CPath.h"
+#include "CVectorDoc.h"
 #include "ParsedPathDoc.h"
 #include "PixelDoc.h"
 #include "VectorDoc.h"
