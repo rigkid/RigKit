@@ -11,7 +11,7 @@ Packs stay decoupled across three boundaries: **layer split** (data, code, chrom
 | Layer | Examples | Owns | Never owns |
 |-------|----------|------|------------|
 | **Data pack** (`*Component`, `rigColorspace`, `rigComposition`) | `rigComponent`, `rigPlotComponent`, `rigNodeComponent`, `rigPixelComponent` | Plain POD `C*` structs, `GetProperties()`, `registerComponent<T>`, pure helpers over that POD | Update/Draw systems, Dear ImGui / panels, GPU or window handles |
-| **Code pack** (engine, I/O, present, `*Edit`) | `rigSystems`, `rigRender3D`, `rigProject`, `rigPlotter`, `rigAudio`, `rigSvg`, `rigMeshEdit` | SUDE systems, `.rig` codecs, file/network/device I/O, GLES/Blend2D present, domain pipelines | Portable POD definitions belonging to a data pack, unguarded Dear ImGui (`#if defined(RIGKIT_HAS_RIGIMGUI)` only) |
+| **Code pack** (engine, I/O, present, `*Edit`) | `rigSystems`, `rig3D`, `rigRender3D`, `rigProject`, `rigPlotter`, `rigAudio`, `rigSvg`, `rigMeshEdit` | SUDE systems, `.rig` codecs, file/network/device I/O, GLES/Blend2D present, domain pipelines | Portable POD definitions belonging to a data pack, unguarded Dear ImGui (`#if defined(RIGKIT_HAS_RIGIMGUI)` only) |
 | **UI chrome pack** (`rigGui`, `rigImGui`, `rigImTui`, `*Ui`) | `rigGui`, `rigImGui`, `rigImTui`, `rigPlotterUi`, `rigVectorUi`, `rigLlmUi` | Toolkit-free shell state (`rigGui`), `IMui` fulfillment, dock panels, toolbars, viewport overlays | Scene rendering (GL shaders/FBOs, tessellation), portable POD definitions |
 
 ### 2. Host seams (`src/`)
@@ -33,7 +33,7 @@ Packs talk across pack boundaries through **registries** (function/codec tables)
 
 | Seam | Home | Filled by | Used by |
 |------|------|-----------|---------|
-| `ComponentSerializerRegistry` (`project::addSerializer<T>`) | **rigProject** | Code packs that fulfill each POD (`rigSystems`, `rigPlotter`, `rigLayout`, ...) | `.rig` document load / save (`rigProject` never includes domain headers) |
+| `ComponentSerializerRegistry` (`project::addSerializer<T>` on `MEcs::serializers()`) | Host `src/ecs/` (`MEcs`) | Code packs that fulfill each POD (`rigSystems`, `rig3D`, `rigPlotter`, `rigLayout`, ...) | `.rig` document load / save (`rigProject` walks the registry; never includes domain headers) |
 | `GuiShell` (`CommandRegistry`, `SurfaceRegistry`, `ActiveContext`, `PanelIds`) | **rigGui** | Apps and `*Ui` packs (toolkit-free; zero Dear ImGui / GL) | `rigImGui`, `rigImTui`, and web chrome — survives chrome swaps |
 
 **Capability registries (per-`MEcs` on `ecs.registry().ctx()`)**
@@ -84,7 +84,7 @@ Pick a home before writing systems or UI. Agents: [rigkit-data](../skills/rigkit
 
 A data pack is **components-first**, not “literally only `struct` files.” Allowed: `C*` PODs, `GetProperties`, `registerComponent`, pure helpers over the POD (graph construction, catalog shapes, flatten). Forbidden: Update/Draw systems, ImGui panels, GPU/window handles in components. Engines (e.g. PlotDoc) and editors stay in **code** packs.
 
-**Codec policy (hybrid).** A `.rig` codec is filed by the code pack that fulfills the PODs (floor PODs by `rigSystems`, CAD by `rigManifold`, node by `rigNode`, pixel by `rigPixel`, plotter by `rigPlotter`, layout/story/book by `rigLayout`, font by `rigFont`, pages by `rigProject`) - not by the data pack that registers the component. Named exceptions keep their codecs at home: **rigShowComponent** (no code pack), **rigColorspace** (its own domain home). Moving a codec requires a consumer list first: every app that loads the data pack without the code pack must be shown not to need document IO.
+**Codec policy (hybrid).** A `.rig` codec is filed by the code pack that fulfills the PODs (2D/spatial/sketch floor by `rigSystems`, 3D scene by `rig3D`, CAD by `rigManifold`, mesh-edit by `rigMeshEdit`, node by `rigNode`, pixel by `rigPixel`, plotter by `rigPlotter`, layout/story/book by `rigLayout`, font by `rigFont`, pages by `rigProject`) - not by the data pack that registers the component. Named exceptions keep their codecs at home: **rigShowComponent** (no code pack), **rigColorspace** (its own domain home). Moving a codec requires a consumer list first: every app that loads the data pack without the code pack must be shown not to need document IO. Apps that register **rigRender3D** / **rigMeshEdit** / **rigManifold** must also `registerPack` **rig3D** (CMake may nest-fetch it; runtime registration is still required).
 
 **Decisions on record:**
 - Transport PODs (`COscEndpoint`, `CNetworkIdentity`, `CSerial`, `CNetScan`, `CNetHost`, `COnChainArt`) stay in their code packs: session/transport state, no `.rig` codec, no second consumer. No shared IO data pack until one exists.
@@ -92,16 +92,15 @@ A data pack is **components-first**, not “literally only `struct` files.” Al
 - Layout bake markers (`CLayoutBake`, `CLayoutOverflowPage`, `CLayoutMasterItem`) are transient engine state in `rigLayout` - component types, never catalog names. `CLayoutTextVariable` stays registered (artist-editable folio tokens).
 - **rigColorspace** and **rigComposition** keep their shipped ids (no `Component` suffix). They are domain data homes; a rename breaks every consumer manifest for symmetry alone.
 
-Serialize from the **code** pack that fulfills the POD: `project::addSerializer<T>(...)` in that pack's `setup()`. Data packs announce the type (`ecs->registerComponent`). **rigProject** walks the registry and writes the document. Envelope PODs (`CPage`) live in **rigProjectComponent**. Floor sketch codecs live in **rigSystems**. Do not grow a kitchen-sink serializer list inside **rigProject**.
+Serialize from the **code** pack that fulfills the POD: `project::addSerializer<T>(...)` in that pack's `setup()`. Data packs announce the type (`ecs->registerComponent`). **rigProject** walks `MEcs::serializers()` and writes the document. Envelope PODs (`CPage`) live in **rigProjectComponent**. Floor sketch codecs live in **rigSystems**; 3D scene codecs live in **rig3D**. Do not grow a kitchen-sink serializer list inside **rigProject**.
 
 ```cpp
-#include "AddSerializer.h"
-#include "rigProject.h"
+#include "ecs/AddSerializer.h"
 
-// In the owning pack's setup(), after getPack succeeds:
-if (auto* doc = getPack<rigkit::rigProject>("rigProject")) {
+// In the owning pack's setup():
+if (auto* ecs = getEngine()->getECSManager()) {
 	rigkit::project::addSerializer<MyComponent>(
-		doc->serializer().registry(), "MyComponent", "x.rigkit.my_component",
+		ecs->serializers(), "MyComponent", "x.rigkit.my_component",
 		serializeMyComponent, deserializeMyComponent);
 	// Trivial cases:
 	// addBoolMemberSerializer<CSelectable, &CSelectable::enabled>(..., "enabled");

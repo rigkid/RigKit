@@ -16,6 +16,10 @@
 
 namespace rigkit {
 
+namespace project {
+class ComponentSerializerRegistry;
+}
+
 /// Logged once per data type whose fields never reach the inspector. Out of
 /// line so no header pulls a logger in behind it.
 void warnComponentHasNoProperties(const std::string& name);
@@ -69,6 +73,14 @@ class MEcs : public ISettings {
 	template <typename T> void registerComponent(const std::string& name, bool portable = true);
 
 	const std::vector<ComponentTypeInfo>& componentTypes() const { return m_componentCatalog; }
+
+	/**
+	 * @brief Named `.rig` component codecs registered by packs during setup.
+	 * @details Survives `clear()` and `exchangeDocument()`. ProjectSerializer and
+	 * ContractImport walk this table; packs call `project::addSerializer` on it.
+	 */
+	project::ComponentSerializerRegistry& serializers();
+	const project::ComponentSerializerRegistry& serializers() const;
 
 	bool hasRegisteredComponent(const ComponentTypeInfo& info, entt::entity entity) const;
 	std::vector<sProp> registeredProperties(const ComponentTypeInfo& info,
@@ -155,6 +167,7 @@ class MEcs : public ISettings {
 
 	std::vector<ComponentTypeInfo> m_componentCatalog;
 	std::vector<SystemEntry> m_systems;
+	std::unique_ptr<project::ComponentSerializerRegistry> m_serializers;
 	bool m_inDrawPhase = false;
 };
 

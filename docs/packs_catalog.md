@@ -20,7 +20,7 @@ In-org packs are separate remotes in the [rigkid](https://github.com/rigkid) org
 | **rigSystems** | [rigkid/rigSystems](https://github.com/rigkid/rigSystems) | Update/Draw systems over that data |
 | **rigProjectComponent** | [rigkid/rigProjectComponent](https://github.com/rigkid/rigProjectComponent) | Project envelope PODs (`CProject`, `CPage`, `FaceInsets`) - data pack |
 | **rigProject** | [rigkid/rigProject](https://github.com/rigkid/rigProject) | `.rig` document IO + deferred load/save (document = portable `.rig`, or `.rigz` when files travel with it; this pack writes the JSON) |
-| **rigGui** | [rigkid/rigGui](https://github.com/rigkid/rigGui) | Toolkit-free GUI shell (`GuiShell`): commands, active document context, panel IDs, workspaces, file dialogs, and opt-in `LayerModel`. Shared across `rigImGui`, `rigImTui`, and web chrome. |
+| **rigGui** | [rigkid/rigGui](https://github.com/rigkid/rigGui) | Toolkit-free GUI shell (`GuiShell`): commands, active document context, panel IDs, workspaces, file dialogs, opt-in `LayerModel`, and `rig.ui.*` `.rig` codecs (`CUiPanel` / `CUiGroup` / `CUiControl` / `CUiAction`). Shared across `rigImGui`, `rigImTui`, and web chrome. |
 | **rigImGui** | [rigkid/rigImGui](https://github.com/rigkid/rigImGui) | UI fulfillment (`IMui`); host shell; Properties catalog; presents visible `CUiPanel` surfaces; themes/fonts. Standard chrome: Toolbar (`registerToolAction`), Camera View, Host Layers/Scene, `StackListChrome` / `LayerEyeLock` for Layers-style stacks. Chrome labels apply TTF `kern` pairs (GPOS via `Mui::setChromeKernFn` / VarFont). |
 | **rigImTui** | [rigkid/rigImTui](https://github.com/rigkid/rigImTui) | GPU character-grid compositor `IMui` - cell chrome over a live GL present (Player/Viewer ImTui habit). Swap with **rigImGui** via Preferences > Interface (Chrome row) / `--tui` / `--imgui`. Not ggerganov/imtui. |
 | **rigGraphLayout** | [rigkid/rigGraphLayout](https://github.com/rigkid/rigGraphLayout) | Layered Sugiyama DAG layout over variable-sized boxes (`layoutDag`: top-left boxes + border-clipped edge polylines). Zero UI / GPU / PDF deps. Vendors the MIT core of CyberZHG/GraphLayout. |
@@ -29,7 +29,8 @@ In-org packs are separate remotes in the [rigkid](https://github.com/rigkid) org
 
 | Pack | Remote | Role |
 |------|--------|------|
-| **rigRender3D** | [rigkid/rigRender3D](https://github.com/rigkid/rigRender3D) | GLES mesh present over `CCamera` + `CMesh` |
+| **rig3D** | [rigkid/rig3D](https://github.com/rigkid/rig3D) | Portable 3D scene `.rig` codecs (`CMesh`, `CSpline3d`, `CNurbsSurface`, `CCamera`, `CLight`, `CRenderMaterial`, `CRenderEnvironment`). GL-free; **rigComponent** only. Register beside **rigRender3D** / **rigMeshEdit** / **rigManifold** consumers |
+| **rigRender3D** | [rigkid/rigRender3D](https://github.com/rigkid/rigRender3D) | GLES mesh present over `CCamera` + `CMesh` (depends on **rig3D**) |
 | **rigVaseRenderer** | [rigkid/rigVaseRenderer](https://github.com/rigkid/rigVaseRenderer) | VaseR GPU SDF strokes after [VASEr](https://tyt2y3.github.io/vaser-web/) - one quad per segment; GLES2 floor |
 | **rigObj** | [rigkid/rigObj](https://github.com/rigkid/rigObj) | Wavefront OBJ / `CMesh` (tinyobjloader) |
 | **rigAssimp** | [rigkid/rigAssimp](https://github.com/rigkid/rigAssimp) | Optional Assimp multi-format to `CMesh` (**leaf** - nothing depends on it; not Pi-default) |
@@ -61,7 +62,7 @@ Artist guide: [nodes.md](nodes.md).
 | Pack | Remote | Role |
 |------|--------|------|
 | **rigPlotComponent** | [rigkid/rigPlotComponent](https://github.com/rigkid/rigPlotComponent) | Plotter PODs (`CPaths` bags, layers, zones, pen, path-edit selection; commands are `CPath` from **rigComponent**) + per-`MEcs` `PlotFormatRegistry` / `PlotPipelineRegistry` (not ECS systems) |
-| **rigColorspace** | [rigkid/rigColorspace](https://github.com/rigkid/rigColorspace) | RGB + CMYK color POD, optional `ink`, paint fill/stroke refs, swatch library |
+| **rigColorspace** | [rigkid/rigColorspace](https://github.com/rigkid/rigColorspace) | RGB + CMYK color POD, optional `ink`, paint fill/stroke refs, swatch library, and SVG/paint modifier `.rig` codecs (`CPaintClip` / `CPaintMask` / `CPaintPattern` / `CPaintFilter` / ...) |
 | **rigCompositor** | [rigkid/rigCompositor](https://github.com/rigkid/rigCompositor) | FBO layer compositor - SVG blend modes + path masks |
 | **rigSvg** | [rigkid/rigSvg](https://github.com/rigkid/rigSvg) | SVG import/export / `ParsedPathDoc` / paints. Registers `.svg` on `PlotFormatRegistry` in `setup()` |
 | **rigViewWrite** | [rigkid/rigViewWrite](https://github.com/rigkid/rigViewWrite) | SVG of the focused view framing (`CViewFrame`). Leaf on **rigSvg** + **rigImGui**. G-code emit later. |
@@ -130,7 +131,7 @@ Product apps **RigSlicer** (mesh/STEP slice) and **FCG-Designer** (FullControl-s
 |------|--------|------|
 | **rigShowComponent** | [rigkid/rigShowComponent](https://github.com/rigkid/rigShowComponent) | Show deck + analysis PODs (`CVisualizer` / `CAudioAnalysis` / `CPictureAnalysis`). DATA ONLY. Files `rig.visualizer.deck`, `rig.audio.analysis`, and `rig.picture.analysis`. `packs/rigShowComponent/examples/visualizer` plays `.rig` presets. |
 | **rigVisionComponent** | [rigkid/rigVisionComponent](https://github.com/rigkid/rigVisionComponent) | Vision NPU request PODs (`CVisionDevice` / `CVisionModel` / `CVisionDetect` / `CVisionSegment` / `CVisionPose`). DATA ONLY. Speaks `rig.vision.*`. CODE leaf: **rigHailo** (HEF). Planned Pi LLM leaf: **rigHailoGenAI** (`hailo-ollama` on Pi 10H). |
-| **rigHailo** | [rigkid/rigHailo](https://github.com/rigkid/rigHailo) | Hailo NPU vision leaf (Pi 5 + AI HAT+ 2 Hailo-10H / AI HAT+ Hailo-8/8L): HEF arch compatibility, async HailoRT pose & detect inference, CPU letterbox / YOLOv8-pose / Hailo-NMS decoders, optional `rigNodeBus` `PoseBus` publish and `rigProject` `.rig` codecs. Honest unavailable status on desktop / no-HAT. Architecture: [ai-lanes.md](contract/ai-lanes.md). |
+| **rigHailo** | [rigkid/rigHailo](https://github.com/rigkid/rigHailo) | Hailo NPU vision leaf (Pi 5 + AI HAT+ 2 Hailo-10H / AI HAT+ Hailo-8/8L): HEF arch compatibility, async HailoRT pose & detect inference, CPU letterbox / YOLOv8-pose / Hailo-NMS decoders, `rig.vision.*` `.rig` codecs on `MEcs::serializers()`, and optional `rigNodeBus` `PoseBus` publish. Honest unavailable status on desktop / no-HAT. Architecture: [ai-lanes.md](contract/ai-lanes.md). |
 | **rigMusicComponent** | [rigkid/rigMusicComponent](https://github.com/rigkid/rigMusicComponent) | Music clock / transport PODs (`CMusicClock` / `CMusicTransport`). DATA ONLY. Speaks `rig.music.*`. Codecs file from **rigAudio**. |
 | **rigAnimComponent** | [rigkid/rigAnimComponent](https://github.com/rigkid/rigAnimComponent) | Tween / LFO / binding PODs (`CTween` / `CModLfo` / `CModBinding`). DATA ONLY. Advance and codecs are **rigSystems**. `CCurve` stays on **rigComponent**. |
 | **rigAudio** | [rigkid/rigAudio](https://github.com/rigkid/rigAudio) | Audio in and out (miniaudio). Owns `rigAudioBus` (zero-miniaudio target: `AudioBusValues` / `AudioSpectrum` / `CvBusValues`). Capture publishes there; playback `Mixer` renders `ISynth` sources, `AudioFile` voices, `ISendFx` sends; polled `BeatClock` follows `CMusicTransport`. **Trunk** for synth leaves and **rigScope**. No hard dep on **rigNode**. |

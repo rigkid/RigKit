@@ -5,6 +5,7 @@
 #include <memory>
 #include <sstream>
 
+#include "ecs/AddSerializer.h"
 #include "CAnchor.h"
 #include "CAnimBind.h"
 #include "CAnimClip.h"
@@ -27,6 +28,7 @@
 #include "CProject.h"
 #include "CRectangle.h"
 #include "CRelationship.h"
+#include "CRenderEnvironment.h"
 #include "CRenderMaterial.h"
 #include "CSelection.h"
 #include "CText.h"
@@ -154,7 +156,8 @@ project::ContractImportResult importWithPackCodecs(SpineFixture& f, const char* 
 	REQUIRE(packs != nullptr);
 	auto docPack = packs->getPack<rigProject>();
 	REQUIRE(docPack != nullptr);
-	return project::importContractJson(f.ecs(), jsonText, label, docPack->serializer().registry());
+	(void)docPack;
+	return project::importContractJson(f.ecs(), jsonText, label);
 }
 
 } // namespace
@@ -847,6 +850,107 @@ TEST_CASE("Contract import writes CUi* with resolved entity refs") {
 	CHECK(ecs.getComponent<ecs::CUiAction>(reset).actionId == "lfo.resetPhase");
 }
 
+TEST_CASE(
+	"Contract import resolves CUiGroup panel/parent and control/action group refs via rigGui") {
+	SpineFixture f;
+	auto& ecs = f.ecs();
+	const char* jsonText = R"({
+		"rig": "2.0.0",
+		"document": { "title": "ui-groups" },
+		"entities": [
+			{
+				"id": "ctrl-1",
+				"components": {
+					"rig.meta.named": { "name": "Knob" },
+					"rig.ui.control": {
+						"panel": "p-main",
+						"group": "g-sub",
+						"target": "t-lfo",
+						"propertyKey": "frequency",
+						"widget": "knob"
+					}
+				}
+			},
+			{
+				"id": "act-1",
+				"components": {
+					"rig.meta.named": { "name": "Go" },
+					"rig.ui.action": {
+						"panel": "p-main",
+						"group": "g-sub",
+						"actionId": "transport.play"
+					}
+				}
+			},
+			{
+				"id": "g-sub",
+				"components": {
+					"rig.meta.named": { "name": "Sub" },
+					"rig.ui.group": {
+						"panel": "p-main",
+						"parent": "g-root",
+						"orientation": "horizontal",
+						"collapsed": true
+					}
+				}
+			},
+			{
+				"id": "g-root",
+				"components": {
+					"rig.meta.named": { "name": "Root" },
+					"rig.ui.group": { "panel": "p-main", "order": 1 }
+				}
+			},
+			{
+				"id": "p-main",
+				"components": {
+					"rig.meta.named": { "name": "Main" },
+					"rig.ui.panel": { "role": "test.panel", "surface": "hud" }
+				}
+			},
+			{
+				"id": "t-lfo",
+				"components": {
+					"rig.meta.named": { "name": "Lfo" },
+					"rig.mod.lfo": { "waveform": "sine", "frequency": 2.0 }
+				}
+			}
+		]
+	})";
+	const auto result = importWithPackCodecs(f, jsonText, "ui-groups");
+	REQUIRE(result.ok);
+	CHECK(result.skipped.empty());
+
+	const auto panel = ecs.findEntity("Main");
+	const auto gRoot = ecs.findEntity("Root");
+	const auto gSub = ecs.findEntity("Sub");
+	const auto ctrl = ecs.findEntity("Knob");
+	const auto act = ecs.findEntity("Go");
+	const auto lfo = ecs.findEntity("Lfo");
+	REQUIRE(panel != entt::null);
+	REQUIRE(gRoot != entt::null);
+	REQUIRE(gSub != entt::null);
+	REQUIRE(ctrl != entt::null);
+	REQUIRE(act != entt::null);
+	REQUIRE(lfo != entt::null);
+
+	REQUIRE(ecs.hasComponent<ecs::CUiGroup>(gSub));
+	CHECK(ecs.getComponent<ecs::CUiGroup>(gSub).panel == entt::to_integral(panel));
+	CHECK(ecs.getComponent<ecs::CUiGroup>(gSub).parent == entt::to_integral(gRoot));
+	CHECK(ecs.getComponent<ecs::CUiGroup>(gSub).orientation ==
+		  ecs::CUiGroup::Orientation::Horizontal);
+	CHECK(ecs.getComponent<ecs::CUiGroup>(gSub).collapsed);
+
+	REQUIRE(ecs.hasComponent<ecs::CUiControl>(ctrl));
+	CHECK(ecs.getComponent<ecs::CUiControl>(ctrl).panel == entt::to_integral(panel));
+	CHECK(ecs.getComponent<ecs::CUiControl>(ctrl).group == entt::to_integral(gSub));
+	CHECK(ecs.getComponent<ecs::CUiControl>(ctrl).target == entt::to_integral(lfo));
+
+	REQUIRE(ecs.hasComponent<ecs::CUiAction>(act));
+	CHECK(ecs.getComponent<ecs::CUiAction>(act).panel == entt::to_integral(panel));
+	CHECK(ecs.getComponent<ecs::CUiAction>(act).group == entt::to_integral(gSub));
+}
+
 TEST_CASE("Contract import resolves anim references from document ids to entity names") {
 	SpineFixture f;
 	auto& ecs = f.ecs();
@@ -895,4 +999,141 @@ TEST_CASE("Contract import resolves anim references from document ids to entity 
 
 	REQUIRE(ecs.hasComponent<ecs::CTween>(bind));
 	CHECK(ecs.getComponent<ecs::CTween>(bind).target == "Fill");
+}
+
+TEST_CASE("Contract import resolves render material albedoMap and environment hdri via rig3D") {
+	SpineFixture f;
+	auto& ecs = f.ecs();
+	const char* jsonText = R"({
+		"rig": "1.4.0",
+		"document": { "title": "pbr-refs" },
+		"entities": [
+			{
+				"id": "sky-env",
+				"components": {
+					"rig.render.environment": { "hdri": "sky-hdr", "intensity": 1.75 }
+				}
+			},
+			{
+				"id": "sky-hdr",
+				"components": {
+					"rig.media.asset_ref": { "kind": "image", "path": "env/sky.hdr" }
+				}
+			},
+			{
+				"id": "albedo-tex",
+				"components": {
+					"rig.media.asset_ref": { "kind": "image", "path": "tex/albedo.png" }
+				}
+			},
+			{
+				"id": "hero",
+				"components": {
+					"rig.spatial.transform": {},
+					"rig.geometry.mesh": {
+						"mode": "triangles",
+						"positions": [0,0,0, 1,0,0, 0,1,0],
+						"indices": [0, 1, 2]
+					},
+					"rig.render.material": {
+						"albedoRgb": [0.9, 0.7, 0.5],
+						"albedoMap": "albedo-tex",
+						"metallic": 0.25,
+						"roughness": 0.6
+					}
+				}
+			}
+		]
+	})";
+	const auto result = importWithPackCodecs(f, jsonText, "pbr-refs");
+	REQUIRE(result.ok);
+	CHECK(result.skipped.empty());
+
+	auto envView = ecs.view<ecs::CRenderEnvironment>();
+	REQUIRE(envView.begin() != envView.end());
+	const auto& env = envView.get<ecs::CRenderEnvironment>(*envView.begin());
+	CHECK(env.intensity == doctest::Approx(1.75f));
+	REQUIRE(ecs.registry().valid(env.hdri));
+	REQUIRE(ecs.hasComponent<ecs::CAssetRef>(env.hdri));
+	CHECK(ecs.getComponent<ecs::CAssetRef>(env.hdri).path == "env/sky.hdr");
+
+	auto matView = ecs.view<ecs::CRenderMaterial>();
+	REQUIRE(matView.begin() != matView.end());
+	const auto& mat = matView.get<ecs::CRenderMaterial>(*matView.begin());
+	CHECK(mat.metallic == doctest::Approx(0.25f));
+	CHECK(mat.roughness == doctest::Approx(0.6f));
+	REQUIRE(ecs.registry().valid(mat.albedoMap));
+	REQUIRE(ecs.hasComponent<ecs::CAssetRef>(mat.albedoMap));
+	CHECK(ecs.getComponent<ecs::CAssetRef>(mat.albedoMap).path == "tex/albedo.png");
+}
+
+TEST_CASE("custom ecs.serializers codec imports without appearing in skipped") {
+	SpineFixture f;
+	auto& ecs = f.ecs();
+
+	struct CSmokeMarker {
+		float value = 0.f;
+	};
+	ecs.registerComponent<CSmokeMarker>("SmokeMarker", true);
+	project::addSerializer<CSmokeMarker>(
+		ecs.serializers(), "SmokeMarker", "x.rigkit.smoke_marker",
+		[](entt::registry& reg, entt::entity e, project::ordered_json& j) {
+			if (!reg.all_of<CSmokeMarker>(e)) {
+				return false;
+			}
+			j["value"] = reg.get<CSmokeMarker>(e).value;
+			return true;
+		},
+		[](entt::registry& reg, entt::entity e, const project::ordered_json& j) {
+			CSmokeMarker m;
+			if (j.contains("value") && j["value"].is_number()) {
+				m.value = j["value"].get<float>();
+			}
+			reg.emplace_or_replace<CSmokeMarker>(e, m);
+			return true;
+		});
+
+	REQUIRE(ecs.serializers().hasSchema("x.rigkit.smoke_marker"));
+
+	const char* jsonText = R"({
+		"rig": "1.4.0",
+		"document": { "title": "custom-codec" },
+		"entities": [
+			{
+				"id": "marked",
+				"components": {
+					"rig.spatial.transform": {},
+					"x.rigkit.smoke_marker": { "value": 42.5 }
+				}
+			}
+		]
+	})";
+	const auto result = importWithPackCodecs(f, jsonText, "custom-codec");
+	REQUIRE(result.ok);
+	for (const auto& skip : result.skipped) {
+		CHECK(skip.find("x.rigkit.smoke_marker") == std::string::npos);
+	}
+
+	const auto marked = ecs.findEntity("marked");
+	REQUIRE(marked != entt::null);
+	REQUIRE(ecs.hasComponent<CSmokeMarker>(marked));
+	CHECK(ecs.getComponent<CSmokeMarker>(marked).value == doctest::Approx(42.5f));
+}
+
+TEST_CASE("ecs.serializers survives clear and exchangeDocument") {
+	SpineFixture f;
+	auto& ecs = f.ecs();
+	REQUIRE(ecs.serializers().hasSchema("rig.spatial.transform"));
+	const auto before = ecs.serializers().serializers().size();
+	REQUIRE(before > 0);
+
+	ecs.createEntity("temp");
+	ecs.clear();
+	CHECK(ecs.serializers().serializers().size() == before);
+	CHECK(ecs.serializers().hasSchema("rig.spatial.transform"));
+
+	EcsDocument parked;
+	ecs.exchangeDocument(parked);
+	CHECK(ecs.serializers().serializers().size() == before);
+	CHECK(ecs.serializers().hasSchema("rig.spatial.transform"));
 }

@@ -27,6 +27,7 @@ target_link_libraries(example-stage-play PRIVATE
 	rigSystems
 	rigProject
 	rigProjectComponent
+	rig3D
 	rigRender3D
 	rigSimComponent
 	rigPhysics
@@ -43,6 +44,7 @@ target_include_directories(example-stage-play PRIVATE
 	"${RIGKIT_DIR}/packs/rigSystems/src"
 	"${RIGKIT_DIR}/packs/rigProject/src"
 	"${RIGKIT_DIR}/packs/rigProjectComponent/src"
+	"${RIGKIT_DIR}/packs/rig3D/src"
 	"${RIGKIT_DIR}/packs/rigRender3D/src"
 	"${RIGKIT_DIR}/packs/rigSimComponent/src"
 	"${RIGKIT_DIR}/packs/rigPhysics/src"
@@ -94,6 +96,7 @@ target_link_libraries(example-stage-tests PRIVATE
 	rigSystems
 	rigProject
 	rigProjectComponent
+	rig3D
 	rigSimComponent
 )
 target_include_directories(example-stage-tests PRIVATE
@@ -105,6 +108,7 @@ target_include_directories(example-stage-tests PRIVATE
 	"${RIGKIT_DIR}/packs/rigSystems/src"
 	"${RIGKIT_DIR}/packs/rigProject/src"
 	"${RIGKIT_DIR}/packs/rigProjectComponent/src"
+	"${RIGKIT_DIR}/packs/rig3D/src"
 	"${RIGKIT_DIR}/packs/rigSimComponent/src"
 	"${RIGKIT_DIR}/packs/rigRender3D/src"
 	"${RIGKIT_DIR}/third_party/doctest"

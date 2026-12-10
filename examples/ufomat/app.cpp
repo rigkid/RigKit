@@ -2271,8 +2271,7 @@ void UfomatApp::loadContractDemo() {
 		return;
 	}
 	const std::string jsonPath = AppPaths::joinPath(AppPaths::getDataDir(), "font-ufo.json");
-	auto imported =
-		rigkit::project::importContractFile(*ecs, jsonPath, doc->serializer().registry());
+	auto imported = rigkit::project::importContractFile(*ecs, jsonPath);
 	if (!imported.ok) {
 		spdlog::warn("UFOMAT - could not import {}", jsonPath);
 		return;
@@ -2331,8 +2330,7 @@ bool UfomatApp::runSmoke() {
 	const std::string jsonPath = AppPaths::joinPath(AppPaths::getDataDir(), "font-ufo.json");
 	const auto ufoDir = (std::filesystem::temp_directory_path() / "ufomat-smoke.ufo").string();
 	std::string err;
-	const bool ok = rigkit::ufo::roundtripFromContractJson(*ecs, doc->serializer().registry(),
-														   jsonPath, ufoDir, &err);
+	const bool ok = rigkit::ufo::roundtripFromContractJson(*ecs, jsonPath, ufoDir, &err);
 	if (!ok) {
 		spdlog::error("UFOMAT --smoke failed: {}", err);
 		return false;
@@ -2357,8 +2355,7 @@ bool UfomatApp::runVarSmoke() {
 		return false;
 	}
 	const std::string jsonPath = AppPaths::joinPath(AppPaths::getDataDir(), "font-var.json");
-	auto imported =
-		rigkit::project::importContractFile(*ecs, jsonPath, doc->serializer().registry());
+	auto imported = rigkit::project::importContractFile(*ecs, jsonPath);
 	if (!imported.ok) {
 		spdlog::error("UFOMAT --smoke var import failed: {}", imported.error);
 		return false;

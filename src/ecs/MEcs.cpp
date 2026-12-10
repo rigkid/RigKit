@@ -5,6 +5,8 @@
 
 #include <spdlog/spdlog.h>
 
+#include "ecs/ComponentSerializerRegistry.h"
+
 namespace rigkit {
 
 void warnComponentHasNoProperties(const std::string& name) {
@@ -15,10 +17,19 @@ void warnComponentHasNoProperties(const std::string& name) {
 
 MEcs::MEcs() {
 	m_eventSystem = std::make_unique<rigkit::ecs::SEvent>();
+	m_serializers = std::make_unique<project::ComponentSerializerRegistry>();
 }
 
 MEcs::~MEcs() {
 	clear();
+}
+
+project::ComponentSerializerRegistry& MEcs::serializers() {
+	return *m_serializers;
+}
+
+const project::ComponentSerializerRegistry& MEcs::serializers() const {
+	return *m_serializers;
 }
 
 entt::entity MEcs::createEntity(const std::string& name) {

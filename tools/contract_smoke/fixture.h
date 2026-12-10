@@ -11,8 +11,10 @@
 #include "ecs/MEcs.h"
 #include "ecs/PropertyReflection.h"
 #include "SmokeApp.h"
+#include "rig3D.h"
 #include "rigAnimComponent.h"
 #include "rigComponent.h"
+#include "rigGui.h"
 #include "rigProject.h"
 #include "rigProjectComponent.h"
 #include "rigSystems.h"
@@ -44,6 +46,8 @@ struct SpineFixture {
 		packs->registerPack<rigComponent>();
 		packs->registerPack<rigAnimComponent>();
 		packs->registerPack<rigSystems>();
+		packs->registerPack<rig3D>();
+		packs->registerPack<rigGui>();
 		packs->registerPack<rigProjectComponent>();
 		packs->registerPack<rigProject>();
 		REQUIRE(packs->initAll());

@@ -2,6 +2,7 @@
 # Columns: name<TAB>url<TAB>ref
 # Private packs stay out of this list until they graduate to public.
 # Full inventory: docs/packs_catalog.md. Policy: packs/README.md (visibility).
+rig3D	https://github.com/rigkid/rig3D.git	main
 rigAbletonLink	https://github.com/rigkid/rigAbletonLink.git	main
 rigAcp	https://github.com/rigkid/rigAcp.git	main
 rigAnimComponent	https://github.com/rigkid/rigAnimComponent.git	main

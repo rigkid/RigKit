@@ -19,9 +19,11 @@
 #include "CSphere.h"
 #include "CStagePrefab.h"
 #include "CTransform.h"
+#include "ComponentSerializers.h"
 #include "ContractImport.h"
 #include "DocumentEnvelope.h"
 #include "ProjectSerializer.h"
+#include "SceneSerializers.h"
 #include "SpatialFrameConvert.h"
 #include "StageScene.h"
 #include "SurfaceIbl.h"
@@ -154,7 +156,8 @@ TEST_CASE("spatial frame conversion: Blender RH and Unreal LH to RigKit native 3
 	const auto native = CSpatialFrame::native3D("m");
 
 	// Blender: RH, +Z up, +Y forward, m, ccw -> RigKit: RH, +Y up, -Z forward, m, ccw.
-	const auto blenderConv = rigkit::project::makeFrameConversion(CSpatialFrame::blender3D(), native);
+	const auto blenderConv =
+		rigkit::project::makeFrameConversion(CSpatialFrame::blender3D(), native);
 	CHECK_FALSE(blenderConv.identity);
 	CHECK(blenderConv.det == doctest::Approx(1.f));
 	CHECK(blenderConv.scale == doctest::Approx(1.f));
@@ -238,8 +241,11 @@ TEST_CASE("ContractImport converts Unreal LH scene and reverses CW triangle wind
 	})";
 
 	rigkit::MEcs ecs;
+	rigkit::project::registerComponentSerializers(ecs.serializers());
+	rigkit::scene::registerSceneSerializers(ecs.serializers());
 	const auto res = rigkit::project::importContractJson(ecs, unrealDoc, "unreal-probe");
 	REQUIRE(res.ok);
+	CHECK(res.skipped.empty());
 	const auto triIt = res.entities.find("tri");
 	REQUIRE(triIt != res.entities.end());
 	const auto& xf = ecs.getComponent<rigkit::ecs::CTransform>(triIt->second);
@@ -259,7 +265,8 @@ TEST_CASE("ContractImport converts Unreal LH scene and reverses CW triangle wind
 	CHECK(frame == rigkit::ecs::CSpatialFrame::native3D("m"));
 }
 
-TEST_CASE("ProjectSerializer emits RigWorks 2.0.0 without defaultUnit and with explicit frame/anchor") {
+TEST_CASE(
+	"ProjectSerializer emits RigWorks 2.0.0 without defaultUnit and with explicit frame/anchor") {
 	rigkit::MEcs ecs;
 	auto docEntity = ecs.createEntity("project");
 	rigkit::ecs::CProject doc;
@@ -275,7 +282,7 @@ TEST_CASE("ProjectSerializer emits RigWorks 2.0.0 without defaultUnit and with e
 	ecs.addComponent(pageEntity, page);
 
 	rigkit::project::ProjectSerializer serializer;
-	rigkit::project::registerPageSerializers(serializer.registry());
+	rigkit::project::registerPageSerializers(ecs.serializers());
 	std::string out;
 	REQUIRE(serializer.saveToString(ecs, out));
 
@@ -368,10 +375,11 @@ TEST_CASE("ContractImport converts skeletal anim and unparented siblings on fore
 	})";
 
 	rigkit::MEcs ecs;
-	rigkit::project::ComponentSerializerRegistry codecs;
-	rigkit::anim::registerProjectSerializers(codecs);
+	rigkit::project::registerComponentSerializers(ecs.serializers());
+	rigkit::scene::registerSceneSerializers(ecs.serializers());
+	rigkit::anim::registerProjectSerializers(ecs.serializers());
 
-	const auto res = rigkit::project::importContractJson(ecs, blenderRig, "blender-rig", codecs);
+	const auto res = rigkit::project::importContractJson(ecs, blenderRig, "blender-rig");
 	REQUIRE(res.ok);
 	CHECK(res.skipped.empty());
 

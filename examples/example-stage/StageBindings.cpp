@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <unordered_map>
 
 #if defined(RIGPYTHON_HAS_EMBED)
@@ -338,7 +340,18 @@ bool runScripts(rigkit::MEcs& ecs, rigkit::rigPython& py, float dt, std::string*
 		}
 		auto& load = gLoads[static_cast<std::uint32_t>(entity)];
 		if (!load.loaded || mtime != load.mtime) {
-			if (!py.runFile(path)) {
+			std::ifstream in(AppPaths::toPath(path), std::ios::binary);
+			if (!in) {
+				if (err) {
+					*err = "cannot open " + path;
+				}
+				return false;
+			}
+			std::ostringstream ss;
+			ss << in.rdbuf();
+			// Evaluate in __main__ so top-level state and `update(dt)` persist
+			// for the per-frame eval below (`rigPython::runFile` runs isolated).
+			if (!py.eval(ss.str())) {
 				if (err) {
 					*err = py.lastError();
 				}

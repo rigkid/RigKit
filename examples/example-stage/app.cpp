@@ -5,6 +5,7 @@
 #include "core/pack/MPack.h"
 #include "core/util/AppPaths.h"
 #include "core/util/CommandLineArgs.h"
+#include "packs/rig3D/src/rig3D.h"
 #include "packs/rigAnimComponent/src/rigAnimComponent.h"
 #include "packs/rigAssimp/src/rigAssimp.h"
 #include "packs/rigComponent/src/rigComponent.h"
@@ -248,8 +249,7 @@ bool StageApp::openDocument(const std::string& path) {
 					  m_package.error.empty() ? "package open failed" : m_package.error, path);
 		return false;
 	}
-	const auto result = rigkit::project::importContractFile(*ecs, m_package.rigPath,
-															m_document->serializer().registry());
+	const auto result = rigkit::project::importContractFile(*ecs, m_package.rigPath);
 	if (!result.ok) {
 		spdlog::error("stage open: {} ({})", result.error.empty() ? "import failed" : result.error,
 					  m_package.rigPath);
@@ -525,6 +525,7 @@ void StageApp::setup() {
 	packs->registerPack<rigkit::rigProjectComponent>();
 	packs->registerPack<rigkit::rigProject>();
 	packs->registerPack<rigkit::rigSystems>();
+	packs->registerPack<rigkit::rig3D>();
 	packs->registerPack<rigkit::rigRender3D>();
 	packs->registerPack<rigkit::rigSimComponent>();
 	packs->registerPack<rigkit::rigPhysics>();

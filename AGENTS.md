@@ -117,7 +117,8 @@ See [docs/authoring.md](docs/authoring.md).
 | Music clock / transport PODs | **rigMusicComponent** - DATA ONLY (`CMusicClock`, `CMusicTransport`) |
 | Tween / LFO / binding PODs | **rigAnimComponent** - DATA ONLY (`CTween`, `CModLfo`, `CModBinding`) |
 | Update/Draw systems over that data | **rigSystems** - CODE ONLY |
-| GLES mesh present (`CCamera` + `CMesh`) | **rigRender3D** - CODE ONLY |
+| 3D scene `.rig` codecs (`CMesh`, camera, light, material, …) | **rig3D** - CODE ONLY (GL-free; **rigComponent** data only) |
+| GLES mesh present (`CCamera` + `CMesh`) | **rigRender3D** - CODE ONLY (depends on **rig3D**) |
 | Wavefront OBJ / `CMesh` | **rigObj** - CODE / IO (tinyobjloader) |
 | Assimp multi-format to `CMesh` | **rigAssimp** - CODE / IO, **leaf** (nothing depends on it; app opt-in) |
 | Image-generation request PODs | **rigGenImageComponent** - DATA ONLY (`CGenImageJob`, `rig.genimage.request` + `.rig` codec) |

@@ -14,7 +14,7 @@ Unknown apps are new documents and packs. They register POD, systems, and named 
 |------|------|--------|
 | **Floor** | `RigKitEngine`, `MEcs`, `MPack`, `MRendering`, `MCanvas`, `MSettings`, GLFW window, default `OpenGLRenderer` | No. EnTT vs ESP POD is a compile target, not a virtual base. |
 | **Seam** | `IApp`, `IPack`, `IMui`, `IRenderer`, `ISettings` | Yes, or more than one fulfillment exists / is expected. |
-| **Register** | `MEcs::registerComponent` / `registerSystem`, `RendererRegistry`, `project::addSerializer`, `registerUiChrome` | How packs add behavior without a virtual forest. |
+| **Register** | `MEcs::registerComponent` / `registerSystem`, `MEcs::serializers()` (`project::addSerializer`), `RendererRegistry`, `registerUiChrome` | How packs add behavior without a virtual forest. `ComponentSerializerRegistry` lives on `MEcs` (`src/ecs/`); packs file codecs in `setup()` via `ecs->serializers()` with no `rigProject` lookup. |
 
 `M*` stays (managers only). Do not add `IEngine`, `IEcs`, `IPackManager`, `IRendering`, `ICanvas`, `IInput`, or `IWindowing`. Wrapping the floor freezes it: the next real change becomes a breaking interface change.
 
