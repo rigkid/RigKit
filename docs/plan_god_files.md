@@ -53,17 +53,15 @@ Highest host-wide leverage: every RigKit app links these packs, and both `Compon
 
 ### 1.1 `rigSystems` serializer rebuild bottleneck
 
-- [ ] Split `packs/rigSystems/src/ComponentSerializers.cpp` (2,888 lines; pulls in ~52 `rigComponent` headers in one TU).
-- Keep `packs/rigSystems/src/ComponentSerializers.h` unchanged. Split into domain TUs wired from `ComponentSerializersRegister.cpp` via pack-private `register*Serializers(ComponentSerializerRegistry&)` helpers (no new virtual abstraction):
-  - `ComponentSerializersSpatial.cpp` (transform, spatial frame, relationship, anchor, group, layer, camera, orbit, tags)
-  - `ComponentSerializersGeometry.cpp` (rectangle, ellipse, line, polygon, regular polygon, star, arc, spline, spline3d, nurbs, ring, mesh, path)
-  - `ComponentSerializersRender.cpp` (draw/stroke styles, light, environment, material, visibility, blend, image fit)
-  - `ComponentSerializersPaint.cpp` (paint clip, mask, markers, marker, pattern, order, filter, filter step, library)
-  - `ComponentSerializersUi.cpp` (ui panel, group, control, action)
-  - `ComponentSerializersTextMedia.cpp` (text, text path, font face, asset ref, instance)
-  - `ComponentSerializersMisc.cpp` (palette, indexed atlas, face/edge selection, guide, selectable, curve)
-  - `ComponentSerializersRegister.cpp` (`registerComponentSerializers` dispatcher)
-- Register the new `.cpp` files in `packs/rigSystems/CMakeLists.txt` and verify whether `/bigobj` / `-Wa,-mbig-obj` can be dropped.
+- [x] Split `packs/rigSystems/src/ComponentSerializers.cpp` (was 2,888 lines; pulls in ~52 `rigComponent` headers in one TU).
+- Keep `packs/rigSystems/src/ComponentSerializers.h` unchanged. Shipped as four domain TUs plus a thin registrar (pragmatic merge of the finer list below), wired via pack-private `register*Serializers(ComponentSerializerRegistry&)` in `ComponentSerializersDetail.h`:
+  - `ComponentSerializersGeometry.cpp` (transform + geometry shapes / mesh / ring)
+  - `ComponentSerializersRenderScene.cpp` (camera/light/material/draw/path/layer/selection/…)
+  - `ComponentSerializersUiTextPaint.cpp` (ui + text/media + paint + curve)
+  - `ComponentSerializersSpatialTail.cpp` (spatial frame, anchor, orbit drive)
+  - `ComponentSerializers.cpp` (thin `registerComponentSerializers` dispatcher)
+- Registered in `packs/rigSystems/CMakeLists.txt`. Follow-up: verify whether `/bigobj` / `-Wa,-mbig-obj` can be dropped now that the monolith is gone.
+- Original finer split (optional later reshuffle, not required): Spatial / Geometry / Render / Paint / Ui / TextMedia / Misc.
 
 ### 1.2 `rigProject` importer monolith
 
