@@ -162,7 +162,7 @@ project::ContractImportResult importWithPackCodecs(SpineFixture& f, const char* 
 
 } // namespace
 
-TEST_CASE("rigProject registers Project/Page and ProjectLoadSave system") {
+TEST_CASE("rigProject registers Project/Page") {
 	SpineFixture f;
 	auto& ecs = f.ecs();
 
@@ -173,7 +173,6 @@ TEST_CASE("rigProject registers Project/Page and ProjectLoadSave system") {
 	CHECK(doc->portable);
 	CHECK(page->portable);
 
-	REQUIRE(ecs.hasSystem("ProjectLoadSave"));
 	REQUIRE(f.findType("Transform") != nullptr);
 
 	checkPropertiesPointIntoMember<ecs::CProject>(ecs, *doc);
@@ -215,11 +214,11 @@ TEST_CASE("rigProject pack requestSave/requestLoad round-trips via Update") {
 
 	buildRoundTripScene(ecs, path);
 	docPack->requestSave(path);
-	ecs.updateSystems(0.f);
+	packs->updateAll(0.f);
 	REQUIRE(std::filesystem::exists(path));
 
 	docPack->requestLoad(path);
-	ecs.updateSystems(0.f);
+	packs->updateAll(0.f);
 	expectRoundTripScene(ecs, path);
 
 	std::filesystem::remove(path);
