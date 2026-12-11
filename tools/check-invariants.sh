@@ -22,10 +22,10 @@ search() {
 	shift
 	if command -v rg >/dev/null 2>&1; then
 		rg -n --no-ignore --glob '!**/third_party/**' --glob '!**/build/**' \
-			--glob '!**/RigWorks/**' --glob '!**/check-invariants.*' \
+			--glob '!**/.pio/**' --glob '!**/RigWorks/**' --glob '!**/check-invariants.*' \
 			-e "$pat" "$@" 2>/dev/null || true
 	else
-		grep -RIn --exclude-dir=third_party --exclude-dir=build \
+		grep -RIn --exclude-dir=third_party --exclude-dir=build --exclude-dir=.pio \
 			--exclude-dir=RigWorks --exclude='check-invariants.*' \
 			-E "$pat" "$@" 2>/dev/null || true
 	fi
@@ -36,10 +36,10 @@ search_i() {
 	shift
 	if command -v rg >/dev/null 2>&1; then
 		rg -n -i --no-ignore --glob '!**/third_party/**' --glob '!**/build/**' \
-			--glob '!**/RigWorks/**' --glob '!**/check-invariants.*' \
+			--glob '!**/.pio/**' --glob '!**/RigWorks/**' --glob '!**/check-invariants.*' \
 			-e "$pat" "$@" 2>/dev/null || true
 	else
-		grep -RIn --exclude-dir=third_party --exclude-dir=build \
+		grep -RIn --exclude-dir=third_party --exclude-dir=build --exclude-dir=.pio \
 			--exclude-dir=RigWorks --exclude='check-invariants.*' \
 			-Ei "$pat" "$@" 2>/dev/null || true
 	fi
@@ -85,7 +85,7 @@ done
 # Pattern is ASCII \u{} so the script file's encoding cannot mangle the class.
 ARROW_PATHS=(AGENTS.md docs skills packs templates examples .github)
 ARROW_RE='\u{2190}|\u{2192}|\u{2194}|\u{21D0}|\u{21D2}|\u{21D4}'
-arrow_globs=(--glob '*.md' --glob '*.mdc' --glob '*.yml' --glob '!**/third_party/**' --glob '!**/build/**' --glob '!**/RigWorks/**')
+arrow_globs=(--glob '*.md' --glob '*.mdc' --glob '*.yml' --glob '!**/third_party/**' --glob '!**/build/**' --glob '!**/.pio/**' --glob '!**/RigWorks/**')
 if command -v rg >/dev/null 2>&1; then
 	matches="$(rg -n --no-ignore "${arrow_globs[@]}" -e "$ARROW_RE" "${ARROW_PATHS[@]}" 2>/dev/null || true)"
 else

@@ -10,7 +10,8 @@
 TEST_CASE("AppPaths toPath and fromPath round-trip UTF-8") {
 	// Hex escapes avoid MSVC source-codepage dependence without /utf-8.
 	// "Jérôme/Études/日本語/data"
-	const std::string utf8 = "J\xC3\xA9r\xC3\xB4me/\xC3\x89tudes/\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E/data";
+	const std::string utf8 =
+		"J\xC3\xA9r\xC3\xB4me/\xC3\x89tudes/\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E/data";
 	const std::filesystem::path p = AppPaths::toPath(utf8);
 	REQUIRE(!p.empty());
 	CHECK(AppPaths::fromPath(p) == utf8);
@@ -32,7 +33,8 @@ TEST_CASE("AppPaths fromPath normalizes macOS NFD to NFC") {
 #endif
 
 TEST_CASE("AppPaths normalizePath strips short Windows extended prefixes") {
-	const std::string unc = AppPaths::normalizePath("\\\\?\\UNC\\192.168.1.10\\Documents\\App\\bin\\");
+	const std::string unc =
+		AppPaths::normalizePath("\\\\?\\UNC\\192.168.1.10\\Documents\\App\\bin\\");
 	CHECK(unc.rfind("\\\\?\\", 0) == std::string::npos);
 	CHECK(unc.find("192.168.1.10") != std::string::npos);
 	CHECK(unc.find("192.168.1.10\\Documents\\192.168.1.10") == std::string::npos);

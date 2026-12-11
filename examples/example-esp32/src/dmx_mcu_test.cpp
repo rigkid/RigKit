@@ -128,4 +128,3 @@ int main() {
 	std::printf("example-esp32-dmx MCU self-test ok\n");
 	return 0;
 }
-

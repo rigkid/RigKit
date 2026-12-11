@@ -18,5 +18,5 @@ if [ "${#FILES[@]}" -eq 0 ]; then
 fi
 
 echo "clang-format ($(clang-format --version | head -n1)) on ${#FILES[@]} files..."
-clang-format -i "${FILES[@]}"
+printf '%s\0' "${FILES[@]}" | xargs -0 -n 40 clang-format -i
 echo "Done."
