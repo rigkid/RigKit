@@ -17,9 +17,11 @@ std::string fromPath(const std::filesystem::path& p);
 /// (portable `.rig` / `.rigz` paths without Windows ANSI codepage conversion).
 std::string fromPathGeneric(const std::filesystem::path& p);
 
-/// Lexically normalize a UTF-8 path string: strips short Windows extended-length
-/// prefixes (`\\?\UNC\` to `\\`, `\\?\X:\` to `X:\`), preserves root slashes
-/// (`\\host\share`, `C:\`, `/`), and strips trailing separators on non-root paths.
+/**
+ * @brief Lexically normalize a UTF-8 path string.
+ * @details Strips short Windows extended-length prefixes (verbatim UNC and drive
+ * prefixes), preserves root slashes, and strips trailing separators on non-root paths.
+ */
 std::string normalizePath(std::string_view utf8);
 
 /// Call once at process start (from main argv) so all paths are exe-relative.

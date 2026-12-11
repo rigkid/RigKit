@@ -14,6 +14,7 @@ rigColorspace	https://github.com/rigkid/rigColorspace.git	main
 rigComponent	https://github.com/rigkid/rigComponent.git	main
 rigDocumentShell	https://github.com/rigkid/rigDocumentShell.git	main
 rigDxf	https://github.com/rigkid/rigDxf.git	main
+rigGui	https://github.com/rigkid/rigGui.git	main
 rigImage	https://github.com/rigkid/rigImage.git	main
 rigImGui	https://github.com/rigkid/rigImGui.git	main
 rigLayout	https://github.com/rigkid/rigLayout.git	main
