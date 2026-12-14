@@ -10,6 +10,7 @@
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigCompositor/src/rigCompositor.h"
 #include "packs/rigDxf/src/DxfLoader.h"
+#include "packs/rigGL/src/rigGL.h"
 #include "packs/rigDxf/src/rigDxf.h"
 #include "packs/rigImGui/src/rigImGui.h"
 #include "packs/rigImage/src/Image.h"
@@ -22,6 +23,7 @@
 #include "packs/rigPlotter/src/VectorDoc.h"
 #include "packs/rigPlotter/src/rigPlotter.h"
 #include "packs/rigProject/src/rigProject.h"
+#include "packs/rigRendering/src/rigRendering.h"
 #include "packs/rigSvg/src/rigSvg.h"
 #include "packs/rigSystems/src/rigSystems.h"
 #include "packs/rigTrace/src/Trace.h"
@@ -70,6 +72,8 @@ void SvgEditorApp::setup() {
 	packs->registerPack<rigkit::rigProject>();
 	packs->registerPack<rigkit::rigPlotComponent>();
 	packs->registerPack<rigkit::rigColorspace>();
+	packs->registerPack<rigkit::rigRendering>();
+	packs->registerPack<rigkit::rigGL>();
 	packs->registerPack<rigkit::rigCompositor>();
 	packs->registerPack<rigkit::rigSvg>();
 	packs->registerPack<rigkit::rigDxf>();

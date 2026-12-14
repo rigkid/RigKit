@@ -12,21 +12,19 @@ Long-form work lives in a `plan_*.md` file. Observations (not tasks):
 | Plan | Progress |
 |------|----------|
 | [plan_pack_public.md](plan_pack_public.md) | Living graduation waves — see plan for per-pack next actions |
-| [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md) | Phases 1-5 landed (`rigRendering` + `rigGL`, `RasterFile` in `rigImage`, `rigBlend2D` present, `rigAudioBus` in `rigAudio`); follow-up workstreams in progress |
-| [plan_shaders.md](plan_shaders.md) | Phases 1-5 landed (`ShaderLibrary`, pack namespacing, multi-folder library, Gate J zero allowlist); Phase 6 optional `rigShaders` / SPIR-V remaining |
+| [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md) | Phases 1-5 + Workstream 4 GL migration landed; follow-ups open (ANGLE/Pi verify, optional RigVJ RasterFile switch) |
+
+Completed plans (kept for history, not tracked here): [plan_pbr_ibl.md](plan_pbr_ibl.md), [plan_shaders.md](plan_shaders.md) (Phases 1-5 + Gate J done; Phase 6 deferred — `rigShaders` asset pack, SPIR-V when **rigVulkan** lands).
 
 ## Near
 
-Close enough to do next (ops or small code). Check off and delete the row when
-done.
+Close enough to do next (ops or small code). Delete the row when done.
 
 - [ ] **Pi pixel verify** — arm64 build + run `example-pixelEditor` per
-  [pi-host.md](contract/pi-host.md) (this weekend). Desktop ANGLE `--smoke`
-  already green.
-- [ ] **Capture pack screenshots** — when a display is available, shoot
-  `examples/<name>/img/preview.png` for **rigSQLite**, **rigMarkdown**,
-  **rigImage**, then restore the README `![preview]` embeds (see table
-  below).
+  [pi-host.md](contract/pi-host.md). Desktop ANGLE `--smoke` already green.
+- [ ] **Capture pack screenshots** — shoot `examples/<name>/img/preview.png`
+  for the packs in the table below, then lead each pack README with
+  `![preview](examples/<name>/img/preview.png)`.
 
 ## Other (no plan yet)
 
@@ -35,25 +33,10 @@ done.
 Code packs should ship one teaching example. Data packs do not need one. Rules:
 [packs/README.md](../packs/README.md#pack-example-readme-screenshot).
 
-A data pack id ends in `Component`. Shipped data packs that do not:
-**rigProject**, **rigColorspace**, **rigComposition**. Leave those ids. Do not
-add a host app to a data pack to clear this list. Demos already in a data pack
-(including `rigCadComponent/examples/cadCuboid` and
-`rigMusicComponent/examples/clock`, which have no screenshot) can stay.
-
 `tools/check-invariants` fails only when a pack README embeds `preview.png` and
 that file is missing. Missing examples are not a gate. No placeholder images.
 
-#### README links a missing `img/preview.png`
-
-None right now. Embeds for **rigSQLite** / **rigMarkdown** / **rigImage** were
-removed so the gate stays green; capture then restore the image line (Near
-above).
-
 #### Example exists - capture `img/preview.png`
-
-Real window, then `examples/<name>/img/preview.png`. Lead the pack README with
-`![preview](examples/<name>/img/preview.png)` once the file exists.
 
 | Pack | Example |
 |------|---------|
@@ -72,9 +55,6 @@ Real window, then `examples/<name>/img/preview.png`. Lead the pack README with
 | rigPixelUi | `examples/example-pixelui` |
 
 #### No example yet
-
-Prefer a thin app for a pack with a window. A headless pack can ship a smoke and
-skip the screenshot.
 
 | Pack | What to show |
 |------|----------------|

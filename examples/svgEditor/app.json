@@ -11,6 +11,8 @@
     { "name": "rigPlotComponent", "url": "https://github.com/rigkid/rigPlotComponent.git", "ref": "main" },
     { "name": "rigColorspace", "url": "https://github.com/rigkid/rigColorspace.git", "ref": "main" },
     { "name": "rigCompositor", "url": "https://github.com/rigkid/rigCompositor.git", "ref": "main" },
+    { "name": "rigRendering", "url": "https://github.com/rigkid/rigRendering.git", "ref": "main" },
+    { "name": "rigGL", "url": "https://github.com/rigkid/rigGL.git", "ref": "main" },
     { "name": "rigSvg", "url": "https://github.com/rigkid/rigSvg.git", "ref": "main" },
     { "name": "rigDxf", "url": "https://github.com/rigkid/rigDxf.git", "ref": "main" },
     { "name": "rigVectorEditor", "url": "https://github.com/rigkid/rigVectorEditor.git", "ref": "main" },
