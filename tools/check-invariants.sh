@@ -102,7 +102,7 @@ else
 		matches="$("$ARROW_PY" -c "
 import pathlib, re, sys
 pat = re.compile(r'[\u2190\u2192\u2194\u21d0\u21d2\u21d4]')
-skip = {'third_party', 'build', 'RigWorks'}
+skip = {'third_party', 'build', 'RigWorks', '.pio'}
 hits = []
 for base in sys.argv[1:]:
 	p = pathlib.Path(base)
