@@ -153,10 +153,11 @@ Default to one portable body file (`<id>.frag.glsl`, optional `<id>.vert.glsl`) 
 
 ### Phase 5: Migrate remaining pack inline shaders
 
-- [x] Move `rigPixel` (`GpuColourPreview`: `soft_proof_lut`, `cmyk_preview_lut`; `MaskPathBake`: `color_select_mask`, `mask_feather`) into `packs/rigPixel/data/shaders/rigPixel/*.frag.glsl`.
+- [x] Move `rigPixel` (`GpuColourPreview`: `soft_proof_lut`, `cmyk_preview_lut`; `MaskPathBake`: `color_select_mask`, `mask_feather`; `BrushGpu`: `brush_dab`, `brush_tip`, `common/stamp_straight`; `MapOutput`: `map_output`; `ModelPreviewRenderer`: `model_preview`) into `packs/rigPixel/data/shaders/rigPixel/*.glsl` (pack cleared from Gate J allowlist).
+- [x] Move `rigRendering` (`SurfacePingPong` `surface.blit`) into `packs/rigRendering/data/shaders/rigRendering/blit.frag.glsl` (pack cleared from Gate J allowlist).
 - [x] Move `rigParticles` (`ParticleStepShader.h`, `ParticlePresentShader.h`) into single-source portable `packs/rigParticles/data/shaders/rigParticles/*.glsl` loaded through `rigRendering::ShaderLibrary`.
-- [ ] Move `packs/rigRender3D/src/shaders/*.h` (`MeshShader`, `LineShader`, `SurfaceShader`, `BlitShader`) into `packs/rigRender3D/data/shaders/rigRender3D/*.glsl`.
-- [ ] Move remaining pack inline shaders (`rigCompositor`, `rigPixel` `BrushGpu`/`MapOutput`/`ModelPreviewRenderer`, `rigVaseRenderer`, `rigPlotter`, `rigPlotFinders`, `rigVarFont`, `rigScreenCast`, `rigImTui`, `rigImGui` `Mui.cpp`, `rigRendering` `SurfacePingPong.cpp`) into each pack's `data/shaders/<pack>/` and delete each migrated file from the `tools/check-invariants.sh` Gate J allowlist.
+- [x] Move `packs/rigRender3D/src/shaders/*.h` (`MeshShader`, `LineShader`, `SurfaceShader`, `BlitShader`) into `packs/rigRender3D/data/shaders/rigRender3D/*` (pack cleared from Gate J allowlist).
+- [ ] Move remaining pack inline shaders (`rigCompositor`, `rigPixelFx` remaining files, `rigVaseRenderer`, `rigPlotter`, `rigPlotFinders`, `rigVarFont`, `rigScreenCast`, `rigImTui`) into each pack's `data/shaders/<pack>/` and delete each migrated file from the `tools/check-invariants.sh` Gate J allowlist.
 - [ ] Keep `src/rendering/OpenGLRenderer.cpp` inline as the thin, self-contained core 2D fallback.
 
 ### Phase 6: CI validation, optional `rigShaders` asset pack, and future SPIR-V

@@ -759,6 +759,8 @@ pat = re.compile(r'#version\s+(?:100|120|150|300|330|4[0-6]0)\b|R"GLSL\(')
 # Prelude stitcher itself (not a shader asset).
 infra = {
 	"packs/rigRendering/src/ShaderLibrary.cpp",
+	# Passes a "#version NNN" string to ImGui_ImplOpenGL3_Init (not an inline shader).
+	"packs/rigImGui/src/Mui.cpp",
 }
 
 # Shrinking Phase 5 legacy allowlist (docs/plan_shaders.md). Delete entries as
@@ -766,11 +768,7 @@ infra = {
 legacy_allow = {
 	"packs/rigCompositor/src/Compositor.cpp",
 	"packs/rigCompositor/src/SolidFillDrawer.cpp",
-	"packs/rigImGui/src/Mui.cpp",
 	"packs/rigImTui/src/TuiBlit.cpp",
-	"packs/rigPixel/src/BrushGpu.cpp",
-	"packs/rigPixel/src/MapOutput.cpp",
-	"packs/rigPixel/src/ModelPreviewRenderer.cpp",
 	"packs/rigPixelFx/src/GpuDrawFilters.cpp",
 	"packs/rigPixelFx/src/GpuGenerators.cpp",
 	"packs/rigPixelFx/src/GpuImageFilters.cpp",
@@ -779,7 +777,6 @@ legacy_allow = {
 	"packs/rigPixelFx/src/ObjGen.cpp",
 	"packs/rigPlotFinders/src/FinderGpu.cpp",
 	"packs/rigPlotter/src/BedPathRenderer.cpp",
-	"packs/rigRendering/src/SurfacePingPong.cpp",
 	"packs/rigScreenCast/src/ReceivePresent.cpp",
 	"packs/rigVarFont/src/GlyphQuadGL.cpp",
 	"packs/rigVarFont/src/SlugRenderer.cpp",
