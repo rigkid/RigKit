@@ -4,7 +4,7 @@ Stage dresses a 3D scene and plays it. The editor executable is `example-stage`.
 
 ## What you see
 
-A lit stage: a checkered ground, a double-sided PBR cloth, an orange metal ball that drops, a green triangle imported from glTF (base color, roughness, checker texture), a multi-material glTF prop (`data/meshes/prop-multi.gltf`), a 5x5 metallic/roughness PBR sphere grid, and a blue sphere spawned by `data/play.py` on the first update. The selected triangle has the Mesh Edit gizmo. Orbit with middle-mouse drag, pan with Shift + middle-mouse (or right-mouse), zoom with the scroll wheel, and press Space to drop a new physics sphere.
+A lit stage: a checkered ground, a double-sided PBR cloth, an orange metal ball that drops, a green triangle imported from glTF (base color, roughness, checker texture), a multi-material glTF prop (`data/meshes/prop-multi.gltf`), a 5x5 metallic/roughness PBR sphere grid, and a blue sphere spawned by `data/play.py` on the first update. Click any 3D object in the viewport to select it (gizmo + Properties + Materials browser panel to assign PBR presets and tweak shade/tonemap/exposure/bloom). Drag to orbit, Shift/middle-drag to pan, scroll wheel or Ctrl+-/= to zoom, and press Space to drop a new physics sphere.
 
 `CRenderMaterial` is shaded by **rigRender3D**: Cook-Torrance GGX PBR, Split-Sum specular + L2 SH diffuse IBL from `data/env/sky.hdr` (with skybox), albedo / normal / metallic-roughness / occlusion / emissive maps, clearcoat and IOR, multi-light attenuation, Vogel-disk PCF directional shadows, blurred half-resolution SSAO, and a linear `RGBA16F` MSAA HDR post stack (Kawase bloom + AgX / Neutral / ACES / None tonemap). Banded shade and Bayer dither remain fields on `CLight` for entities without a material.
 

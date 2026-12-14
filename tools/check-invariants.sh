@@ -736,12 +736,10 @@ PY
 		fi
 	fi
 
-	# Gate J: no new inline GLSL string literals in packs/*/src/.
+	# Gate J: no inline GLSL string literals in packs/*/src/.
 	# Pack shaders live in packs/<pack>/data/shaders/<pack>/*.glsl and load via
 	# rigRendering::ShaderLibrary (docs/plan_shaders.md). Only core
 	# src/rendering/OpenGLRenderer.cpp keeps its tiny 2D fallback inline.
-	# Shrinking Phase 5 legacy allowlist covers pre-existing files until migrated;
-	# zero new inline shaders are allowed.
 	if command -v python3 >/dev/null 2>&1; then
 		SH_PY=python3
 	elif command -v python >/dev/null 2>&1; then
@@ -763,20 +761,6 @@ infra = {
 	"packs/rigImGui/src/Mui.cpp",
 }
 
-# Shrinking Phase 5 legacy allowlist (docs/plan_shaders.md). Delete entries as
-# each pack moves its shaders to packs/<pack>/data/shaders/<pack>/*.glsl.
-legacy_allow = {
-	"packs/rigCompositor/src/Compositor.cpp",
-	"packs/rigCompositor/src/SolidFillDrawer.cpp",
-	"packs/rigImTui/src/TuiBlit.cpp",
-	"packs/rigPlotFinders/src/FinderGpu.cpp",
-	"packs/rigPlotter/src/BedPathRenderer.cpp",
-	"packs/rigScreenCast/src/ReceivePresent.cpp",
-	"packs/rigVarFont/src/GlyphQuadGL.cpp",
-	"packs/rigVarFont/src/SlugRenderer.cpp",
-	"packs/rigVaseRenderer/src/VaseGpu.cpp",
-}
-
 hits = []
 for src_dir in sorted(pathlib.Path("packs").glob("*/src")):
 	if not src_dir.is_dir():
@@ -787,7 +771,7 @@ for src_dir in sorted(pathlib.Path("packs").glob("*/src")):
 		if "third_party" in f.parts or "build" in f.parts:
 			continue
 		rel = f.as_posix()
-		if rel in infra or rel in legacy_allow:
+		if rel in infra:
 			continue
 		text = f.read_text(encoding="utf-8", errors="ignore")
 		for idx, line in enumerate(text.splitlines(), 1):

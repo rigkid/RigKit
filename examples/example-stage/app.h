@@ -42,6 +42,9 @@ class StageApp : public rigkit::IApp {
 	bool m_orbitPivotPress = false;
 	bool m_orbitWasLeft = false;
 	bool m_orbitWasMid = false;
+	bool m_pickArmed = false;
+	float m_pickDownX = 0.f;
+	float m_pickDownY = 0.f;
 	bool m_wasZoomIn = false;
 	bool m_wasZoomOut = false;
 	bool m_wasDropKey = false;

@@ -48,9 +48,15 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include "packs/rigImGui/src/EntityPick.h"
 #include "packs/rigImGui/src/Mui.h"
 #include "packs/rigImGui/src/rigImGui.h"
+#include "packs/rigMeshEdit/src/MeshGizmo.h"
+#include "packs/rigMeshEdit/src/MeshPick.h"
 #include "packs/rigMeshEdit/src/rigMeshEdit.h"
+#include "CFaceSelection.h"
+#include "CVertexSelection.h"
+#include "StageMaterialWindow.h"
 #endif
 
 StageApp::~StageApp() {
@@ -96,6 +102,7 @@ void dockEditor(rigkit::Mui* mui) {
 	mui->setGizmoOp(rigkit::Mui::GizmoOp::Translate);
 	if (auto* wm = mui->getWindowManager()) {
 		wm->hideWindow("Texture Paint");
+		wm->createWindow<stage::StageMaterialWindow>();
 	}
 	mui->setDockLayoutBuilder([mui](ImGuiID dockspaceId) {
 		ImGuiDockNode* node = ImGui::DockBuilderGetNode(dockspaceId);
@@ -109,6 +116,7 @@ void dockEditor(rigkit::Mui* mui) {
 		ImGui::DockBuilderSetNodeSize(dockspaceId, vp->WorkSize);
 		ImGuiID right = 0, center = 0;
 		ImGui::DockBuilderSplitNode(dockspaceId, ImGuiDir_Right, 0.28f, &right, &center);
+		ImGui::DockBuilderDockWindow("Materials", right);
 		ImGui::DockBuilderDockWindow("Mesh Edit", right);
 		ImGui::DockBuilderDockWindow("Properties", right);
 		ImGui::DockBuilderFinish(dockspaceId);
@@ -643,8 +651,8 @@ void StageApp::setup() {
 		if (m_python && !stage::install(*m_python, ecs, &err)) {
 			spdlog::error("Stage Python: {}", err);
 		}
-		spdlog::info(
-			"Stage controls: drag=orbit  Shift/Middle=pan  wheel/Ctrl+-=dolly  Space=drop ball");
+		spdlog::info("Stage controls: click=select  drag=orbit  Shift/Middle=pan  "
+					 "wheel/Ctrl+-=dolly  Space=drop ball");
 		return;
 	}
 
@@ -681,7 +689,13 @@ void StageApp::updateOrbitNav() {
 	}
 
 	auto* ui = m_engine->getUiManager();
-	const bool uiBlocks = ui && ui->wantCaptureMouse();
+	bool gizmoBusy = false;
+#if STAGE_WITH_EDITOR
+	if (ui) {
+		gizmoBusy = rig::meshEdit::isOverOrUsing();
+	}
+#endif
+	const bool uiBlocks = (ui && ui->wantCaptureMouse()) || gizmoBusy;
 	const bool kbBlocks = ui && ui->wantCaptureKeyboard();
 
 	double mx = 0.0;
@@ -713,9 +727,49 @@ void StageApp::updateOrbitNav() {
 	const bool mid = glfwGetMouseButton(win, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS;
 	const bool panChord = shift || ctrl;
 	const bool leftPress = left && !m_orbitWasLeft;
+	const bool leftRelease = !left && m_orbitWasLeft;
 	const bool midPress = mid && !m_orbitWasMid;
 	m_orbitWasLeft = left;
 	m_orbitWasMid = mid;
+
+#if STAGE_WITH_EDITOR
+	const float pickLocalX = static_cast<float>(mx) - bedX;
+	const float pickLocalY = static_cast<float>(my) - bedY;
+	const bool overBed =
+		pickLocalX >= 0.f && pickLocalY >= 0.f && pickLocalX < bedW && pickLocalY < bedH;
+	if (leftPress) {
+		m_pickArmed = !uiBlocks && !panChord && overBed;
+		m_pickDownX = static_cast<float>(mx);
+		m_pickDownY = static_cast<float>(my);
+	}
+	if (m_pickArmed && left) {
+		const float dx = static_cast<float>(mx) - m_pickDownX;
+		const float dy = static_cast<float>(my) - m_pickDownY;
+		if (dx * dx + dy * dy > 16.f) {
+			m_pickArmed = false;
+		}
+	}
+	if (leftRelease && m_pickArmed) {
+		m_pickArmed = false;
+		if (!uiBlocks && overBed && bedW > 1.f && bedH > 1.f) {
+			rig::meshEdit::PickHit hit;
+			if (rig::meshEdit::pickObject(*ecs, static_cast<int>(bedW), static_cast<int>(bedH),
+										  pickLocalX, pickLocalY, hit)) {
+				rigkit::selectEntityOnly(*ecs, hit.entity);
+				if (ecs->hasComponent<rigkit::ecs::CFaceSelection>(hit.entity)) {
+					ecs->getComponent<rigkit::ecs::CFaceSelection>(hit.entity).clear();
+				}
+				if (ecs->hasComponent<rigkit::ecs::CVertexSelection>(hit.entity)) {
+					ecs->getComponent<rigkit::ecs::CVertexSelection>(hit.entity).clear();
+				}
+			} else {
+				rigkit::selectEntityOnly(*ecs, entt::null);
+			}
+		}
+	}
+#else
+	(void)leftRelease;
+#endif
 
 	const bool zoomInDown = ctrl && !kbBlocks &&
 							(glfwGetKey(win, GLFW_KEY_EQUAL) == GLFW_PRESS ||
