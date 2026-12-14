@@ -94,7 +94,7 @@ Probe for **GLES 3.0** first on ARM/Pi 5; fall back to GLES 2.0. Expose capabili
 
 ### Phase 3: Externalize `rigRender3D` shaders + fix geometry fundamentals
 
-- [ ] Move inline shaders to `data/shaders/rigRender3D/*.glsl` via `ShaderLibrary`.
+- [x] Move inline shaders to `data/shaders/rigRender3D/*` via `ShaderLibrary` (dual ES/GL330 files; Gate J allowlist cleared).
 - [x] Honor `CMesh::normals` + inverse-transpose `uNormalMatrix` (surface + Lambert mesh); tangents packed in POD, generate-on-demand still open.
 - [ ] Retained mesh GPU cache (stop 3x/frame upload).
 - [ ] Split `SurfacePass.cpp` into focused units (`IblBaker`, `ShadowPass`, `SsaoPass`, `PostPass`).
