@@ -86,11 +86,11 @@ Probe for **GLES 3.0** first on ARM/Pi 5; fall back to GLES 2.0. Expose capabili
 
 ### Phase 2: Extend `rigRendering` + `rigGL` for 3D / HDR / retained geometry
 
-- [ ] `GpuCaps`, float/sRGB/depth formats, wrap/mipmap/cubemap textures.
-- [ ] `TargetDesc` (float color, sampleable depth, MSAA resolve).
-- [ ] Fulfill `GeometryHandle` + multi-draw `DrawState`.
-- [ ] Optional Pi 5 GLES 3.0 probe in `RigKitEngine.cpp`.
-- [ ] HDR decode at 1024 (Pi) / 2048 (desktop) for skybox + prefilter.
+- [x] `GpuCaps`, float/sRGB/depth formats, wrap/mipmap/cubemap textures.
+- [x] `TargetDesc` (float color, sampleable depth, MSAA resolve).
+- [x] Fulfill `GeometryHandle` + multi-draw `DrawState`.
+- [x] Optional Pi 5 GLES 3.0 probe in `RigKitEngine.cpp` (ES 3.0 then ES 2.0 fallback).
+- [x] HDR decode caps: `rig::image::iblHdrMaxEdge()` = 1024 (Pi) / 2048 (desktop) for skybox + prefilter.
 
 ### Phase 3: Externalize `rigRender3D` shaders + fix geometry fundamentals
 

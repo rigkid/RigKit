@@ -226,9 +226,9 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 #endif
 
 #if defined(RIGKIT_GLES)
-	// Pi native GLES or desktop ANGLE - request an ES 2.0 context (Pi floor).
+	// Pi 5 / ANGLE: prefer ES 3.0 for Tier-1 IBL (float targets, textureLod); fall back to ES 2.0.
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 #if defined(RIGKIT_USE_ANGLE)
 	// ANGLE exposes GLES through EGL (desktop Windows/Linux).
@@ -286,6 +286,14 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 	m_haveWindowedRestore = !ws.fullscreen;
 
 	m_window = glfwCreateWindow(createW, createH, ws.title.c_str(), monitor, nullptr);
+#if defined(RIGKIT_GLES)
+	if (!m_window) {
+		spdlog::warn("[RigKitEngine] GLES 3.0 context unavailable; falling back to GLES 2.0");
+		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
+		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+		m_window = glfwCreateWindow(createW, createH, ws.title.c_str(), monitor, nullptr);
+	}
+#endif
 	if (!m_window) {
 		glfwTerminate();
 		throw std::runtime_error("Failed to create GLFW window");
