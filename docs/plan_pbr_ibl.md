@@ -108,15 +108,15 @@ Probe for **GLES 3.0** first on ARM/Pi 5; fall back to GLES 2.0. Expose capabili
 
 ### Phase 5: Material maps, multi-light, specular AA, shadows
 
-- [ ] Sample normal / MR / occlusion / emissive maps; alpha modes; double-sided.
-- [ ] Up to 8 lights with physical attenuation.
-- [ ] Specular AA; AABB-fitted directional shadow + Vogel-disk PCF.
-- [ ] Optional: `ior` + clearcoat lobe.
+- [x] Sample normal / MR / occlusion / emissive maps; alpha modes; double-sided (tangents packed or generated from UVs).
+- [x] Up to 8 lights with physical (glTF-style) attenuation.
+- [x] Specular AA (derivative Toksvig); AABB-fitted directional shadow + Vogel-disk PCF.
+- [x] `ior` + clearcoat lobe (direct + specular IBL).
 
 ### Phase 6: Linear HDR post stack
 
-- [ ] `RGBA16F` scene target (+ MSAA when available).
-- [ ] Bilateral SSAO blur; Kawase bloom; AgX / Neutral / ACES tonemap + dither.
+- [x] `RGBA16F` scene target when half-float FBOs work (else LDR path); MSAA resolve still open.
+- [x] Separable AO blur; Kawase bloom; AgX / Neutral / ACES / None tonemap + dither (`CRenderEnvironment`).
 
 ### Phase 7: Asset pipeline + verification
 
