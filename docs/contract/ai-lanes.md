@@ -4,7 +4,7 @@ Three separate seams for AI work. Do not unify them behind one host `I*` or one 
 
 | Lane | Data | Trunk (headless CODE) | Leaves | Chrome |
 |------|------|-----------------------|--------|--------|
-| A Vision | **rigVisionComponent** | none yet | **rigHailo** (Pi hardware verify pending) | none |
+| A Vision | **rigVisionComponent** | none yet | **rigHailo** (Pi hardware verify pending), **rigOnnx** (CPU ONNX Runtime leaf) | none |
 | B Local LLM | **rigLlmComponent** | **rigLlm** (`ILlmBackend`) | **rigLlama**, **rigColibri**, **rigHailoGenAI** (planned) | **rigLlmUi** |
 | C Image generation | plain `GenImageRequest` | **rigGenImage** (`IGenImageBackend`) | built-in Hugging Face backend, **rigStableDiffusion** | **rigPixelUi** Generate panel |
 
@@ -15,14 +15,13 @@ GPU is a **backend axis inside each lane**, never a third lane and never a host 
 ```mermaid
 flowchart TB
   subgraph data [POD data]
-    VisionPOD["rigVisionComponent\nrig.vision.* authored request"]
+    VisionPOD["rigVisionComponent\nrig.vision.* authored request + .rig codecs"]
     ShowPOD["rigShowComponent\nCPictureAnalysis color/temp"]
     LlmPrefs["rigLlmComponent\nrig.llm.model / session"]
   end
   subgraph visionBackends [Vision backends]
     Hailo["rigHailo leaf\nHEF on AI HAT+ / HAT+ 2"]
-    VisionGpu["future GPU vision leaf"]
-    VisionCpu["future CPU vision leaf"]
+    Onnx["rigOnnx leaf\n.onnx via ONNX Runtime\ndesktop CPU/GPU + Pi CPU"]
   end
   subgraph llmBackends [LLM backends]
     Colibri["rigColibri leaf\nGGUF OpenAI HTTP, desktop"]
@@ -30,8 +29,7 @@ flowchart TB
     FutureLlm["third LLM engine\nthen optional ILlmBackend on pack"]
   end
   VisionPOD --> Hailo
-  VisionPOD --> VisionGpu
-  VisionPOD --> VisionCpu
+  VisionPOD --> Onnx
   ShowPOD -.->|"not NPU"| VisionPOD
   LlmPrefs --> Colibri
   LlmPrefs --> HailoGenAi
@@ -55,15 +53,18 @@ See [pi-host.md](pi-host.md).
 - **Schema ids:** `rig.vision.*` and `rig.llm.*` only. Never reuse `rig.ai.*`.
 - **Actual backend is reported, never assumed.** Every CODE leaf surfaces requested vs actual backend + device name/arch (pack cache / status text). A Vulkan or Hailo request that falls back to CPU shows CPU.
 - **Authored vs live split** (same pattern as `CAudioAnalysis` / `CPictureAnalysis`): POD holds the authored request; live device status, frame pixels, point clouds, and segmentation masks stay in the CODE pack cache. Capped result lists a leaf writes back (boxes / keypoints) carry a frame id; masks and frame pixels never enter POD or `.rig`.
-- **When a pack trunk `I*` is allowed:** only after a second real fulfillment of that lane exists (same rule as `ISynth` on **rigAudio**). The interface lives on a trunk pack, never in `src/`. Met today for local LLM (`ILlmBackend` on **rigLlm**: **rigLlama** + **rigColibri**) and image generation (`IGenImageBackend` on **rigGenImage**: Hugging Face + **rigStableDiffusion**). Vision has one planned leaf and no trunk `I*`.
+- **When a pack trunk `I*` is allowed:** only after a second real fulfillment of that lane exists (same rule as `ISynth` on **rigAudio**). The interface lives on a trunk pack, never in `src/`. Met today for local LLM (`ILlmBackend` on **rigLlm**: **rigLlama** + **rigColibri**) and image generation (`IGenImageBackend` on **rigGenImage**: Hugging Face + **rigStableDiffusion**). Vision has two peer leaves (**rigHailo**, **rigOnnx**) and no trunk `I*` yet - shared `.rig` codecs live on **rigVisionComponent**, not a `rigVision` trunk.
 
 ## Lane A - Vision
 
-**Data now:** [rigVisionComponent](../../packs/rigVisionComponent/) - `CVisionDevice`, `CVisionModel`, `CVisionDetect`, `CVisionSegment`, `CVisionPose`. Speaks `rig.vision.*`. No systems, no ImGui, no Hailo/Vulkan/CUDA link.
+**Data now:** [rigVisionComponent](../../packs/rigVisionComponent/) - `CVisionDevice`, `CVisionModel` (`detect` / `segment` / `pose` / `depth`), `CVisionDetect`, `CVisionSegment`, `CVisionPose` (`target` `body` / `face` / `hand`), `CVisionDepth` (`scale` `relative` / `metric`; distinct from hardware `rig.sensor.depth`), with optional `roi` (static `rig.geometry.rectangle` or upstream `detect`/`pose` cascade) + `roiMargin` on requests. Speaks `rig.vision.*`. Owns the `rig.vision.*` `.rig` codecs so either peer leaf can round-trip documents without depending on the other. No systems, no ImGui, no Hailo/ONNX/Vulkan/CUDA link.
 
 **Not this lane:** [`CPictureAnalysis`](../../packs/rigShowComponent/src/CPictureAnalysis.h) / `rig.picture.analysis` stays show color/temperature request. It is not NPU detect.
 
-**CODE leaf:** [rigHailo](../../packs/rigHailo/) reads those PODs, discovers `.hef` binaries from `AppPaths::getSharedModelsDir("vision")`, probes PCIe Hailo devices, enforces HEF arch compatibility, runs async `InferModel` inference on HailoRT when installed on Linux/Pi (reporting honest unavailable status when absent), decodes Hailo-NMS detect and YOLOv8-pose outputs, and optionally publishes smoothed skeleton tracks to **rigNodeBus** (`vision.pose`) and `.rig` codecs to **rigProject**. On-board Pi 5 + AI HAT+ 2 / AI HAT+ verification is pending hardware.
+**CODE leaves (peers):**
+
+- [rigHailo](../../packs/rigHailo/) - discovers `.hef` binaries from `AppPaths::getSharedModelsDir("vision")`, probes PCIe Hailo devices, enforces HEF arch compatibility, runs async `InferModel` inference on HailoRT when installed on Linux/Pi (reporting honest unavailable status when absent), decodes Hailo-NMS detect and YOLOv8-pose outputs, and optionally publishes smoothed skeleton tracks to **rigNodeBus** (`vision.pose`). On-board Pi 5 + AI HAT+ 2 / AI HAT+ verification is pending hardware.
+- [rigOnnx](../../packs/rigOnnx/) - pinned prebuilt MIT ONNX Runtime (Windows / Linux x64+arm64 / macOS arm64) over `rig::pixel::Raster`. Runs `.onnx` models from the same shared `vision/` store (`Session`, `rasterToNchwRgb`, `FaceMeshRunner`). Zero OpenCV / ImGui. Session thread counts stay in pack prefs; live tensors and landmarks stay in pack cache. No `rig.onnx.*` schema - authored requests stay on `rig.vision.*` + `rig.media.asset_ref`.
 
 ### Hailo compatibility
 
@@ -78,7 +79,8 @@ See [pi-host.md](pi-host.md).
 |------|---------|--------|
 | Pi 5 + AI HAT+ 2 (10H) | Hailo HEF via **rigHailo** | **Scaffolded - Pi verify pending** |
 | Pi 5 + AI HAT+ (8/8L) | Hailo HEF via **rigHailo** | **Scaffolded - Pi verify pending** |
-| Desktop discrete GPU | Future separate leaf over the same POD | **Out** until a real model path runs |
+| Desktop / Pi CPU | ONNX Runtime via **rigOnnx** (`.onnx` from the shared `vision/` store) | **Current** |
+| Desktop discrete GPU | **rigOnnx** when an ORT GPU build is supplied via `RIGONNX_ORT_ROOT`; otherwise CPU | **Partial** |
 | Pi 5 VideoCore VII (V3DV) | Present GPU only (RigKit draws GLES2). Not a vision accelerator here | **Out** until proven within V3DV limits (256 max compute workgroup invocations, 16 KB shared memory, subgroup size 16 - query, never hardcode) |
 
 ## Lane B - Local LLM
@@ -145,7 +147,7 @@ One per-user root, not per app: `AppPaths::getSharedModelsDir(lane)`.
 |-------------|----------|---------|
 | `llm/` | `.gguf` | **rigLlama** |
 | `diffusion/` | `.gguf`, `.safetensors`, `.ckpt` (+ `vae/`, `clip/` if the model needs them) | **rigStableDiffusion** |
-| `vision/` | `.hef` | **rigHailo** |
+| `vision/` | `.hef`, `.onnx` | **rigHailo** (`.hef`), **rigOnnx** (`.onnx`) |
 
 Root: `RIGKIT_MODELS_DIR` when set (relative resolves against the exe dir), else `%LOCALAPPDATA%/RigKit/models`, `~/Library/Application Support/RigKit/models`, or `$XDG_DATA_HOME|~/.local/share/RigKit/models`. Each leaf lets prefs override its lane folder. **rigColibri** keeps its own `colibri/models` tree because `coli setup` owns that layout. Files stay on disk; **rigAssetLib** may index a lane (ULID, tags, favorites, relink) but is never required to run a model.
 
@@ -183,7 +185,7 @@ Rule for extracting anything above into a shared pack: a **second** leaf needs t
 | Pi 5 + AI HAT+ 2 (10H, primary) | `hailo-h10-all` installed; `hailortcli fw-control identify` reports HAILO10H; a `hailo10h` vision HEF parses and runs; `hailo-ollama` lists and chats a 1.5B model with tok/s logged in [pi-host.md](pi-host.md); GLES `--show`/`--author` stays smooth with the HAT fitted |
 | Pi 5 + AI HAT+ (8L, legacy vision) | Identify reports HAILO8L; a `hailo8l` HEF runs; a `hailo8` HEF is rejected with an explicit unavailable state; LLM leaves report unavailable on this HAT |
 | Pi 5 + AI HAT+ (8, legacy vision) | The `hailo8l` HEF runs (perf warning acceptable); a `hailo8` HEF runs |
-| Pi 5, no HAT | Vision and Pi-LLM leaves report unavailable; floor show/author + Colibri CPU unaffected |
+| Pi 5, no HAT | **rigHailo** and Pi-LLM leaves report unavailable; **rigOnnx** CPU + floor show/author + Colibri CPU unaffected |
 | Desktop GPU LLM | Panel reports actual Vulkan/CUDA device name; tok/s logged. Forced-failure run reports CPU |
 | Desktop image generation | `example-stableDiffusion` reports actual backend/device; a missing model or runtime reports unavailable with a reason; `--smoke` exits 0 with no model present |
 | Pi 5 Vulkan LLM | Stays out until a `VK=1` source build runs a model on V3DV and tok/s + limits are logged in [pi-host.md](pi-host.md) |
@@ -196,5 +198,5 @@ Rule for extracting anything above into a shared pack: a **second** leaf needs t
 - No merging vision, LLM, and image generation into one pack or one vtable.
 - No in-tree compile of `llama.cpp` or `stable-diffusion.cpp`; no in-process engine link in the first leaves.
 - No Colibri rewrite onto ECS session POD.
-- No `rigTokenizer`, `rigTransformer`, `rigOnnx`, or `rigEmbeddings` pack.
+- No `rig.onnx.*` schema and no generic tensor-IR / `rigTokenizer` / `rigTransformer` / `rigEmbeddings` pack. **rigOnnx** is an opt-in CODE/IO leaf over `rig::pixel::Raster` and `rigVisionComponent` - not a portable graph grammar.
 - No frame pixels, masks, or unbounded result vectors in POD or `.rig` documents.

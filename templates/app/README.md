@@ -9,6 +9,7 @@ MyApp/
   CMakeLists.txt
   app.json                # name, SPDX license, pack dependencies
   app.h / app.cpp / main.cpp
+  .gitignore              # build trees, IDE, data/user, local AI folders
   rigkit/                 # git submodule
 ```
 

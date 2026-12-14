@@ -41,11 +41,12 @@ In-org packs are separate remotes in the [rigkid](https://github.com/rigkid) org
 
 | Pack | Remote | Role |
 |------|--------|------|
-| **rigSimComponent** | [rigkid/rigSimComponent](https://github.com/rigkid/rigSimComponent) | Sim PODs. DATA ONLY. `CRigidbody` speaks `rig.sim.rigidbody`. Cloth, wind, plane, and shape are `x.rigkit.sim.*` |
+| **rigSimComponent** | [rigkid/rigSimComponent](https://github.com/rigkid/rigSimComponent) | Sim PODs. DATA ONLY. `CRigidbody` speaks `rig.sim.rigidbody`; `CParticleEmitter` speaks `rig.sim.particle_emitter`. Cloth, wind, plane, and shape are `x.rigkit.sim.*` |
 | **rigPhysics** | [rigkid/rigPhysics](https://github.com/rigkid/rigPhysics) | Sim step trunk. `ISimBackend` + `SPhysics`. No engine. A leaf registers during setup |
 | **rigJolt** | [rigkid/rigJolt](https://github.com/rigkid/rigJolt) | Jolt Physics leaf. Vendors Jolt, registers `JoltBackend` with **rigPhysics**. **Leaf.** Pi: soft bodies are single-threaded; keep grids small |
+| **rigParticles** | [rigkid/rigParticles](https://github.com/rigkid/rigParticles) | ECS particle sim + instanced billboard present over `CParticleEmitter` (`rig.sim.particle_emitter`). GPU ping-pong `Rgba32f` via **rigRendering** + **rigGL** when float FBO + VTF are supported, with automatic CPU SoA fallback. **Leaf.** |
 
-Teaching app: `packs/rigJolt/examples/cloth`. Hosts list the leaf; the trunk and data pack come in through `pack.json`.
+Teaching apps: `packs/rigJolt/examples/cloth`, `packs/rigParticles/examples/example-particles`. Hosts list the leaf; the trunk and data pack come in through `pack.json`.
 
 ### Nodes
 
@@ -130,8 +131,9 @@ Product apps **RigSlicer** (mesh/STEP slice) and **FCG-Designer** (FullControl-s
 | Pack | Remote | Role |
 |------|--------|------|
 | **rigShowComponent** | [rigkid/rigShowComponent](https://github.com/rigkid/rigShowComponent) | Show deck + analysis PODs (`CVisualizer` / `CAudioAnalysis` / `CPictureAnalysis`). DATA ONLY. Files `rig.visualizer.deck`, `rig.audio.analysis`, and `rig.picture.analysis`. `packs/rigShowComponent/examples/visualizer` plays `.rig` presets. |
-| **rigVisionComponent** | [rigkid/rigVisionComponent](https://github.com/rigkid/rigVisionComponent) | Vision NPU request PODs (`CVisionDevice` / `CVisionModel` / `CVisionDetect` / `CVisionSegment` / `CVisionPose`). DATA ONLY. Speaks `rig.vision.*`. CODE leaf: **rigHailo** (HEF). Planned Pi LLM leaf: **rigHailoGenAI** (`hailo-ollama` on Pi 10H). |
-| **rigHailo** | [rigkid/rigHailo](https://github.com/rigkid/rigHailo) | Hailo NPU vision leaf (Pi 5 + AI HAT+ 2 Hailo-10H / AI HAT+ Hailo-8/8L): HEF arch compatibility, async HailoRT pose & detect inference, CPU letterbox / YOLOv8-pose / Hailo-NMS decoders, `rig.vision.*` `.rig` codecs on `MEcs::serializers()`, and optional `rigNodeBus` `PoseBus` publish. Honest unavailable status on desktop / no-HAT. Architecture: [ai-lanes.md](contract/ai-lanes.md). |
+| **rigVisionComponent** | [rigkid/rigVisionComponent](https://github.com/rigkid/rigVisionComponent) | Vision request PODs (`CVisionDevice` / `CVisionModel` / `CVisionDetect` / `CVisionSegment` / `CVisionPose` / `CVisionDepth`) plus `rig.vision.*` `.rig` codecs. DATA ONLY. Peer CODE leaves: **rigHailo** (HEF), **rigOnnx** (`.onnx`). Planned Pi LLM leaf: **rigHailoGenAI** (`hailo-ollama` on Pi 10H). |
+| **rigHailo** | [rigkid/rigHailo](https://github.com/rigkid/rigHailo) | Hailo NPU vision leaf (Pi 5 + AI HAT+ 2 Hailo-10H / AI HAT+ Hailo-8/8L): HEF arch compatibility, async HailoRT pose & detect inference, CPU letterbox / YOLOv8-pose / Hailo-NMS decoders, and optional `rigNodeBus` `PoseBus` publish. Honest unavailable status on desktop / no-HAT. `.rig` codecs live on **rigVisionComponent**. Architecture: [ai-lanes.md](contract/ai-lanes.md). |
+| **rigOnnx** | [rigkid/rigOnnx](https://github.com/rigkid/rigOnnx) | ONNX Runtime vision peer leaf over `rig::pixel::Raster` (`Session`, `rasterToNchwRgb`, `FaceMeshRunner`). Pins prebuilt MIT [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) (Windows, Linux x64/arm64 Pi 5, macOS arm64); zero OpenCV or ImGui. Reads `rigVisionComponent` PODs; `.onnx` from the shared `vision/` model store. No `rig.onnx.*` schema. Architecture: [ai-lanes.md](contract/ai-lanes.md). |
 | **rigMusicComponent** | [rigkid/rigMusicComponent](https://github.com/rigkid/rigMusicComponent) | Music clock / transport PODs (`CMusicClock` / `CMusicTransport`). DATA ONLY. Speaks `rig.music.*`. Codecs file from **rigAudio**. |
 | **rigAnimComponent** | [rigkid/rigAnimComponent](https://github.com/rigkid/rigAnimComponent) | Tween / LFO / binding PODs (`CTween` / `CModLfo` / `CModBinding`). DATA ONLY. Advance and codecs are **rigSystems**. `CCurve` stays on **rigComponent**. |
 | **rigAudio** | [rigkid/rigAudio](https://github.com/rigkid/rigAudio) | Audio in and out (miniaudio). Owns `rigAudioBus` (zero-miniaudio target: `AudioBusValues` / `AudioSpectrum` / `CvBusValues`). Capture publishes there; playback `Mixer` renders `ISynth` sources, `AudioFile` voices, `ISendFx` sends; polled `BeatClock` follows `CMusicTransport`. **Trunk** for synth leaves and **rigScope**. No hard dep on **rigNode**. |

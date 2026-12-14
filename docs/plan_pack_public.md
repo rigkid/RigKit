@@ -2,7 +2,7 @@
 
 Living checklist for [packs/README.md](../packs/README.md) **Visibility**. Private until green pack CI, useful example (or data contract), and safe for outside clones; then public + [`docs/api/pack-remotes.txt`](api/pack-remotes.txt).
 
-Score snapshot: **2026-12-08**. Re-score after each wave.
+Score snapshot: **2026-12-14**. Re-score after each wave.
 
 ## Tiers
 
@@ -73,15 +73,31 @@ None open.
 | rigSerial | Pages (Actions) to public to remotes — unlocks Grbl |
 | rigTrueType | Pages to public to remotes — unlocks ImTui / VectorEditor |
 | rigNode | Pages to public to remotes (legacy graph id; Component/Editor already public) |
-| rigFontComponent | Pages to public to remotes |
+| rigFontComponent | Pages to public to remotes (re-check CI after public `rigGui`) |
 | rigBlend2D | Pages to public to remotes |
-| rigMeshEdit | Pages to public to remotes |
+| rigMeshEdit | Pages to public to remotes (re-check CI after public `rigGui`) |
 | rigMarkdown | Pages to public to remotes |
 | rigJoystick | Pages to public to remotes |
 | rigTouch | Pages to public to remotes |
 | rigAgentty | Pages to public to remotes |
+| rigGraphLayout | CI+docs scaffolded 2026-12-14 — flip when library CI green |
+| rigLlmComponent | CI+docs scaffolded 2026-12-14 — flip when library CI green |
+| rigAssetLib | CI fixed to `tools/ci` 2026-12-14 — flip when library CI green |
+| rigVideo | Format + clang-format landed — flip when example CI green |
 
-Docs on these remotes fail at deploy with Pages 404 until Settings > Pages > Source = **GitHub Actions**.
+**Flipped public + remotes (2026-12-14):** `rigSimComponent`, `rigGenImageComponent`, `rigManifold`, `rigAssetLib`, `rigGraphLayout`, `rigLlmComponent`, `rigFontComponent`, `rigMeshEdit`, `rigVideo`, `rigPhysics`, `rigGenImage`, `rigSQLite`, `rigFont`, `rigLlm`, `rigJolt`, `rigUfo`, `rigLlama`, `rigColibri`, `rigStableDiffusion`, `rigPython` (Pages = GitHub Actions).
+
+**Still private from the 2026-12-14 request list:**
+
+| Pack | Blocker |
+|------|---------|
+| `rigLlmUi` | `tools/ci` library build: `PanelIds.h` missing when compiling against host `rigImGui` |
+| `rigAudioUi` | Private `rigAudio` (Wave 2 after music/node) |
+| `rigPotrace` / `rigTrace` / `rigTraceUi` / `rigPainty` | Private plot family (`rigPlotComponent` / `rigPlotter` / `rigVectorEditor`) |
+
+Host `docs/api/pack-remotes.txt` updated locally for the graduated remotes — commit on RigKit when ready.
+
+Docs on these remotes fail at deploy with Pages 404 until Settings > Pages > Source = **GitHub Actions**. Private remotes cannot enable Pages on GitHub Free — flip public first.
 
 ### READY-RED
 

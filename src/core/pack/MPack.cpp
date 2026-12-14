@@ -544,6 +544,13 @@ void rigkit::MPack::sortPacksByDependencies() {
 		sorted.push_back(name);
 	};
 
+	// Traverse in caller registration order so independent packs stay deterministic
+	// (e.g. opaque 3D renderers and node-graph evaluators stay ahead of particle overlays).
+	for (const auto& name : m_packOrder) {
+		if (m_packs.find(name) != m_packs.end()) {
+			visit(name);
+		}
+	}
 	for (const auto& pair : m_packs) {
 		visit(pair.first);
 	}

@@ -735,6 +735,91 @@ PY
 			echo "$mcu_hits" >&2
 		fi
 	fi
+
+	# Gate J: no new inline GLSL string literals in packs/*/src/.
+	# Pack shaders live in packs/<pack>/data/shaders/<pack>/*.glsl and load via
+	# rigRendering::ShaderLibrary (docs/plan_shaders.md). Only core
+	# src/rendering/OpenGLRenderer.cpp keeps its tiny 2D fallback inline.
+	# Shrinking Phase 5 legacy allowlist covers pre-existing files until migrated;
+	# zero new inline shaders are allowed.
+	if command -v python3 >/dev/null 2>&1; then
+		SH_PY=python3
+	elif command -v python >/dev/null 2>&1; then
+		SH_PY=python
+	else
+		SH_PY=
+	fi
+	if [[ -n "$SH_PY" ]]; then
+		inline_shader_hits="$("$SH_PY" - <<'PY'
+import pathlib
+import re
+
+pat = re.compile(r'#version\s+(?:100|120|150|300|330|4[0-6]0)\b|R"GLSL\(')
+
+# Prelude stitcher itself (not a shader asset).
+infra = {
+	"packs/rigRendering/src/ShaderLibrary.cpp",
+}
+
+# Shrinking Phase 5 legacy allowlist (docs/plan_shaders.md). Delete entries as
+# each pack moves its shaders to packs/<pack>/data/shaders/<pack>/*.glsl.
+legacy_allow = {
+	"packs/rigCompositor/src/Compositor.cpp",
+	"packs/rigCompositor/src/SolidFillDrawer.cpp",
+	"packs/rigImGui/src/Mui.cpp",
+	"packs/rigImTui/src/TuiBlit.cpp",
+	"packs/rigPixel/src/BrushGpu.cpp",
+	"packs/rigPixel/src/MapOutput.cpp",
+	"packs/rigPixel/src/ModelPreviewRenderer.cpp",
+	"packs/rigPixelFx/src/GpuDrawFilters.cpp",
+	"packs/rigPixelFx/src/GpuGenerators.cpp",
+	"packs/rigPixelFx/src/GpuImageFilters.cpp",
+	"packs/rigPixelFx/src/GpuPingPong.cpp",
+	"packs/rigPixelFx/src/Hyperdim.cpp",
+	"packs/rigPixelFx/src/ObjGen.cpp",
+	"packs/rigPlotFinders/src/FinderGpu.cpp",
+	"packs/rigPlotter/src/BedPathRenderer.cpp",
+	"packs/rigRender3D/src/shaders/BlitShader.h",
+	"packs/rigRender3D/src/shaders/LineShader.h",
+	"packs/rigRender3D/src/shaders/MeshShader.h",
+	"packs/rigRender3D/src/shaders/SurfaceShader.h",
+	"packs/rigRendering/src/SurfacePingPong.cpp",
+	"packs/rigScreenCast/src/ReceivePresent.cpp",
+	"packs/rigVarFont/src/GlyphQuadGL.cpp",
+	"packs/rigVarFont/src/SlugRenderer.cpp",
+	"packs/rigVaseRenderer/src/VaseGpu.cpp",
+}
+
+hits = []
+for src_dir in sorted(pathlib.Path("packs").glob("*/src")):
+	if not src_dir.is_dir():
+		continue
+	for f in sorted(src_dir.rglob("*")):
+		if f.suffix.lower() not in (".c", ".cpp", ".cc", ".cxx", ".h", ".hpp"):
+			continue
+		if "third_party" in f.parts or "build" in f.parts:
+			continue
+		rel = f.as_posix()
+		if rel in infra or rel in legacy_allow:
+			continue
+		text = f.read_text(encoding="utf-8", errors="ignore")
+		for idx, line in enumerate(text.splitlines(), 1):
+			stripped = line.lstrip()
+			if stripped.startswith("//") or stripped.startswith("*") or stripped.startswith("/*"):
+				continue
+			code = line.split("//", 1)[0]
+			if pat.search(code):
+				hits.append(f"{rel}:{idx}: {stripped[:120]}")
+				break
+
+print("\n".join(hits))
+PY
+)"
+		if [[ -n "$inline_shader_hits" ]]; then
+			hit "inline GLSL string in packs/*/src/ — put shaders in packs/<pack>/data/shaders/<pack>/*.glsl and load via ShaderLibrary (docs/plan_shaders.md)"
+			echo "$inline_shader_hits" >&2
+		fi
+	fi
 fi
 
 # --- Host path & locale safety (src/) ------------------------------------------

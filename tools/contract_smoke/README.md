@@ -1,6 +1,6 @@
 # contract_smoke
 
-Headless [doctest](https://github.com/doctest/doctest) + CTest lane for RigKit **core** and spine packs (`rigComponent`, `rigSystems`, `rigProject`). Guards the data layer (registration, `GetProperties` pointer validity, systems boundary, header purity, `.rig` serializer round-trip). No window, no `rigImGui`.
+Headless [doctest](https://github.com/doctest/doctest) + CTest lane for RigKit **core** and spine packs (`rigComponent`, `rigAnimComponent`, `rigSystems`, `rig3D`, `rigGui`, `rigProjectComponent`, `rigProject`). Guards the data layer (registration, `GetProperties` pointer validity, systems boundary, header purity, `.rig` serializer round-trip, toolkit-free `rig.ui.*` codecs via **rigGui**). No window, no `rigImGui` — chrome fulfillments stay off this lane.
 
 ## Build and run
 

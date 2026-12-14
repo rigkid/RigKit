@@ -1,4 +1,4 @@
-# Public (supported) pack remotes for host aggregate Doxygen CI.
+﻿# Public (supported) pack remotes for host aggregate Doxygen CI.
 # Columns: name<TAB>url<TAB>ref
 # Private packs stay out of this list until they graduate to public.
 # Full inventory: docs/packs_catalog.md. Policy: packs/README.md (visibility).
@@ -7,29 +7,52 @@ rigAbletonLink	https://github.com/rigkid/rigAbletonLink.git	main
 rigAcp	https://github.com/rigkid/rigAcp.git	main
 rigAnimComponent	https://github.com/rigkid/rigAnimComponent.git	main
 rigAssimp	https://github.com/rigkid/rigAssimp.git	main
+rigAssetLib	https://github.com/rigkid/rigAssetLib.git	main
 rigCad	https://github.com/rigkid/rigCad.git	main
 rigCadComponent	https://github.com/rigkid/rigCadComponent.git	main
 rigCodeEditor	https://github.com/rigkid/rigCodeEditor.git	main
+rigColibri	https://github.com/rigkid/rigColibri.git	main
 rigColorspace	https://github.com/rigkid/rigColorspace.git	main
 rigComponent	https://github.com/rigkid/rigComponent.git	main
 rigDocumentShell	https://github.com/rigkid/rigDocumentShell.git	main
 rigDxf	https://github.com/rigkid/rigDxf.git	main
+rigFont	https://github.com/rigkid/rigFont.git	main
+rigFontComponent	https://github.com/rigkid/rigFontComponent.git	main
+rigGenImage	https://github.com/rigkid/rigGenImage.git	main
+rigGenImageComponent	https://github.com/rigkid/rigGenImageComponent.git	main
+rigGraphLayout	https://github.com/rigkid/rigGraphLayout.git	main
 rigGui	https://github.com/rigkid/rigGui.git	main
 rigImage	https://github.com/rigkid/rigImage.git	main
 rigImGui	https://github.com/rigkid/rigImGui.git	main
+rigJolt	https://github.com/rigkid/rigJolt.git	main
 rigLayout	https://github.com/rigkid/rigLayout.git	main
 rigLayoutComponent	https://github.com/rigkid/rigLayoutComponent.git	main
+rigLlama	https://github.com/rigkid/rigLlama.git	main
+rigLlm	https://github.com/rigkid/rigLlm.git	main
+rigLlmComponent	https://github.com/rigkid/rigLlmComponent.git	main
+rigLlmUi	https://github.com/rigkid/rigLlmUi.git	main
+rigManifold	https://github.com/rigkid/rigManifold.git	main
+rigMeshEdit	https://github.com/rigkid/rigMeshEdit.git	main
+rigMusicComponent	https://github.com/rigkid/rigMusicComponent.git	main
 rigNetScan	https://github.com/rigkid/rigNetScan.git	main
 rigNodeComponent	https://github.com/rigkid/rigNodeComponent.git	main
 rigNodeEditor	https://github.com/rigkid/rigNodeEditor.git	main
 rigObj	https://github.com/rigkid/rigObj.git	main
 rigOsc	https://github.com/rigkid/rigOsc.git	main
 rigPdfWrite	https://github.com/rigkid/rigPdfWrite.git	main
+rigPhysics	https://github.com/rigkid/rigPhysics.git	main
 rigProject	https://github.com/rigkid/rigProject.git	main
 rigProjectComponent	https://github.com/rigkid/rigProjectComponent.git	main
 rigPsd	https://github.com/rigkid/rigPsd.git	main
+rigPython	https://github.com/rigkid/rigPython.git	main
 rigRender3D	https://github.com/rigkid/rigRender3D.git	main
+rigSimComponent	https://github.com/rigkid/rigSimComponent.git	main
+rigSQLite	https://github.com/rigkid/rigSQLite.git	main
+rigStableDiffusion	https://github.com/rigkid/rigStableDiffusion.git	main
 rigStoryComponent	https://github.com/rigkid/rigStoryComponent.git	main
 rigSvg	https://github.com/rigkid/rigSvg.git	main
 rigSystems	https://github.com/rigkid/rigSystems.git	main
+rigTrueType	https://github.com/rigkid/rigTrueType.git	main
+rigUfo	https://github.com/rigkid/rigUfo.git	main
+rigVideo	https://github.com/rigkid/rigVideo.git	main
 rigVolca	https://github.com/rigkid/rigVolca.git	main

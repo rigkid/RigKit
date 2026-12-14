@@ -1,0 +1,40 @@
+# Build trees
+build/
+build-*/
+**/build/
+out/
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+compile_commands.json
+CMakeUserPresets.json
+cpm-package-lock.cmake
+_deps/
+.ninja_deps
+.ninja_log
+
+# IDE / editor
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+.cache/
+
+# Local AI tool scaffolding (not repo content)
+.cursor/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python tool caches
+__pycache__/
+*.py[cod]
+
+# Runtime / user state next to exe (if run from source tree)
+**/imgui.ini
+data/user/

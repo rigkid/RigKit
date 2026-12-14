@@ -23,7 +23,7 @@ Subfolders by lane:
 |-------------|------|----------------|
 | `<root>/llm/` | **rigLlama** | `.gguf` chat models |
 | `<root>/diffusion/` | **rigStableDiffusion** | `.gguf`, `.safetensors`, `.ckpt` (plus optional `vae/` / `clip/`) |
-| `<root>/vision/` | **rigHailo** | `.hef` compiled models |
+| `<root>/vision/` | **rigHailo**, **rigOnnx** | `.hef` (Hailo) and `.onnx` (ONNX Runtime) compiled models |
 
 **rigColibri** downloads its own model folders into `%LOCALAPPDATA%/RigKit/colibri/models` by
 default (configurable under **File > Preferences > AI > rigColibri > Models Dir**, or
@@ -42,6 +42,7 @@ All loaded AI packs register their preferences under the **AI** sidebar group in
 | **rigLlama** | `Executable`, `Models Folder`, `Model`, `Device`, `Port`, `Context Tokens`, `GPU Layers`, `Threads` | Rescans live on edit; `Port` / `Context Tokens` / `GPU Layers` / `Device` apply on next model start |
 | **rigColibri** | `Workspace`, `Models Dir`, `Fixed Port`, `Max Tokens`, `Context Tokens`, `GPU Devices`, `Backend` | Applied live to the panel; engine settings (`Context Tokens`, `GPU Devices`, `Backend`) apply on next model start |
 | **rigHailo** | `Models folder`, `Default pose HEF`, `Default detect HEF`, `Publish to rigNode PoseBus`, `Pose velocity smoothing` | Re-probes device on edit (`onChanged`); smoothing / PoseBus apply live |
+| **rigOnnx** | `Models folder`, `Intra-op threads`, `Inter-op threads` | Re-scans `.onnx` store on edit; thread counts apply on next session load |
 
 ## Hugging Face token (`HF_TOKEN`)
 
@@ -79,6 +80,8 @@ Create a token with **Inference Providers** permission at
 | `packs/rigColibri/examples/example-colibri` | Colibri chat dock + workspace file tools | launch directly |
 | `packs/rigColibri/examples/example-rigworks` | Colibri grounded in RigWorks with live entity-creation tools and `.rig` export | `--smoke` or launch directly |
 | `examples/example-pixelEditor` | Full host wiring `rigGenImage`, `rigStableDiffusion`, `rigLlm`, `rigLlama`, `rigLlmUi`, `rigColibri` | `--smoke` or launch directly |
+| `packs/rigHailo/examples/hailo` | Hailo NPU vision smoke + live camera pose / detect | `--smoke-hailo`, `--camera 0 --task pose --hef <file.hef>` |
+| `packs/rigOnnx/examples/onnx` | ONNX Runtime vision smoke + `rig.vision.*` `.rig` round-trip | `--smoke-onnx`, `--model <file.onnx>` |
 
 ## Troubleshooting
 

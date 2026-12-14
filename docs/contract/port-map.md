@@ -53,6 +53,8 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.layout.frame_chain` | **rigLayoutComponent** - `CLayoutFrameChain` | `story` / `frames` / optional `master`. |
 | `rig.layout.section` | **rigLayoutComponent** - `CLayoutSection` | `name` / `numberingStyle` / `startAt` / `prefix` / `startSide`. Enums packed as ints. |
 | `rig.layout.table_style` | **rigLayoutComponent** - `CLayoutTableStyle` | Name, border, cell type, paint-entity fills and inks. |
+| `rig.layout.grid` | **rigLayoutComponent** - `CLayoutGrid` | Baseline + `columns` / `gutter` / optional `rows` / `rowGutter` (points). Solved helpers in **rigLayout** `LayoutGrid`. |
+| `rig.layout.conditions` | **rigLayoutComponent** - `CLayoutConditions` | `enabled` / pad / ordered `rules`. Solver in **rigLayout** `LayoutConditions` (on demand / compose). |
 | `rig.story.flow` | **rigStoryComponent** - `CStoryFlow` | Ordered `blocks` of paragraphs / tables. |
 | `rig.story.paragraph` | **rigStoryComponent** - `CStoryParagraph` | Style + runs (`text` + optional character style). |
 | `rig.story.paragraph_style` | **rigStoryComponent** - `CStoryParagraphStyle` | Identity only (`basedOn`, `listKind`). |
@@ -97,13 +99,15 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.visualizer.deck` | **rigShowComponent** - `CVisualizer` | Playlist + `switchOn` + `output`. `packs/rigShowComponent/examples/visualizer` loads `.rig` entries. |
 | `rig.audio.analysis` | **rigShowComponent** - `CAudioAnalysis` | Authored request (`source` / `bandCount` / `features`). Live values stay on the bus. |
 | `rig.picture.analysis` | **rigShowComponent** - `CPictureAnalysis` | Authored request pointed at `source`. |
-| `rig.vision.device` | **rigVisionComponent** - `CVisionDevice` | Authored backend preference only. Live presence is pack cache. |
-| `rig.vision.model` | **rigVisionComponent** - `CVisionModel` | Asset entity + task + `targetArch` + fixed input spec. |
-| `rig.vision.detect` | **rigVisionComponent** - `CVisionDetect` | Authored request (`source` / `model` / thresholds). Results are pack cache. |
-| `rig.vision.segment` | **rigVisionComponent** - `CVisionSegment` | Authored request. Masks stay in the CODE leaf. |
-| `rig.vision.pose` | **rigVisionComponent** - `CVisionPose` | Authored request. Keypoints stay in the CODE leaf. |
+| `rig.vision.device` | **rigVisionComponent** - `CVisionDevice` | Authored backend preference only. Live presence is pack cache. Codecs on **rigVisionComponent**; leaves **rigHailo** / **rigOnnx**. |
+| `rig.vision.model` | **rigVisionComponent** - `CVisionModel` | Asset entity + task (`detect` / `segment` / `pose` / `depth`) + `targetArch` + fixed input spec. `.hef` via **rigHailo**; `.onnx` via **rigOnnx**. |
+| `rig.vision.detect` | **rigVisionComponent** - `CVisionDetect` | Authored request (`source` / `model` / thresholds / optional `roi` + `roiMargin`). Results are pack cache. |
+| `rig.vision.segment` | **rigVisionComponent** - `CVisionSegment` | Authored request (optional `roi` + `roiMargin`). Masks stay in the CODE leaf. |
+| `rig.vision.pose` | **rigVisionComponent** - `CVisionPose` | Authored request (`target` `body` / `face` / `hand`, optional `roi` + `roiMargin`). Keypoints (body skeletons, 468-pt face landmarks, hands) stay in the CODE leaf. |
+| `rig.vision.depth` | **rigVisionComponent** - `CVisionDepth` | Authored monocular ML depth request (`source` / `model` / `scale` `relative` or `metric` / optional `roi` + `roiMargin`). Distinct from `rig.sensor.depth`. Dense depth buffer stays in the CODE leaf. |
 | `rig.media.text` | **rigComponent** - `CText` (present **rigVarFont**) | `text` / `font` (`CAssetRef` kind font) / `fontSize` / `rgba` / `axes` / `features` / `useKerning`. Plot bake-to-path stays on `CTexts` (`TextItem` keeps `fontPath`; `sizeMm` / `baselineMm` plot-local). |
 | `rig.sim.rigidbody` | **rigSimComponent** - `CRigidbody` | `velocity` / `mass` / `drag` / `gravity`. `hasGravity` false omits `gravity` (scene ambient). |
+| `rig.sim.particle_emitter` | **rigSimComponent** - `CParticleEmitter`; sim/present **rigParticles** | `rate` / `lifetime` / `maxParticles` / optional `gravity` (`hasGravity` false omits) / `damping` / `startRgba` / `endRgba` / `shape` / `shapeSize` / optional `seed` (`hasSeed` false omits). Host authoring fields travel as `x.rigkit.sim.particle_emitter_ext`. Live particles stay runtime-only on `registry().ctx()`. |
 | `rig.print.material` | **rigPrintComponent** - `CPrintMaterial` | `densityKgM3` and optional barrel zones / grade MVS. |
 | `rig.print.process` | **rigPrintComponent** - `CPrintProcess` | Layer height, line width, speeds, `adaptiveLayers`. |
 
@@ -188,7 +192,6 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.llm.*` | **rigLlmComponent** (`CLlmModel`, `CLlmSession`). CODE: **rigLlm** trunk, leaves **rigLlama** and **rigColibri**; planned **rigHailoGenAI** (`hailo-ollama` on Pi 10H). Schemas: RigWorks `llm/`. |
 | `rig.net.*` | Replica identity. No owning pack. |
 | `rig.light.look` | No POD yet. |
-| `rig.sim.particle_emitter` | No POD yet. `rig.sim.rigidbody` is Close. |
 | `rig.calendar.*` | Weekly, span, event, recurrence. No owning pack. |
 | `rig.dev.*` | Machine / op. No owning pack. |
 | `rig.place.*` | Address / geo. No owning pack. |

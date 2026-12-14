@@ -9,6 +9,12 @@
 #include "core/util/AppPaths.h"
 #include "packs/rigColorspace/src/rigColorspace.h"
 #include "packs/rigComponent/src/rigComponent.h"
+#include "packs/rigImGui/src/Canvas2D.h"
+#include "packs/rigImGui/src/ImGuiPanel.h"
+#include "packs/rigImGui/src/MWindow.h"
+#include "packs/rigImGui/src/Mui.h"
+#include "packs/rigImGui/src/SelectableText.h"
+#include "packs/rigImGui/src/rigImGui.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigSystems/src/rigSystems.h"
 #include "CAnchor.h"
@@ -20,12 +26,15 @@
 #include "CProject.h"
 #include "CRectangle.h"
 #include "CRelationship.h"
+#include "CSpatialFrame.h"
 #include "CText.h"
 #include "CTransform.h"
 #include "DocumentEnvelope.h"
 #include "rig/create.h"
 
 #include <GLFW/glfw3.h>
+#include <imgui.h>
+#include <imgui_internal.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -157,6 +166,7 @@ std::string sectionForPack(const std::string& id) {
 		{"rigColibri", "Nodes, Scripting, AI & CAD"},
 		{"rigVisionComponent", "Nodes, Scripting, AI & CAD"},
 		{"rigHailo", "Nodes, Scripting, AI & CAD"},
+		{"rigOnnx", "Nodes, Scripting, AI & CAD"},
 		{"rigPython", "Nodes, Scripting, AI & CAD"},
 		{"rigCadComponent", "Nodes, Scripting, AI & CAD"},
 		{"rigManifold", "Nodes, Scripting, AI & CAD"},
@@ -854,89 +864,28 @@ void emitDagDiagram(MEcs& ecs, entt::entity page, entt::entity fontEnt, int page
 	}
 }
 
-} // namespace
+entt::entity initDocumentEnvelope(MEcs& ecs, const std::string& title, entt::entity& fontEnt) {
+	ecs.clear();
 
-PackTreeApp::PackTreeApp() {
-	settings().appName = "example-packTree";
+	auto project = ecs.createEntity("project");
+	rigkit::ecs::CProject meta;
+	meta.title = title;
+	meta.author = "RigKit";
+	meta.defaultUnit = "mm";
+	meta.colorSpace = "srgb";
+	ecs.addComponent(project, meta);
+	rigkit::project::bindDocument(ecs.registry(), project);
+
+	fontEnt = ecs.createEntity("font");
+	rigkit::ecs::CAssetRef fontRef;
+	fontRef.kind = rigkit::ecs::CAssetRef::Kind::Font;
+	fontRef.path = "RobotoFlex.ttf";
+	ecs.addComponent(fontEnt, fontRef);
+	return project;
 }
 
-void PackTreeApp::parseCommandLineArgs(const rigkit::CommandLineArgs& args) {
-	rigkit::IApp::parseCommandLineArgs(args);
-	if (args.hasFlag("smoke-pack-tree")) {
-		m_smoke = true;
-	}
-	if (args.hasFlag("all-edges")) {
-		m_allEdges = true;
-	}
-	if (args.hasFlag("no-optional")) {
-		m_showOptional = false;
-	}
-	if (args.hasFlag("optional")) {
-		m_showOptional = true;
-	}
-	if (auto v = args.getValue("packs-dir")) {
-		m_packsDir = *v;
-	}
-	if (auto v = args.getValue("out")) {
-		m_outDir = *v;
-	}
-	if (args.hasFlag("help") || args.hasFlag("h")) {
-		std::cout << "example-packTree - RigKit pack map to .rig + PDF via rigGraphLayout + "
-					 "rigPdfWrite\n\n"
-				  << "  --smoke-pack-tree  Generate files, validate output, and exit\n"
-				  << "  --all-edges        Keep transitively redundant pack.json shortcut edges\n"
-				  << "  --no-optional      Hide dashed optional CMake (if(TARGET ...)) edges\n"
-				  << "  --optional         Show dashed optional CMake edges (default)\n"
-				  << "  --packs-dir <dir>  Directory containing <pack>/pack.json folders\n"
-				  << "  --out <dir>        Copy generated PDFs and .rig files here too\n"
-				  << "  --help\n";
-		std::exit(0);
-	}
-}
-
-void PackTreeApp::setup() {
-	m_engine->setClearColor(0.14f, 0.15f, 0.18f, 1.f);
-
-	auto* packs = m_engine->getPackManager();
-	if (!packs) {
-		return;
-	}
-	packs->registerPack<rigkit::rigComponent>();
-	packs->registerPack<rigkit::rigSystems>();
-	auto projectPack = std::make_shared<rigkit::rigProject>();
-	packs->registerPack(projectPack);
-	packs->registerPack<rigkit::rigColorspace>();
-	packs->registerPack<rigkit::rigGraphLayout>();
-	auto pdfPack = std::make_shared<rigkit::rigPdfWrite>();
-	packs->registerPack(pdfPack);
-	packs->initAll();
-	packs->setupAll();
-
-	auto* ecs = m_engine->getECSManager();
-	if (!ecs) {
-		return;
-	}
-
-	const fs::path packsDir = findPacksDir(m_packsDir);
-	if (packsDir.empty()) {
-		spdlog::error("packTree: could not locate packs/ directory (pass --packs-dir <dir>)");
-		if (m_smoke) {
-			std::exit(1);
-		}
-		return;
-	}
-
-	const auto packMap = scanPacks(packsDir);
-	size_t totalEdges = 0;
-	size_t totalOptEdges = 0;
-	for (const auto& [name, info] : packMap) {
-		totalEdges += info.deps.size();
-		totalOptEdges += info.optDeps.size();
-	}
-	spdlog::info("packTree: scanned {} packs, {} hard + {} optional CMake edges from {}",
-				 packMap.size(), totalEdges, totalOptEdges, packsDir.string());
-
-	// Group packs by catalog section.
+int buildBookScene(MEcs& ecs, const std::map<std::string, PackInfo>& packMap, size_t totalEdges,
+				   bool allEdges, bool showOptional) {
 	std::map<std::string, std::vector<const PackInfo*>> bySection;
 	for (const auto& [name, info] : packMap) {
 		bySection[info.section].push_back(&info);
@@ -948,7 +897,6 @@ void PackTreeApp::setup() {
 		}
 	}
 
-	// Calculate total pages: 1 cover/backbone + domain pages + alphabetical index pages.
 	constexpr int kIndexCols = 3;
 	constexpr int kIndexRowsPerCol = 32;
 	constexpr int kIndexPerPage = kIndexCols * kIndexRowsPerCol;
@@ -956,22 +904,8 @@ void PackTreeApp::setup() {
 		std::max(1, static_cast<int>((packMap.size() + kIndexPerPage - 1) / kIndexPerPage));
 	const int totalPages = 1 + static_cast<int>(activeSections.size()) + indexPages;
 
-	// Document envelope POD.
-	auto project = ecs->createEntity("project");
-	rigkit::ecs::CProject meta;
-	meta.title = "RigKit Pack Dependency Tree";
-	meta.author = "RigKit";
-	meta.defaultUnit = "mm";
-	meta.colorSpace = "srgb";
-	ecs->addComponent(project, meta);
-	rigkit::project::bindDocument(ecs->registry(), project);
-
-	// Shared font asset.
-	auto fontEnt = ecs->createEntity("font");
-	rigkit::ecs::CAssetRef fontRef;
-	fontRef.kind = rigkit::ecs::CAssetRef::Kind::Font;
-	fontRef.path = "RobotoFlex.ttf";
-	ecs->addComponent(fontEnt, fontRef);
+	entt::entity fontEnt = entt::null;
+	initDocumentEnvelope(ecs, "RigKit Pack Dependency Tree", fontEnt);
 
 	int pageIdx = 0;
 
@@ -989,7 +923,6 @@ void PackTreeApp::setup() {
 			}
 		}
 
-		// Directed edges: dependency (trunk) -> dependent (child) so foundations sit on top/left.
 		std::vector<std::pair<int, int>> rawBackboneEdges;
 		for (const auto& node : backboneNodes) {
 			const int childIdx = indexByName[node.info->name];
@@ -1000,8 +933,8 @@ void PackTreeApp::setup() {
 			}
 		}
 		const auto hardBackbone =
-			m_allEdges ? rawBackboneEdges
-					   : transitiveReduce(static_cast<int>(backboneNodes.size()), rawBackboneEdges);
+			allEdges ? rawBackboneEdges
+					 : transitiveReduce(static_cast<int>(backboneNodes.size()), rawBackboneEdges);
 		const size_t hiddenBackbone = rawBackboneEdges.size() - hardBackbone.size();
 
 		std::vector<GraphEdge> backboneEdges;
@@ -1010,7 +943,7 @@ void PackTreeApp::setup() {
 			backboneEdges.push_back({u, v, false});
 		}
 		size_t optBackboneCount = 0;
-		if (m_showOptional) {
+		if (showOptional) {
 			for (const auto& node : backboneNodes) {
 				const int childIdx = indexByName[node.info->name];
 				for (const auto& dep : node.info->optDeps) {
@@ -1024,21 +957,21 @@ void PackTreeApp::setup() {
 
 		std::string sub = std::to_string(packMap.size()) + " packs  |  " +
 						  std::to_string(totalEdges) + " hard edges";
-		if (m_showOptional && optBackboneCount > 0) {
+		if (showOptional && optBackboneCount > 0) {
 			sub += " + " + std::to_string(optBackboneCount) + " optional shown";
 		}
 		sub += "  |  " + std::to_string(activeSections.size()) +
 			   " domains  |  Backbone: Host Basics + trunks";
-		if (!m_allEdges && hiddenBackbone > 0) {
+		if (!allEdges && hiddenBackbone > 0) {
 			sub += "  |  " + std::to_string(hiddenBackbone) + " shortcuts hidden";
 		}
-		auto cover = createSheet(*ecs, fontEnt, pageIdx, totalPages,
+		auto cover = createSheet(ecs, fontEnt, pageIdx, totalPages,
 								 "RigKit Pack Architecture & Backbone", sub);
-		drawLegendStrip(*ecs, cover, fontEnt, kMarginX, kMarginTop + 14.0f, m_showOptional);
+		drawLegendStrip(ecs, cover, fontEnt, kMarginX, kMarginTop + 14.0f, showOptional);
 
 		const float diagTop = kMarginTop + 21.0f;
 		const float diagH = kPageH - kMarginBot - kFooterH - diagTop;
-		emitDagDiagram(*ecs, cover, fontEnt, pageIdx, backboneNodes, backboneEdges, kMarginX,
+		emitDagDiagram(ecs, cover, fontEnt, pageIdx, backboneNodes, backboneEdges, kMarginX,
 					   diagTop, kContentW, diagH);
 		++pageIdx;
 	}
@@ -1072,7 +1005,7 @@ void PackTreeApp::setup() {
 			}
 		}
 
-		const auto hardSec = m_allEdges
+		const auto hardSec = allEdges
 								 ? rawSecEdges
 								 : transitiveReduce(static_cast<int>(secNodes.size()), rawSecEdges);
 		const size_t hiddenSec = rawSecEdges.size() - hardSec.size();
@@ -1083,7 +1016,7 @@ void PackTreeApp::setup() {
 			secEdges.push_back({u, v, false});
 		}
 		size_t optSecCount = 0;
-		if (m_showOptional) {
+		if (showOptional) {
 			for (const auto& node : secNodes) {
 				const int childIdx = localIdx[node.info->name];
 				for (const auto& dep : node.info->optDeps) {
@@ -1097,20 +1030,20 @@ void PackTreeApp::setup() {
 
 		std::string sub = std::to_string(list.size()) + " packs  |  " +
 						  std::to_string(hardSec.size()) + " in-domain edges";
-		if (m_showOptional && optSecCount > 0) {
+		if (showOptional && optSecCount > 0) {
 			sub += " + " + std::to_string(optSecCount) + " optional";
 		}
-		if (!m_allEdges && hiddenSec > 0) {
+		if (!allEdges && hiddenSec > 0) {
 			sub += " (" + std::to_string(hiddenSec) + " shortcuts hidden)";
 		}
 		sub += "  |  " + std::to_string(crossCount) +
 			   " cross-domain refs (listed as ext: inside boxes)";
-		auto sheet = createSheet(*ecs, fontEnt, pageIdx, totalPages, sec, sub);
-		drawLegendStrip(*ecs, sheet, fontEnt, kMarginX, kMarginTop + 14.0f, m_showOptional);
+		auto sheet = createSheet(ecs, fontEnt, pageIdx, totalPages, sec, sub);
+		drawLegendStrip(ecs, sheet, fontEnt, kMarginX, kMarginTop + 14.0f, showOptional);
 
 		const float diagTop = kMarginTop + 21.0f;
 		const float diagH = kPageH - kMarginBot - kFooterH - diagTop;
-		emitDagDiagram(*ecs, sheet, fontEnt, pageIdx, secNodes, secEdges, kMarginX, diagTop,
+		emitDagDiagram(ecs, sheet, fontEnt, pageIdx, secNodes, secEdges, kMarginX, diagTop,
 					   kContentW, diagH);
 		++pageIdx;
 	}
@@ -1133,7 +1066,7 @@ void PackTreeApp::setup() {
 		const std::string sub = "Alphabetical inventory (" + std::to_string(begin + 1) + "-" +
 								std::to_string(end) + " of " + std::to_string(allSorted.size()) +
 								")  |  pack name -> direct pack.json dependencies";
-		auto sheet = createSheet(*ecs, fontEnt, pageIdx, totalPages, "Pack Index", sub);
+		auto sheet = createSheet(ecs, fontEnt, pageIdx, totalPages, "Pack Index", sub);
 
 		for (size_t i = begin; i < end; ++i) {
 			const size_t local = i - begin;
@@ -1147,342 +1080,1086 @@ void PackTreeApp::setup() {
 			float sw = 0.25f;
 			roleColors(info->role, info->isHostBasic, fill, stroke, sw);
 
-			// Tiny role swatch + name + deps summary on one crisp row.
-			addRect(*ecs, sheet, x, y - 2.3f, 2.2f, 2.6f, makeBoxStyle(fill, stroke, sw), 20,
+			addRect(ecs, sheet, x, y - 2.3f, 2.2f, 2.6f, makeBoxStyle(fill, stroke, sw), 20,
 					"idx-sw-" + info->name);
 
 			const std::string depSummary =
 				info->deps.empty() ? "(no pack deps)" : ("-> " + joinList(info->deps, ", ", 4));
 			const std::string line = truncateText(info->name + "  " + depSummary, 54);
-			addText(*ecs, sheet, fontEnt, x + 3.4f, y, 2.15f, line, kInk, 30,
+			addText(ecs, sheet, fontEnt, x + 3.4f, y, 2.15f, line, kInk, 30,
 					"idx-ln-" + info->name);
 		}
 		++pageIdx;
 	}
 
-	// --- Write .rig (RigWorks Contract JSON) and emit PDF via rigPdfWrite ---
-	const fs::path exportDir = fs::path(AppPaths::getDataDir()) / "export";
-	std::error_code ec;
-	fs::create_directories(exportDir, ec);
+	return totalPages;
+}
 
-	const fs::path rigOut = exportDir / "packs_tree.rig";
-	const fs::path pdfOut = exportDir / "packs_tree.pdf";
+float buildScrollScene(MEcs& ecs, const std::map<std::string, PackInfo>& packMap, bool allEdges,
+					   bool showOptional) {
+	entt::entity fontEnt = entt::null;
+	initDocumentEnvelope(ecs, "RigKit Full Pack Tree (Vertical Scroll)", fontEnt);
 
-	if (!projectPack->serializer().save(*ecs, rigOut.string())) {
-		spdlog::error("packTree: failed to write {}", rigOut.string());
-		if (m_smoke) {
-			std::exit(1);
+	std::vector<const PackInfo*> connected;
+	std::vector<const PackInfo*> standalone;
+	for (const auto& [name, info] : packMap) {
+		const bool hasHard = !info.deps.empty() || !info.dependents.empty();
+		const bool hasOpt =
+			showOptional && (!info.optDeps.empty() || !info.optDependents.empty());
+		if (hasHard || hasOpt) {
+			connected.push_back(&info);
+		} else {
+			standalone.push_back(&info);
 		}
-		return;
 	}
-	spdlog::info("packTree: wrote {}", rigOut.string());
 
-	rigkit::pdf::PdfExportOptions opts;
-	opts.compressStreams = !m_smoke; // keep streams scannable in --smoke-pack-tree
-	const auto written = pdfPack->writeFile(pdfOut.string(), opts);
-	if (!written.ok) {
-		spdlog::error("packTree: PDF emit failed ({} problem(s))", written.problems.size());
-		for (const auto& prob : written.problems) {
-			spdlog::error("  [{}] {} ({})", prob.code, prob.message, prob.entity);
-		}
-		if (m_smoke) {
-			std::exit(1);
-		}
-		return;
+	std::unordered_map<std::string, int> idxByName;
+	rigkit::graph::GraphLayoutInput scrollIn;
+	scrollIn.nodes.reserve(connected.size());
+	for (size_t i = 0; i < connected.size(); ++i) {
+		idxByName[connected[i]->name] = static_cast<int>(i);
+		const float titleChars = static_cast<float>(connected[i]->name.size());
+		const float w = std::clamp(titleChars * 2.0f + 6.5f, 26.f, 48.f);
+		scrollIn.nodes.push_back({w, 8.6f});
 	}
-	spdlog::info("packTree: wrote {} ({} pages)", pdfOut.string(), totalPages);
 
-	// --- Second PDF: single continuous vertical-scrolling tree (all 116 packs on one tall sheet)
-	// ---
-	const fs::path scrollRigOut = exportDir / "packs_tree_scroll.rig";
-	const fs::path scrollPdfOut = exportDir / "packs_tree_scroll.pdf";
-	{
-		// Keep project envelope and shared font; clear book pages before building scroll tree.
-		for (auto e : ecs->getAllEntities()) {
-			if (e != project && e != fontEnt) {
-				ecs->destroyEntity(e);
+	std::vector<std::pair<int, int>> rawScrollEdges;
+	for (const PackInfo* info : connected) {
+		const int childIdx = idxByName[info->name];
+		for (const auto& dep : info->deps) {
+			if (const auto it = idxByName.find(dep); it != idxByName.end()) {
+				rawScrollEdges.emplace_back(it->second, childIdx);
 			}
 		}
-		ecs->getComponent<rigkit::ecs::CProject>(project).title =
-			"RigKit Full Pack Tree (Vertical Scroll)";
+	}
+	const auto hardScroll =
+		allEdges ? rawScrollEdges
+				 : transitiveReduce(static_cast<int>(connected.size()), rawScrollEdges);
+	const size_t hiddenScroll = rawScrollEdges.size() - hardScroll.size();
 
-		std::vector<const PackInfo*> connected;
-		std::vector<const PackInfo*> standalone;
-		for (const auto& [name, info] : packMap) {
-			const bool hasHard = !info.deps.empty() || !info.dependents.empty();
-			const bool hasOpt =
-				m_showOptional && (!info.optDeps.empty() || !info.optDependents.empty());
-			if (hasHard || hasOpt) {
-				connected.push_back(&info);
-			} else {
-				standalone.push_back(&info);
-			}
-		}
-
-		std::unordered_map<std::string, int> idxByName;
-		rigkit::graph::GraphLayoutInput scrollIn;
-		scrollIn.nodes.reserve(connected.size());
-		for (size_t i = 0; i < connected.size(); ++i) {
-			idxByName[connected[i]->name] = static_cast<int>(i);
-			const float titleChars = static_cast<float>(connected[i]->name.size());
-			const float w = std::clamp(titleChars * 2.0f + 6.5f, 26.f, 48.f);
-			scrollIn.nodes.push_back({w, 8.6f});
-		}
-
-		std::vector<std::pair<int, int>> rawScrollEdges;
+	std::vector<GraphEdge> scrollEdges;
+	scrollEdges.reserve(hardScroll.size());
+	for (const auto& [u, v] : hardScroll) {
+		scrollEdges.push_back({u, v, false});
+	}
+	size_t optScrollCount = 0;
+	if (showOptional) {
 		for (const PackInfo* info : connected) {
 			const int childIdx = idxByName[info->name];
-			for (const auto& dep : info->deps) {
+			for (const auto& dep : info->optDeps) {
 				if (const auto it = idxByName.find(dep); it != idxByName.end()) {
-					rawScrollEdges.emplace_back(it->second, childIdx);
+					scrollEdges.push_back({it->second, childIdx, true});
+					++optScrollCount;
 				}
 			}
 		}
-		const auto hardScroll =
-			m_allEdges ? rawScrollEdges
-					   : transitiveReduce(static_cast<int>(connected.size()), rawScrollEdges);
-		const size_t hiddenScroll = rawScrollEdges.size() - hardScroll.size();
+	}
 
-		std::vector<GraphEdge> scrollEdges;
-		scrollEdges.reserve(hardScroll.size());
-		for (const auto& [u, v] : hardScroll) {
-			scrollEdges.push_back({u, v, false});
+	scrollIn.edges.reserve(scrollEdges.size());
+	for (const auto& e : scrollEdges) {
+		scrollIn.edges.push_back({e.from, e.to});
+	}
+
+	constexpr float kScrollW = 420.f;
+	constexpr float kScrollMargin = 14.f;
+	constexpr float kScrollContentW = kScrollW - kScrollMargin * 2.f;
+
+	rigkit::graph::LayoutOptions sOpts;
+	sOpts.direction = rigkit::graph::Direction::LeftToRight;
+	sOpts.nodeSpacing = 3.2f;
+	sOpts.rankSpacing = 22.0f;
+	sOpts.componentSpacing = 12.0f;
+	sOpts.virtualNodeSize = 2.6f;
+	sOpts.maxRowWidth = kScrollContentW;
+
+	const auto laid = rigkit::graph::layoutDag(scrollIn, sOpts);
+	const float scale = (laid.width > kScrollContentW && laid.width > 0.f)
+							? (kScrollContentW / laid.width)
+							: 1.f;
+	const float treeW = laid.width * scale;
+	const float treeH = laid.height * scale;
+
+	constexpr int kSoloCols = 7;
+	const int soloRows =
+		standalone.empty() ? 0 : static_cast<int>((standalone.size() + kSoloCols - 1) / kSoloCols);
+	const float soloBlockH =
+		standalone.empty() ? 0.f : (14.f + static_cast<float>(soloRows) * 10.5f);
+
+	const float headerTop = kScrollMargin;
+	const float treeTop = headerTop + 23.0f;
+	const float soloTop = treeTop + treeH + (standalone.empty() ? 0.f : 12.0f);
+	const float scrollH = std::min(4900.f, soloTop + soloBlockH + 16.f);
+
+	auto scrollPage = ecs.createEntity("scroll-page");
+	rigkit::ecs::CPage sheet;
+	sheet.name = "RigKit Full Pack Tree";
+	sheet.index = 0;
+	sheet.unit = "mm";
+	sheet.width = kScrollW;
+	sheet.height = scrollH;
+	ecs.addComponent(scrollPage, sheet);
+
+	rigkit::ecs::CAnchor anchor;
+	anchor.point = rigkit::ecs::CAnchor::kPointTopLeft;
+	ecs.addComponent(scrollPage, anchor);
+
+	addRect(ecs, scrollPage, 0.f, 0.f, kScrollW, scrollH, rig::fill(kPaper.r, kPaper.g, kPaper.b),
+			0, "scroll-paper");
+
+	std::string sSub = std::to_string(packMap.size()) + " packs (" +
+					   std::to_string(connected.size()) + " connected, " +
+					   std::to_string(standalone.size()) + " standalone)  |  " +
+					   std::to_string(hardScroll.size()) + " hard";
+	if (showOptional && optScrollCount > 0) {
+		sSub += " + " + std::to_string(optScrollCount) + " optional dashed";
+	}
+	if (!allEdges && hiddenScroll > 0) {
+		sSub += " (" + std::to_string(hiddenScroll) + " shortcuts hidden)";
+	}
+	sSub += "  |  Left to right = foundation to leaf";
+
+	addText(ecs, scrollPage, fontEnt, kScrollMargin, headerTop + 5.2f, 5.4f,
+			"RigKit Full Pack Tree (Vertical Scroll)", kInk, 40, "scroll-title", 650.f);
+	addText(ecs, scrollPage, fontEnt, kScrollMargin, headerTop + 10.0f, 2.7f, sSub, kMuted, 40,
+			"scroll-sub");
+	addRect(ecs, scrollPage, kScrollMargin, headerTop + 12.4f, kScrollContentW, 0.3f,
+			rig::fill(kRule.r, kRule.g, kRule.b), 40, "scroll-rule-top");
+	drawLegendStrip(ecs, scrollPage, fontEnt, kScrollMargin, headerTop + 14.5f, showOptional);
+
+	const float ox = kScrollMargin + std::max(0.f, (kScrollContentW - treeW) * 0.5f);
+	const float oy = treeTop;
+	const float arrowLen = std::clamp(1.8f * scale, 1.0f, 2.0f);
+	const float edgeW = std::clamp(0.28f * scale, 0.18f, 0.32f);
+
+	for (size_t i = 0; i < laid.edges.size(); ++i) {
+		const bool isOpt = (i < scrollEdges.size()) && scrollEdges[i].optional;
+		std::vector<glm::vec2> pts;
+		pts.reserve(laid.edges[i].points.size());
+		for (const auto& p : laid.edges[i].points) {
+			pts.push_back({ox + p.x * scale, oy + p.y * scale});
 		}
-		size_t optScrollCount = 0;
-		if (m_showOptional) {
-			for (const PackInfo* info : connected) {
-				const int childIdx = idxByName[info->name];
-				for (const auto& dep : info->optDeps) {
-					if (const auto it = idxByName.find(dep); it != idxByName.end()) {
-						scrollEdges.push_back({it->second, childIdx, true});
-						++optScrollCount;
-					}
-				}
-			}
-		}
+		addPolylineArrow(ecs, scrollPage, pts, isOpt ? kOptEdgeInk : kEdgeInk, edgeW, arrowLen,
+						 isOpt ? 9 : 10, "sc-e-" + std::to_string(i), isOpt);
+	}
 
-		scrollIn.edges.reserve(scrollEdges.size());
-		for (const auto& e : scrollEdges) {
-			scrollIn.edges.push_back({e.from, e.to});
-		}
+	for (size_t i = 0; i < laid.nodes.size(); ++i) {
+		const auto& box = laid.nodes[i];
+		const PackInfo* info = connected[i];
+		const float bx = ox + box.x * scale;
+		const float by = oy + box.y * scale;
+		const float bw = box.width * scale;
+		const float bh = box.height * scale;
 
-		constexpr float kScrollW = 420.f;
-		constexpr float kScrollMargin = 14.f;
-		constexpr float kScrollContentW = kScrollW - kScrollMargin * 2.f;
+		Rgba fill, stroke;
+		float sw = 0.3f;
+		roleColors(info->role, info->isHostBasic, fill, stroke, sw);
+		addRect(ecs, scrollPage, bx, by, bw, bh,
+				makeBoxStyle(fill, stroke, sw * std::max(scale, 0.7f)), 20, "sc-n-" + info->name);
 
-		rigkit::graph::LayoutOptions sOpts;
-		sOpts.direction = rigkit::graph::Direction::LeftToRight;
-		sOpts.nodeSpacing = 3.2f;
-		sOpts.rankSpacing = 22.0f;
-		sOpts.componentSpacing = 12.0f;
-		sOpts.virtualNodeSize = 2.6f;
-		sOpts.maxRowWidth = kScrollContentW;
+		const float padX = std::max(1.2f, 2.2f * scale);
+		const float availW = std::max(2.f, bw - padX * 2.f);
+		const float maxTitleByW =
+			availW / (std::max<float>(1.f, static_cast<float>(info->name.size())) * 0.56f);
+		const float titleSize = std::min({2.65f * scale, maxTitleByW, bh * 0.42f});
+		const float titleBaseY = by + bh * 0.45f;
+		addText(ecs, scrollPage, fontEnt, bx + padX, titleBaseY, titleSize, info->name, kInk, 30,
+				"sc-t-" + info->name, info->isHostBasic ? 650.f : 0.f);
 
-		const auto laid = rigkit::graph::layoutDag(scrollIn, sOpts);
-		const float scale = (laid.width > kScrollContentW && laid.width > 0.f)
-								? (kScrollContentW / laid.width)
-								: 1.f;
-		const float treeW = laid.width * scale;
-		const float treeH = laid.height * scale;
+		const std::string tag = truncateText(info->section, 24);
+		const float maxSubByW =
+			availW / (std::max<float>(1.f, static_cast<float>(tag.size())) * 0.54f);
+		const float subSize = std::min({1.55f * scale, maxSubByW, bh * 0.25f});
+		addText(ecs, scrollPage, fontEnt, bx + padX, by + bh * 0.82f, subSize, tag, kMuted, 30,
+				"sc-s-" + info->name);
+	}
 
-		// Compute standalone grid height at the bottom of the vertical scroll.
-		constexpr int kSoloCols = 7;
-		const int soloRows =
-			standalone.empty() ? 0
-							   : static_cast<int>((standalone.size() + kSoloCols - 1) / kSoloCols);
-		const float soloBlockH =
-			standalone.empty() ? 0.f : (14.f + static_cast<float>(soloRows) * 10.5f);
-
-		const float headerTop = kScrollMargin;
-		const float treeTop = headerTop + 23.0f;
-		const float soloTop = treeTop + treeH + (standalone.empty() ? 0.f : 12.0f);
-		const float scrollH = std::min(4900.f, soloTop + soloBlockH + 16.0f);
-
-		auto scrollPage = ecs->createEntity("scroll-page");
-		rigkit::ecs::CPage sheet;
-		sheet.name = "RigKit Full Pack Tree";
-		sheet.index = 0;
-		sheet.unit = "mm";
-		sheet.width = kScrollW;
-		sheet.height = scrollH;
-		ecs->addComponent(scrollPage, sheet);
-
-		rigkit::ecs::CAnchor anchor;
-		anchor.point = rigkit::ecs::CAnchor::kPointTopLeft;
-		ecs->addComponent(scrollPage, anchor);
-
-		addRect(*ecs, scrollPage, 0.f, 0.f, kScrollW, scrollH,
-				rig::fill(kPaper.r, kPaper.g, kPaper.b), 0, "scroll-paper");
-
-		std::string sSub = std::to_string(packMap.size()) + " packs (" +
-						   std::to_string(connected.size()) + " connected, " +
-						   std::to_string(standalone.size()) + " standalone)  |  " +
-						   std::to_string(hardScroll.size()) + " hard";
-		if (m_showOptional && optScrollCount > 0) {
-			sSub += " + " + std::to_string(optScrollCount) + " optional dashed";
-		}
-		if (!m_allEdges && hiddenScroll > 0) {
-			sSub += " (" + std::to_string(hiddenScroll) + " shortcuts hidden)";
-		}
-		sSub += "  |  Left to right = foundation to leaf";
-
-		addText(*ecs, scrollPage, fontEnt, kScrollMargin, headerTop + 5.2f, 5.4f,
-				"RigKit Full Pack Tree (Vertical Scroll)", kInk, 40, "scroll-title", 650.f);
-		addText(*ecs, scrollPage, fontEnt, kScrollMargin, headerTop + 10.0f, 2.7f, sSub, kMuted, 40,
-				"scroll-sub");
-		addRect(*ecs, scrollPage, kScrollMargin, headerTop + 12.4f, kScrollContentW, 0.3f,
-				rig::fill(kRule.r, kRule.g, kRule.b), 40, "scroll-rule-top");
-		drawLegendStrip(*ecs, scrollPage, fontEnt, kScrollMargin, headerTop + 14.5f,
-						m_showOptional);
-
-		const float ox = kScrollMargin + std::max(0.f, (kScrollContentW - treeW) * 0.5f);
-		const float oy = treeTop;
-		const float arrowLen = std::clamp(1.8f * scale, 1.0f, 2.0f);
-		const float edgeW = std::clamp(0.28f * scale, 0.18f, 0.32f);
-
-		for (size_t i = 0; i < laid.edges.size(); ++i) {
-			const bool isOpt = (i < scrollEdges.size()) && scrollEdges[i].optional;
-			std::vector<glm::vec2> pts;
-			pts.reserve(laid.edges[i].points.size());
-			for (const auto& p : laid.edges[i].points) {
-				pts.push_back({ox + p.x * scale, oy + p.y * scale});
-			}
-			addPolylineArrow(*ecs, scrollPage, pts, isOpt ? kOptEdgeInk : kEdgeInk, edgeW, arrowLen,
-							 isOpt ? 9 : 10, "sc-e-" + std::to_string(i), isOpt);
-		}
-
-		for (size_t i = 0; i < laid.nodes.size(); ++i) {
-			const auto& box = laid.nodes[i];
-			const PackInfo* info = connected[i];
-			const float bx = ox + box.x * scale;
-			const float by = oy + box.y * scale;
-			const float bw = box.width * scale;
-			const float bh = box.height * scale;
-
+	if (!standalone.empty()) {
+		addRect(ecs, scrollPage, kScrollMargin, soloTop, kScrollContentW, 0.3f,
+				rig::fill(kRule.r, kRule.g, kRule.b), 35, "sc-solo-rule");
+		addText(ecs, scrollPage, fontEnt, kScrollMargin, soloTop + 6.0f, 3.4f,
+				"Standalone Packs (no pack.json dependencies or dependents)", kInk, 35,
+				"sc-solo-title", 600.f);
+		const float cellGap = 4.f;
+		const float cellW = (kScrollContentW - cellGap * static_cast<float>(kSoloCols - 1)) /
+							static_cast<float>(kSoloCols);
+		for (size_t i = 0; i < standalone.size(); ++i) {
+			const int col = static_cast<int>(i % kSoloCols);
+			const int row = static_cast<int>(i / kSoloCols);
+			const float bx = kScrollMargin + static_cast<float>(col) * (cellW + cellGap);
+			const float by = soloTop + 10.0f + static_cast<float>(row) * 10.5f;
+			const PackInfo* info = standalone[i];
 			Rgba fill, stroke;
 			float sw = 0.3f;
 			roleColors(info->role, info->isHostBasic, fill, stroke, sw);
-			addRect(*ecs, scrollPage, bx, by, bw, bh,
-					makeBoxStyle(fill, stroke, sw * std::max(scale, 0.7f)), 20,
-					"sc-n-" + info->name);
-
-			const float padX = std::max(1.2f, 2.2f * scale);
-			const float availW = std::max(2.f, bw - padX * 2.f);
-			const float maxTitleByW =
-				availW / (std::max<float>(1.f, static_cast<float>(info->name.size())) * 0.56f);
-			const float titleSize = std::min({2.65f * scale, maxTitleByW, bh * 0.42f});
-			const float titleBaseY = by + bh * 0.45f;
-			addText(*ecs, scrollPage, fontEnt, bx + padX, titleBaseY, titleSize, info->name, kInk,
-					30, "sc-t-" + info->name, info->isHostBasic ? 650.f : 0.f);
-
-			const std::string tag = truncateText(info->section, 24);
-			const float maxSubByW =
-				availW / (std::max<float>(1.f, static_cast<float>(tag.size())) * 0.54f);
-			const float subSize = std::min({1.55f * scale, maxSubByW, bh * 0.25f});
-			addText(*ecs, scrollPage, fontEnt, bx + padX, by + bh * 0.82f, subSize, tag, kMuted, 30,
-					"sc-s-" + info->name);
+			addRect(ecs, scrollPage, bx, by, cellW, 7.8f, makeBoxStyle(fill, stroke, sw), 20,
+					"sc-solo-n-" + info->name);
+			addText(ecs, scrollPage, fontEnt, bx + 2.2f, by + 5.1f, 2.5f, info->name, kInk, 30,
+					"sc-solo-t-" + info->name, info->isHostBasic ? 650.f : 0.f);
 		}
-
-		if (!standalone.empty()) {
-			addRect(*ecs, scrollPage, kScrollMargin, soloTop, kScrollContentW, 0.3f,
-					rig::fill(kRule.r, kRule.g, kRule.b), 35, "sc-solo-rule");
-			addText(*ecs, scrollPage, fontEnt, kScrollMargin, soloTop + 6.0f, 3.4f,
-					"Standalone Packs (no pack.json dependencies or dependents)", kInk, 35,
-					"sc-solo-title", 600.f);
-			const float cellGap = 4.f;
-			const float cellW = (kScrollContentW - cellGap * static_cast<float>(kSoloCols - 1)) /
-								static_cast<float>(kSoloCols);
-			for (size_t i = 0; i < standalone.size(); ++i) {
-				const int col = static_cast<int>(i % kSoloCols);
-				const int row = static_cast<int>(i / kSoloCols);
-				const float bx = kScrollMargin + static_cast<float>(col) * (cellW + cellGap);
-				const float by = soloTop + 10.0f + static_cast<float>(row) * 10.5f;
-				const PackInfo* info = standalone[i];
-				Rgba fill, stroke;
-				float sw = 0.3f;
-				roleColors(info->role, info->isHostBasic, fill, stroke, sw);
-				addRect(*ecs, scrollPage, bx, by, cellW, 7.8f, makeBoxStyle(fill, stroke, sw), 20,
-						"sc-solo-n-" + info->name);
-				addText(*ecs, scrollPage, fontEnt, bx + 2.2f, by + 5.1f, 2.5f, info->name, kInk, 30,
-						"sc-solo-t-" + info->name, info->isHostBasic ? 650.f : 0.f);
-			}
-		}
-
-		// Footer on scroll page.
-		const float footerY = scrollH - 6.0f;
-		addRect(*ecs, scrollPage, kScrollMargin, footerY - 4.2f, kScrollContentW, 0.25f,
-				rig::fill(kRule.r, kRule.g, kRule.b), 40, "sc-foot-rule");
-		addText(*ecs, scrollPage, fontEnt, kScrollMargin, footerY - 0.6f, 2.3f,
-				"RigKit Full Pack Tree  |  RigWorks POD (.rig) -> rigGraphLayout -> rigPdfWrite",
-				kMuted, 40, "sc-foot-l");
-		addText(*ecs, scrollPage, fontEnt, kScrollW - kScrollMargin - 36.f, footerY - 0.6f, 2.3f,
-				"Single Vertical Scroll Sheet", kMuted, 40, "sc-foot-r");
-
-		if (!projectPack->serializer().save(*ecs, scrollRigOut.string())) {
-			spdlog::error("packTree: failed to write {}", scrollRigOut.string());
-			if (m_smoke) {
-				std::exit(1);
-			}
-			return;
-		}
-		const auto scrollWritten = pdfPack->writeFile(scrollPdfOut.string(), opts);
-		if (!scrollWritten.ok) {
-			spdlog::error("packTree: scroll PDF emit failed ({} problem(s))",
-						  scrollWritten.problems.size());
-			if (m_smoke) {
-				std::exit(1);
-			}
-			return;
-		}
-		spdlog::info("packTree: wrote {} ({:.0f} x {:.0f} mm vertical scroll)",
-					 scrollPdfOut.string(), kScrollW, scrollH);
 	}
 
+	const float footerY = scrollH - 6.0f;
+	addRect(ecs, scrollPage, kScrollMargin, footerY - 4.2f, kScrollContentW, 0.25f,
+			rig::fill(kRule.r, kRule.g, kRule.b), 40, "sc-foot-rule");
+	addText(ecs, scrollPage, fontEnt, kScrollMargin, footerY - 0.6f, 2.3f,
+			"RigKit Full Pack Tree  |  RigWorks POD (.rig) -> rigGraphLayout -> rigPdfWrite",
+			kMuted, 40, "sc-foot-l");
+	addText(ecs, scrollPage, fontEnt, kScrollW - kScrollMargin - 36.f, footerY - 0.6f, 2.3f,
+			"Single Vertical Scroll Sheet", kMuted, 40, "sc-foot-r");
+	return scrollH;
+}
+
+// --- Page viewer renderer over ECS POD entities (CPage / CRectangle / CPath / CText) ---
+
+ImU32 toImCol(float r, float g, float b, float a) {
+	auto c = [](float v) { return static_cast<int>(std::clamp(v, 0.f, 1.f) * 255.f + 0.5f); };
+	return IM_COL32(c(r), c(g), c(b), c(a));
+}
+
+rigkit::ecs::CSpatialFrame pageSpatialFrame() {
+	rigkit::ecs::CSpatialFrame f;
+	f.space = rigkit::ecs::CSpatialFrame::kSpace2D;
+	f.unit = "mm";
+	f.right = rigkit::ecs::CSpatialFrame::kAxisPosX;
+	f.up = rigkit::ecs::CSpatialFrame::kAxisNegY;
+	return f;
+}
+
+void drawDashedPolyline(ImDrawList* dl, const rigkit::CanvasMap2D& map,
+						const std::vector<glm::vec2>& pts, ImU32 col, float thicknessPx,
+						const std::vector<float>& patternMm) {
+	if (pts.size() < 2) {
+		return;
+	}
+	if (patternMm.empty()) {
+		std::vector<ImVec2> screen;
+		screen.reserve(pts.size());
+		for (const auto& p : pts) {
+			screen.push_back(map.toScreen(p));
+		}
+		dl->AddPolyline(screen.data(), static_cast<int>(screen.size()), col, ImDrawFlags_None,
+						thicknessPx);
+		return;
+	}
+
+	size_t patIdx = 0;
+	bool drawOn = true;
+	float rem = std::max(0.05f, patternMm[0]);
+
+	for (size_t i = 1; i < pts.size(); ++i) {
+		glm::vec2 a = pts[i - 1];
+		const glm::vec2 b = pts[i];
+		const glm::vec2 d = b - a;
+		float segLen = std::hypot(d.x, d.y);
+		if (segLen < 1e-5f) {
+			continue;
+		}
+		const glm::vec2 dir = d / segLen;
+		while (segLen > 1e-5f) {
+			const float step = std::min(segLen, rem);
+			const glm::vec2 next = a + dir * step;
+			if (drawOn) {
+				dl->AddLine(map.toScreen(a), map.toScreen(next), col, thicknessPx);
+			}
+			a = next;
+			segLen -= step;
+			rem -= step;
+			if (rem <= 1e-5f) {
+				patIdx = (patIdx + 1) % patternMm.size();
+				drawOn = !drawOn;
+				rem = std::max(0.05f, patternMm[patIdx]);
+			}
+		}
+	}
+}
+
+void drawPageEntities(ImDrawList* dl, MEcs& ecs, entt::entity page,
+					  const rigkit::CanvasMap2D& map) {
+	auto& reg = ecs.registry();
+	if (page == entt::null || !reg.valid(page)) {
+		return;
+	}
+
+	struct DrawItem {
+		entt::entity e = entt::null;
+		int order = 0;
+	};
+	std::vector<DrawItem> items;
+	for (auto e : ecs.view<rigkit::ecs::CRelationship>()) {
+		if (ecs.getComponent<rigkit::ecs::CRelationship>(e).parent != page) {
+			continue;
+		}
+		int order = 0;
+		if (reg.all_of<rigkit::ecs::CLayer>(e)) {
+			const auto& layer = reg.get<rigkit::ecs::CLayer>(e);
+			if (!layer.visible) {
+				continue;
+			}
+			order = layer.order;
+		}
+		items.push_back({e, order});
+	}
+	std::stable_sort(items.begin(), items.end(),
+					 [](const DrawItem& a, const DrawItem& b) { return a.order < b.order; });
+
+	ImFont* font = ImGui::GetFont();
+
+	for (const auto& item : items) {
+		const entt::entity e = item.e;
+
+		if (reg.all_of<rigkit::ecs::CRectangle, rigkit::ecs::CTransform, CDrawStyle>(e)) {
+			const auto& r = reg.get<rigkit::ecs::CRectangle>(e);
+			const auto& xf = reg.get<rigkit::ecs::CTransform>(e);
+			const auto& st = reg.get<CDrawStyle>(e);
+			const ImVec2 p0 = map.toScreen({xf.position.x, xf.position.y});
+			const ImVec2 p1 = map.toScreen({xf.position.x + r.width, xf.position.y + r.height});
+			if (st.hasFill && st.fillA > 0.f) {
+				dl->AddRectFilled(p0, p1, toImCol(st.fillR, st.fillG, st.fillB, st.fillA));
+			}
+			if (st.hasStroke && st.strokeA > 0.f && st.strokeWidth > 0.f) {
+				const float swPx = std::max(1.f, st.strokeWidth * map.scale);
+				dl->AddRect(p0, p1, toImCol(st.strokeR, st.strokeG, st.strokeB, st.strokeA), 0.f, 0,
+							swPx);
+			}
+		}
+
+		if (reg.all_of<rigkit::ecs::CPath, CDrawStyle>(e)) {
+			const auto& path = reg.get<rigkit::ecs::CPath>(e);
+			const auto& st = reg.get<CDrawStyle>(e);
+			if (st.hasStroke && st.strokeA > 0.f && st.strokeWidth > 0.f) {
+				const ImU32 col = toImCol(st.strokeR, st.strokeG, st.strokeB, st.strokeA);
+				const float swPx = std::max(1.f, st.strokeWidth * map.scale);
+				std::vector<glm::vec2> sub;
+				for (const auto& cmd : path.commands) {
+					if (cmd.type == rigkit::ecs::CPath::Cmd::MoveTo) {
+						if (sub.size() >= 2) {
+							drawDashedPolyline(dl, map, sub, col, swPx, st.dashPattern);
+						}
+						sub.clear();
+						sub.push_back(cmd.p);
+					} else if (cmd.type == rigkit::ecs::CPath::Cmd::LineTo) {
+						sub.push_back(cmd.p);
+					} else if (cmd.type == rigkit::ecs::CPath::Cmd::Close) {
+						if (sub.size() >= 2) {
+							sub.push_back(sub.front());
+							drawDashedPolyline(dl, map, sub, col, swPx, st.dashPattern);
+						}
+						sub.clear();
+					}
+				}
+				if (sub.size() >= 2) {
+					drawDashedPolyline(dl, map, sub, col, swPx, st.dashPattern);
+				}
+			}
+		}
+
+		if (font && reg.all_of<rigkit::ecs::CText, rigkit::ecs::CTransform>(e)) {
+			const auto& run = reg.get<rigkit::ecs::CText>(e);
+			if (run.text.empty()) {
+				continue;
+			}
+			const float px = run.fontSize * map.scale;
+			if (px < 1.5f) {
+				continue;
+			}
+			const auto& xf = reg.get<rigkit::ecs::CTransform>(e);
+			ImFontBaked* baked = font->GetFontBaked(px);
+			const float ascent = baked ? baked->Ascent : (px * 0.8f);
+			const ImVec2 base = map.toScreen({xf.position.x, xf.position.y});
+			const ImU32 col = toImCol(run.rgba.r, run.rgba.g, run.rgba.b, run.rgba.a);
+			const ImVec2 pos(base.x, base.y - ascent);
+			dl->AddText(font, px, pos, col, run.text.c_str());
+
+			bool bold = false;
+			for (const auto& ax : run.axes) {
+				if (ax.tag == 0x77676874 && ax.value >= 600.f) {
+					bold = true;
+					break;
+				}
+			}
+			if (bold && px >= 7.f) {
+				dl->AddText(font, px, ImVec2(pos.x + 0.55f, pos.y), col, run.text.c_str());
+			}
+		}
+	}
+}
+
+class PagesPanel : public rigkit::ImGuiPanel {
+  public:
+	explicit PagesPanel(PackTreeApp& app) : ImGuiPanel("Pages"), m_app(app) {}
+
+  protected:
+	void renderContents() override {
+		auto* ecs = m_engine ? m_engine->getECSManager() : nullptr;
+		if (!ecs) {
+			return;
+		}
+
+		ImGui::TextUnformatted("Layout Mode");
+		const bool isBook = m_app.viewMode() == PackTreeApp::ViewMode::Book;
+		if (ImGui::RadioButton("Book (A4 Pages)", isBook)) {
+			m_app.setViewMode(PackTreeApp::ViewMode::Book);
+		}
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Scroll Sheet", !isBook)) {
+			m_app.setViewMode(PackTreeApp::ViewMode::Scroll);
+		}
+
+		ImGui::Separator();
+		bool opt = m_app.showOptional();
+		if (ImGui::Checkbox("Show optional CMake edges", &opt)) {
+			m_app.setShowOptional(opt);
+		}
+		bool all = m_app.allEdges();
+		if (ImGui::Checkbox("Keep transitive shortcuts", &all)) {
+			m_app.setAllEdges(all);
+		}
+
+		if (ImGui::Button("Export PDF + .rig", ImVec2(-1.f, 0.f))) {
+			const bool ok = m_app.exportAll();
+			if (auto* ui = m_engine->getUiManager()) {
+				if (auto* mui = dynamic_cast<rigkit::Mui*>(ui)) {
+					mui->showNotification(ok ? m_app.lastExportNote()
+											 : "Export failed - check log");
+				}
+			}
+		}
+
+		ImGui::Separator();
+		const auto pages = m_app.sortedPages();
+		const int n = static_cast<int>(pages.size());
+		const int cur = m_app.pageIndex();
+
+		ImGui::BeginDisabled(cur <= 0);
+		if (ImGui::Button("< Prev")) {
+			m_app.showPage(cur - 1);
+		}
+		ImGui::EndDisabled();
+		ImGui::SameLine();
+		ImGui::Text("Page %d / %d", n > 0 ? cur + 1 : 0, n);
+		ImGui::SameLine();
+		ImGui::BeginDisabled(cur + 1 >= n);
+		if (ImGui::Button("Next >")) {
+			m_app.showPage(cur + 1);
+		}
+		ImGui::EndDisabled();
+		ImGui::SameLine();
+		if (ImGui::Button("Fit")) {
+			m_app.requestFit();
+		}
+
+		ImGui::Spacing();
+		const float footerH = ImGui::GetFrameHeightWithSpacing() * 3.8f;
+		if (ImGui::BeginChild("##page_list", ImVec2(0.f, -footerH), ImGuiChildFlags_Borders)) {
+			for (int i = 0; i < n; ++i) {
+				const auto& p = ecs->getComponent<rigkit::ecs::CPage>(pages[i]);
+				const std::string label = std::to_string(i + 1) + ". " + p.name + "  (" +
+										  std::to_string(static_cast<int>(p.width)) + "x" +
+										  std::to_string(static_cast<int>(p.height)) + " " +
+										  p.unit + ")###pg_" + std::to_string(i);
+				if (ImGui::Selectable(label.c_str(), i == cur)) {
+					m_app.showPage(i);
+				}
+			}
+		}
+		ImGui::EndChild();
+
+		ImGui::Separator();
+		ImGui::TextDisabled("%zu packs | %zu hard + %zu optional edges", m_app.packCount(),
+							m_app.hardEdgeCount(), m_app.optEdgeCount());
+		if (!m_app.exportDir().empty()) {
+			rigkit::selectableTextWrapped("##export_dir", m_app.exportDir(), true);
+		}
+	}
+
+  private:
+	PackTreeApp& m_app;
+};
+
+class PageCanvasPanel : public rigkit::ImGuiPanel {
+  public:
+	explicit PageCanvasPanel(PackTreeApp& app)
+		: ImGuiPanel("Pack Tree",
+					 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse),
+		  m_app(app) {}
+
+  protected:
+	void renderContents() override {
+		auto* ecs = m_engine ? m_engine->getECSManager() : nullptr;
+		if (!ecs) {
+			return;
+		}
+
+		if (!ImGui::GetIO().WantTextInput && !ImGui::GetIO().WantCaptureKeyboard) {
+			if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow) ||
+				ImGui::IsKeyPressed(ImGuiKey_LeftBracket)) {
+				m_app.showPage(m_app.pageIndex() - 1);
+			}
+			if (ImGui::IsKeyPressed(ImGuiKey_RightArrow) ||
+				ImGui::IsKeyPressed(ImGuiKey_RightBracket)) {
+				m_app.showPage(m_app.pageIndex() + 1);
+			}
+			if (ImGui::IsKeyPressed(ImGuiKey_Home)) {
+				m_app.showPage(0);
+			}
+			if (ImGui::IsKeyPressed(ImGuiKey_End)) {
+				m_app.showPage(m_app.pageCount() - 1);
+			}
+			if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_0)) {
+				m_app.requestFit();
+			}
+		}
+
+		const entt::entity page = m_app.activePage();
+		if (page == entt::null || !ecs->hasComponent<rigkit::ecs::CPage>(page)) {
+			ImGui::TextDisabled("No pages loaded.");
+			return;
+		}
+
+		const auto& sheet = ecs->getComponent<rigkit::ecs::CPage>(page);
+		const ImVec2 avail = ImGui::GetContentRegionAvail();
+		if (avail.x < 32.f || avail.y < 32.f) {
+			return;
+		}
+
+		const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
+		ImGui::InvisibleButton("##pack_tree_canvas", avail,
+							   ImGuiButtonFlags_MouseButtonLeft |
+								   ImGuiButtonFlags_MouseButtonMiddle);
+		const bool hovered = ImGui::IsItemHovered();
+		const bool active = ImGui::IsItemActive();
+
+		const auto frame = pageSpatialFrame();
+		const rigkit::CanvasRect2D pageRect{0.f, 0.f, std::max(1.f, sheet.width),
+											std::max(1.f, sheet.height)};
+
+		rigkit::CanvasNavConfig navCfg;
+		navCfg.minScale = 0.25f;
+		navCfg.maxScale = 40.f;
+		navCfg.allowUnmodifiedLeftPan = true;
+
+		if (m_app.fitRequested() || !m_view.fitted) {
+			if (m_app.viewMode() == PackTreeApp::ViewMode::Scroll &&
+				sheet.height > sheet.width * 1.4f) {
+				const float pad = 28.f;
+				const float s = std::clamp((avail.x - pad * 2.f) / pageRect.width(),
+										   navCfg.minScale, navCfg.maxScale);
+				m_view.scale = s;
+				m_view.originPx = {(avail.x - pageRect.width() * s) * 0.5f, pad};
+				m_view.fitted = true;
+			} else {
+				rigkit::canvasFit(m_view, frame, avail, pageRect, 24.f, navCfg);
+			}
+			m_app.clearFitRequest();
+		}
+
+		const auto nav = rigkit::canvasHandleNavigation(m_view, frame, canvasPos, hovered, active,
+														true, hovered || active, navCfg);
+		if (nav.panning) {
+			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+		}
+		m_app.setLastZoomScale(m_view.scale);
+
+		const auto map = rigkit::CanvasMap2D::fromView(canvasPos, avail, m_view, frame);
+		ImDrawList* dl = ImGui::GetWindowDrawList();
+		dl->PushClipRect(canvasPos, ImVec2(canvasPos.x + avail.x, canvasPos.y + avail.y), true);
+
+		dl->AddRectFilled(canvasPos, ImVec2(canvasPos.x + avail.x, canvasPos.y + avail.y),
+						  IM_COL32(34, 37, 43, 255));
+		const ImVec2 p0 = map.toScreen({0.f, 0.f});
+		const ImVec2 p1 = map.toScreen({pageRect.maxX, pageRect.maxY});
+		dl->AddRectFilled(ImVec2(p0.x + 5.f, p0.y + 6.f), ImVec2(p1.x + 5.f, p1.y + 6.f),
+						  IM_COL32(0, 0, 0, 80));
+
+		rigkit::drawCanvasSheet(dl, map, pageRect, IM_COL32(250, 249, 246, 255),
+								IM_COL32(40, 44, 52, 200), 1.5f);
+		drawPageEntities(dl, *ecs, page, map);
+
+		const char* hint = "Drag pan  |  Wheel zoom  |  Left/Right or [ ] page  |  Ctrl+0 fit";
+		const ImVec2 hs = ImGui::CalcTextSize(hint);
+		dl->AddRectFilled(ImVec2(canvasPos.x + avail.x - hs.x - 18.f, canvasPos.y + avail.y - 26.f),
+						  ImVec2(canvasPos.x + avail.x - 6.f, canvasPos.y + avail.y - 6.f),
+						  IM_COL32(22, 24, 28, 190), 4.f);
+		dl->AddText(ImVec2(canvasPos.x + avail.x - hs.x - 12.f, canvasPos.y + avail.y - 22.f),
+					IM_COL32(210, 214, 222, 255), hint);
+
+		dl->PopClipRect();
+	}
+
+  private:
+	PackTreeApp& m_app;
+	rigkit::CanvasView2D m_view;
+};
+
+} // namespace
+
+struct PackTreeApp::ScanData {
+	std::map<std::string, PackInfo> packs;
+};
+
+PackTreeApp::PackTreeApp() {
+	settings().appName = "example-packTree";
+}
+
+PackTreeApp::~PackTreeApp() = default;
+
+void PackTreeApp::parseCommandLineArgs(const rigkit::CommandLineArgs& args) {
+	rigkit::IApp::parseCommandLineArgs(args);
+	if (args.hasFlag("smoke-pack-tree")) {
+		m_smoke = true;
+	}
+	if (args.hasFlag("smoke-ui")) {
+		m_smokeUi = true;
+	}
+	if (args.hasFlag("cli") || args.hasFlag("export-only")) {
+		m_cli = true;
+	}
+	if (args.hasFlag("scroll")) {
+		m_viewMode = ViewMode::Scroll;
+	}
+	if (args.hasFlag("book")) {
+		m_viewMode = ViewMode::Book;
+	}
+	if (args.hasFlag("all-edges")) {
+		m_allEdges = true;
+	}
+	if (args.hasFlag("no-optional")) {
+		m_showOptional = false;
+	}
+	if (args.hasFlag("optional")) {
+		m_showOptional = true;
+	}
+	if (auto v = args.getValue("packs-dir")) {
+		m_packsDir = *v;
+	}
+	if (auto v = args.getValue("out")) {
+		m_outDir = *v;
+	}
+	if (args.hasFlag("help") || args.hasFlag("h")) {
+		std::cout << "example-packTree - RigKit pack map viewer & .rig + PDF generator\n\n"
+				  << "Default mode opens the multi-page rigImGui viewer (Book pages + Scroll sheet).\n\n"
+				  << "  --cli / --export-only  Generate PDFs + .rig files without UI and exit\n"
+				  << "  --smoke-pack-tree      Generate files, validate output, and exit\n"
+				  << "  --smoke-ui             Render pages in rigImGui for 3 frames and exit\n"
+				  << "  --book                 Start viewer on A4 book pages (default)\n"
+				  << "  --scroll               Start viewer on the single vertical scroll sheet\n"
+				  << "  --all-edges            Keep transitively redundant pack.json shortcut edges\n"
+				  << "  --no-optional          Hide dashed optional CMake (if(TARGET ...)) edges\n"
+				  << "  --optional             Show dashed optional CMake edges (default)\n"
+				  << "  --packs-dir <dir>      Directory containing <pack>/pack.json folders\n"
+				  << "  --out <dir>            Copy generated PDFs and .rig files here too\n"
+				  << "  --help\n";
+		std::exit(0);
+	}
+}
+
+void PackTreeApp::setViewMode(ViewMode mode) {
+	if (m_viewMode == mode) {
+		return;
+	}
+	m_viewMode = mode;
+	m_pageIndex = 0;
+	m_fitRequested = true;
+	rebuildActiveView();
+}
+
+void PackTreeApp::setShowOptional(bool show) {
+	if (m_showOptional == show) {
+		return;
+	}
+	m_showOptional = show;
+	rebuildActiveView();
+}
+
+void PackTreeApp::setAllEdges(bool all) {
+	if (m_allEdges == all) {
+		return;
+	}
+	m_allEdges = all;
+	rebuildActiveView();
+}
+
+std::vector<entt::entity> PackTreeApp::sortedPages() const {
+	std::vector<entt::entity> out;
+	auto* ecs = m_engine ? m_engine->getECSManager() : nullptr;
+	if (!ecs) {
+		return out;
+	}
+	auto view = ecs->registry().view<rigkit::ecs::CPage>();
+	for (auto e : view) {
+		out.push_back(e);
+	}
+	std::sort(out.begin(), out.end(), [&](entt::entity a, entt::entity b) {
+		const auto& pa = ecs->getComponent<rigkit::ecs::CPage>(a);
+		const auto& pb = ecs->getComponent<rigkit::ecs::CPage>(b);
+		if (pa.index != pb.index) {
+			return pa.index < pb.index;
+		}
+		return static_cast<uint32_t>(a) < static_cast<uint32_t>(b);
+	});
+	return out;
+}
+
+int PackTreeApp::pageCount() const {
+	return static_cast<int>(sortedPages().size());
+}
+
+entt::entity PackTreeApp::activePage() const {
+	const auto pages = sortedPages();
+	if (pages.empty()) {
+		return entt::null;
+	}
+	const int idx = std::clamp(m_pageIndex, 0, static_cast<int>(pages.size()) - 1);
+	return pages[static_cast<size_t>(idx)];
+}
+
+void PackTreeApp::showPage(int index) {
+	const int n = pageCount();
+	if (n <= 0) {
+		m_pageIndex = 0;
+		return;
+	}
+	const int clamped = std::clamp(index, 0, n - 1);
+	if (clamped != m_pageIndex) {
+		m_pageIndex = clamped;
+		m_fitRequested = true;
+	}
+}
+
+void PackTreeApp::rebuildActiveView() {
+	auto* ecs = m_engine ? m_engine->getECSManager() : nullptr;
+	if (!ecs || !m_scan) {
+		return;
+	}
+	ecs->clear();
+	if (m_viewMode == ViewMode::Book) {
+		buildBookScene(*ecs, m_scan->packs, m_hardEdgeCount, m_allEdges, m_showOptional);
+	} else {
+		buildScrollScene(*ecs, m_scan->packs, m_allEdges, m_showOptional);
+	}
+	const int n = pageCount();
+	m_pageIndex = n > 0 ? std::clamp(m_pageIndex, 0, n - 1) : 0;
+}
+
+bool PackTreeApp::exportAll() {
+	auto* ecs = m_engine ? m_engine->getECSManager() : nullptr;
+	if (!ecs || !m_scan || !m_projectPack || !m_pdfPack) {
+		return false;
+	}
+
+	const fs::path exportDir = fs::path(AppPaths::getDataDir()) / "export";
+	std::error_code ec;
+	fs::create_directories(exportDir, ec);
+	m_exportDir = exportDir.string();
+
+	const fs::path rigOut = exportDir / "packs_tree.rig";
+	const fs::path pdfOut = exportDir / "packs_tree.pdf";
+	const fs::path scrollRigOut = exportDir / "packs_tree_scroll.rig";
+	const fs::path scrollPdfOut = exportDir / "packs_tree_scroll.pdf";
+
+	auto notifyError = [&](const std::string& msg) {
+		spdlog::error("packTree: {}", msg);
+		m_lastExportNote = msg;
+		if (auto* mui = rigkit::rigImGui::mui(m_engine)) {
+			mui->showNotification(msg, rigkit::NotificationType::Error);
+		}
+	};
+
+	rigkit::pdf::PdfExportOptions opts;
+	opts.compressStreams = !m_smoke; // keep streams scannable in --smoke-pack-tree
+
+	// 1. Multi-page A4 book (.rig + .pdf)
+	ecs->clear();
+	const int totalPages =
+		buildBookScene(*ecs, m_scan->packs, m_hardEdgeCount, m_allEdges, m_showOptional);
+	if (!m_projectPack->serializer().save(*ecs, rigOut.string())) {
+		notifyError("Failed to write " + rigOut.string());
+		rebuildActiveView();
+		return false;
+	}
+	spdlog::info("packTree: wrote {}", rigOut.string());
+
+	const auto bookWritten = m_pdfPack->writeFile(pdfOut.string(), opts);
+	if (!bookWritten.ok) {
+		for (const auto& prob : bookWritten.problems) {
+			spdlog::error("  [{}] {} ({})", prob.code, prob.message, prob.entity);
+		}
+		notifyError("Book PDF emit failed (" + std::to_string(bookWritten.problems.size()) +
+					" problem(s))");
+		rebuildActiveView();
+		return false;
+	}
+	spdlog::info("packTree: wrote {} ({} pages, {} bytes)", pdfOut.string(), totalPages,
+				 fs::file_size(pdfOut, ec));
+
+	// 2. Single vertical scroll sheet (.rig + .pdf)
+	ecs->clear();
+	const float scrollH = buildScrollScene(*ecs, m_scan->packs, m_allEdges, m_showOptional);
+	if (!m_projectPack->serializer().save(*ecs, scrollRigOut.string())) {
+		notifyError("Failed to write " + scrollRigOut.string());
+		rebuildActiveView();
+		return false;
+	}
+	spdlog::info("packTree: wrote {}", scrollRigOut.string());
+
+	const auto scrollWritten = m_pdfPack->writeFile(scrollPdfOut.string(), opts);
+	if (!scrollWritten.ok) {
+		for (const auto& prob : scrollWritten.problems) {
+			spdlog::error("  [{}] {} ({})", prob.code, prob.message, prob.entity);
+		}
+		notifyError("Scroll PDF emit failed (" + std::to_string(scrollWritten.problems.size()) +
+					" problem(s))");
+		rebuildActiveView();
+		return false;
+	}
+	spdlog::info("packTree: wrote {} (420 x {:.0f} mm, {} bytes)", scrollPdfOut.string(), scrollH,
+				 fs::file_size(scrollPdfOut, ec));
+
+	// Optional copy into --out <dir>
 	if (!m_outDir.empty()) {
-		const fs::path dstDir(m_outDir);
-		fs::create_directories(dstDir, ec);
-		fs::copy_file(pdfOut, dstDir / "packs_tree.pdf", fs::copy_options::overwrite_existing, ec);
-		fs::copy_file(rigOut, dstDir / "packs_tree.rig", fs::copy_options::overwrite_existing, ec);
-		fs::copy_file(scrollPdfOut, dstDir / "packs_tree_scroll.pdf",
-					  fs::copy_options::overwrite_existing, ec);
-		fs::copy_file(scrollRigOut, dstDir / "packs_tree_scroll.rig",
-					  fs::copy_options::overwrite_existing, ec);
-		spdlog::info("packTree: copied outputs to {}", dstDir.string());
+		const fs::path dst(m_outDir);
+		fs::create_directories(dst, ec);
+		for (const fs::path& src : {rigOut, pdfOut, scrollRigOut, scrollPdfOut}) {
+			fs::copy_file(src, dst / src.filename(), fs::copy_options::overwrite_existing, ec);
+			if (ec) {
+				spdlog::warn("packTree: copy {} to {} failed: {}", src.string(), dst.string(),
+							 ec.message());
+			}
+		}
+		spdlog::info("packTree: copied outputs to {}", dst.string());
 	}
+
+	// Restore the interactive ECS view so the live UI stays on the user's mode & page.
+	rebuildActiveView();
+
+	m_lastExportNote = "Exported " + std::to_string(totalPages) + " book pages + scroll sheet";
+	if (auto* mui = rigkit::rigImGui::mui(m_engine)) {
+		mui->showNotification(m_lastExportNote + " to " + exportDir.string(),
+							  rigkit::NotificationType::Success);
+	}
+	return true;
+}
+
+void PackTreeApp::wireHostUi() {
+	auto* mui = rigkit::rigImGui::mui(m_engine);
+	auto* wm = mui ? mui->getWindowManager() : nullptr;
+	if (!mui || !wm) {
+		return;
+	}
+
+	wm->createWindow<PagesPanel>(*this);
+	wm->createWindow<PageCanvasPanel>(*this);
+	wm->showWindow("Pages");
+	wm->showWindow("Pack Tree");
+
+	mui->setDockLayoutBuilder([mui](ImGuiID dockspaceId) {
+		ImGuiDockNode* node = ImGui::DockBuilderGetNode(dockspaceId);
+		if (!node) {
+			return;
+		}
+		if (node->IsSplitNode()) {
+			mui->setDockLayoutBuilder(nullptr);
+			return;
+		}
+		const ImGuiViewport* vp = ImGui::GetMainViewport();
+		ImGui::DockBuilderRemoveNode(dockspaceId);
+		ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
+		ImGui::DockBuilderSetNodeSize(dockspaceId, vp->WorkSize);
+		ImGuiID left = 0;
+		ImGuiID center = 0;
+		ImGui::DockBuilderSplitNode(dockspaceId, ImGuiDir_Left, 0.22f, &left, &center);
+		ImGui::DockBuilderDockWindow("Pages", left);
+		ImGui::DockBuilderDockWindow("Pack Tree", center);
+		ImGui::DockBuilderFinish(dockspaceId);
+		mui->setDockLayoutBuilder(nullptr);
+	});
+
+	mui->statusBar().setLeft(std::to_string(m_packCount) + " packs  |  " +
+							 std::to_string(m_hardEdgeCount) + " hard + " +
+							 std::to_string(m_optEdgeCount) + " optional edges");
+
+	mui->statusBar().setSlot(rigkit::StatusSlot{
+		"packtree.prev",
+		[]() { return std::string("<"); },
+		0.f,
+		nullptr,
+		[]() { return std::string("Previous page (Left / [)"); },
+		[this]() { showPage(m_pageIndex - 1); },
+		[this]() { return m_pageIndex > 0; },
+	});
+	mui->statusBar().setSlot(rigkit::StatusSlot{
+		"packtree.page",
+		[this]() {
+			const int n = pageCount();
+			if (n <= 0) {
+				return std::string("No pages");
+			}
+			const int cur = std::clamp(m_pageIndex, 0, n - 1);
+			return "Page " + std::to_string(cur + 1) + " / " + std::to_string(n);
+		},
+		0.f,
+		nullptr,
+		[]() { return std::string("Active sheet"); },
+		nullptr,
+		nullptr,
+	});
+	mui->statusBar().setSlot(rigkit::StatusSlot{
+		"packtree.next",
+		[]() { return std::string(">"); },
+		0.f,
+		nullptr,
+		[]() { return std::string("Next page (Right / ])"); },
+		[this]() { showPage(m_pageIndex + 1); },
+		[this]() { return m_pageIndex + 1 < pageCount(); },
+	});
+	mui->statusBar().setSlot(rigkit::StatusSlot{
+		"packtree.fit",
+		[this]() {
+			const int pct = static_cast<int>(std::round(m_lastZoomScale * 25.f));
+			return "Fit (" + std::to_string(std::max(1, pct)) + "%)";
+		},
+		0.f,
+		nullptr,
+		[]() { return std::string("Fit active page in view (Ctrl+0)"); },
+		[this]() { requestFit(); },
+		nullptr,
+	});
+}
+
+void PackTreeApp::setup() {
+	m_engine->setClearColor(0.14f, 0.15f, 0.18f, 1.f);
+
+	auto* packs = m_engine->getPackManager();
+	if (!packs) {
+		return;
+	}
+	packs->registerPack<rigkit::rigComponent>();
+	packs->registerPack<rigkit::rigSystems>();
+	m_projectPack = std::make_shared<rigkit::rigProject>();
+	packs->registerPack(m_projectPack);
+	packs->registerPack<rigkit::rigColorspace>();
+	packs->registerPack<rigkit::rigGraphLayout>();
+	m_pdfPack = std::make_shared<rigkit::rigPdfWrite>();
+	packs->registerPack(m_pdfPack);
+
+	const bool headless = m_cli || m_smoke;
+	if (!headless) {
+		packs->registerPack<rigkit::rigImGui>();
+	}
+
+	packs->initAll();
+	packs->setupAll();
+
+	const fs::path packsDir = findPacksDir(m_packsDir);
+	if (packsDir.empty()) {
+		spdlog::error("packTree: could not locate packs/ directory (pass --packs-dir <dir>)");
+		if (headless) {
+			std::exit(1);
+		}
+		return;
+	}
+
+	m_packsDirResolved = packsDir.string();
+	m_exportDir = (fs::path(AppPaths::getDataDir()) / "export").string();
+
+	m_scan = std::make_unique<ScanData>();
+	m_scan->packs = scanPacks(packsDir);
+	m_packCount = m_scan->packs.size();
+	m_hardEdgeCount = 0;
+	m_optEdgeCount = 0;
+	for (const auto& [name, info] : m_scan->packs) {
+		m_hardEdgeCount += info.deps.size();
+		m_optEdgeCount += info.optDeps.size();
+	}
+	spdlog::info("packTree: scanned {} packs, {} hard + {} optional CMake edges from {}",
+				 m_packCount, m_hardEdgeCount, m_optEdgeCount, m_packsDirResolved);
 
 	if (m_smoke) {
-		const auto pdfSize = fs::file_size(pdfOut, ec);
-		const auto scrollPdfSize = fs::file_size(scrollPdfOut, ec);
-		if (ec || pdfSize < 1024 || scrollPdfSize < 1024) {
-			spdlog::error("packTree --smoke-pack-tree: PDF missing or tiny");
+		const bool exported = exportAll();
+		if (!exported) {
 			std::exit(1);
 		}
-		const auto rigSize = fs::file_size(rigOut, ec);
-		if (ec || rigSize < 512) {
-			spdlog::error("packTree --smoke-pack-tree: .rig missing or tiny");
+
+		const fs::path exportDir(m_exportDir);
+		const fs::path pdfOut = exportDir / "packs_tree.pdf";
+		const fs::path rigOut = exportDir / "packs_tree.rig";
+		const fs::path scrollPdfOut = exportDir / "packs_tree_scroll.pdf";
+		const fs::path scrollRigOut = exportDir / "packs_tree_scroll.rig";
+
+		auto readAll = [](const fs::path& p) {
+			std::ifstream in(p, std::ios::binary);
+			return std::string(std::istreambuf_iterator<char>(in), {});
+		};
+		const std::string bookPdf = readAll(pdfOut);
+		const std::string scrollPdf = readAll(scrollPdfOut);
+		const std::string bookRig = readAll(rigOut);
+		const std::string scrollRig = readAll(scrollRigOut);
+
+		auto hasPageObj = [](const std::string& pdf) {
+			return pdf.find("/Type /Page") != std::string::npos ||
+				   pdf.find("/Type/Page") != std::string::npos;
+		};
+		const bool ok = bookPdf.size() >= 1024 && bookPdf.find("%PDF") != std::string::npos &&
+						hasPageObj(bookPdf) &&
+						bookPdf.find("RigKit Pack Dependency Tree") != std::string::npos &&
+						scrollPdf.size() >= 1024 && scrollPdf.find("%PDF") != std::string::npos &&
+						hasPageObj(scrollPdf) && bookRig.size() >= 512 &&
+						bookRig.find("rigComponent") != std::string::npos &&
+						scrollRig.size() >= 512 &&
+						scrollRig.find("rigComponent") != std::string::npos;
+		if (!ok) {
+			spdlog::error("packTree --smoke-pack-tree FAILED (bookPdf={} scrollPdf={} bookRig={} "
+						  "scrollRig={})",
+						  bookPdf.size(), scrollPdf.size(), bookRig.size(), scrollRig.size());
 			std::exit(1);
 		}
-		std::ifstream in(pdfOut, std::ios::binary);
-		const std::string bytes((std::istreambuf_iterator<char>(in)),
-								std::istreambuf_iterator<char>());
-		if (bytes.find("%PDF") == std::string::npos) {
-			spdlog::error("packTree --smoke-pack-tree: missing %PDF header");
-			std::exit(1);
-		}
-		if (bytes.find("/Type /Page") == std::string::npos &&
-			bytes.find("/Type/Page") == std::string::npos) {
-			spdlog::error("packTree --smoke-pack-tree: missing /Page entries");
-			std::exit(1);
-		}
-		if (bytes.find("RigKit Pack Dependency Tree") == std::string::npos) {
-			spdlog::error("packTree --smoke-pack-tree: missing document title metadata");
-			std::exit(1);
-		}
-		spdlog::info("packTree --smoke-pack-tree: ok (book={} bytes/{} pages, scroll={} bytes, "
+
+		spdlog::info("packTree --smoke-pack-tree: ok ({} packs, book={} bytes, scroll={} bytes, "
 					 "rig={} bytes)",
-					 pdfSize, totalPages, scrollPdfSize, rigSize);
+					 m_packCount, bookPdf.size(), scrollPdf.size(), bookRig.size());
+		if (auto* win = m_engine->getWindow()) {
+			glfwSetWindowShouldClose(win, GLFW_TRUE);
+		}
+		return;
+	}
+
+	if (m_cli) {
+		const bool exported = exportAll();
+		if (!exported) {
+			std::exit(1);
+		}
+		if (auto* win = m_engine->getWindow()) {
+			glfwSetWindowShouldClose(win, GLFW_TRUE);
+		}
+		return;
+	}
+
+	rebuildActiveView();
+	wireHostUi();
+}
+
+void PackTreeApp::update(float) {
+	if (!m_smokeUi) {
+		return;
+	}
+	++m_smokeFrames;
+	// Cycle through page 0, page 1, and Scroll mode across 3 frames so every UI draw path runs.
+	if (m_smokeFrames == 2 && pageCount() > 1) {
+		showPage(1);
+	} else if (m_smokeFrames == 3) {
+		setViewMode(ViewMode::Scroll);
+	} else if (m_smokeFrames >= 4) {
+		const bool ok = activePage() != entt::null && m_packCount > 0;
+		if (!ok) {
+			spdlog::error("packTree --smoke-ui FAILED");
+			std::exit(1);
+		}
+		spdlog::info("packTree --smoke-ui: ok ({} packs rendered across book + scroll UI)",
+					 m_packCount);
 		if (auto* win = m_engine->getWindow()) {
 			glfwSetWindowShouldClose(win, GLFW_TRUE);
 		}
 	}
 }
+
+

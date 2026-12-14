@@ -31,7 +31,7 @@ inline bool propPointsIntoComponent(const sProp& prop, const void* component, st
 	return ptr >= base && ptr < base + size;
 }
 
-/** Headless engine + spine packs (rigComponent to rigSystems to rigProject). */
+/** Headless engine + spine packs (rigComponent, rigAnimComponent, rigSystems, rig3D, rigGui, rigProjectComponent, rigProject). No window / no rigImGui. */
 struct SpineFixture {
 	std::unique_ptr<RigKitEngine> engine;
 

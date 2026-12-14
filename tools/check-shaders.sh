@@ -45,6 +45,7 @@ FULLSCREEN_FRAG_ES = (
 
 FULLSCREEN_FRAG_GL = (
     "#version 330 core\n"
+    "#define RIG_GLES 0\n"
     "#define RIG_IN in\n"
     "#define RIG_OUT_COLOR FragColor\n"
     "#define rigSample texture\n"
@@ -65,6 +66,7 @@ RAW_FRAG_ES = (
 
 RAW_FRAG_GL = (
     "#version 330 core\n"
+    "#define RIG_GLES 0\n"
     "#define RIG_IN in\n"
     "#define RIG_OUT_COLOR FragColor\n"
     "#define rigSample texture\n"
@@ -76,12 +78,16 @@ RAW_VERT_ES = (
     "#define RIG_GLES 1\n"
     "#define RIG_IN attribute\n"
     "#define RIG_OUT varying\n"
+    "#define rigSample texture2D\n"
 )
 
 RAW_VERT_GL = (
     "#version 330 core\n"
+    "#define RIG_GLES 0\n"
     "#define RIG_IN in\n"
     "#define RIG_OUT out\n"
+    "#define texture2D texture\n"
+    "#define rigSample texture\n"
 )
 
 

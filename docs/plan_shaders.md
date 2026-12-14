@@ -154,13 +154,15 @@ Default to one portable body file (`<id>.frag.glsl`, optional `<id>.vert.glsl`) 
 ### Phase 5: Migrate remaining pack inline shaders
 
 - [x] Move `rigPixel` (`GpuColourPreview`: `soft_proof_lut`, `cmyk_preview_lut`; `MaskPathBake`: `color_select_mask`, `mask_feather`) into `packs/rigPixel/data/shaders/rigPixel/*.frag.glsl`.
+- [x] Move `rigParticles` (`ParticleStepShader.h`, `ParticlePresentShader.h`) into single-source portable `packs/rigParticles/data/shaders/rigParticles/*.glsl` loaded through `rigRendering::ShaderLibrary`.
 - [ ] Move `packs/rigRender3D/src/shaders/*.h` (`MeshShader`, `LineShader`, `SurfaceShader`, `BlitShader`) into `packs/rigRender3D/data/shaders/rigRender3D/*.glsl`.
-- [ ] Move remaining pack inline shaders (`rigCompositor`, `rigPixel` `BrushGpu`/`MapOutput`, `rigVaseRenderer`, `rigPlotter`, `rigPlotFinders`, `rigScreenCast`, `rigImTui`) into each pack's `data/shaders/<pack>/`.
+- [ ] Move remaining pack inline shaders (`rigCompositor`, `rigPixel` `BrushGpu`/`MapOutput`/`ModelPreviewRenderer`, `rigVaseRenderer`, `rigPlotter`, `rigPlotFinders`, `rigVarFont`, `rigScreenCast`, `rigImTui`, `rigImGui` `Mui.cpp`, `rigRendering` `SurfacePingPong.cpp`) into each pack's `data/shaders/<pack>/` and delete each migrated file from the `tools/check-invariants.sh` Gate J allowlist.
 - [ ] Keep `src/rendering/OpenGLRenderer.cpp` inline as the thin, self-contained core 2D fallback.
 
 ### Phase 6: CI validation, optional `rigShaders` asset pack, and future SPIR-V
 
 - [x] Add `tools/check-shaders.sh` (`glslangValidator` ES 1.00 + GL 3.30 gate) wired into `.github/workflows/ci.yml` checking every pack shader for both ES 1.00 and GL 3.30.
+- [x] Add `tools/check-invariants.sh` Gate J blocking any new inline GLSL strings (`#version` / `R"GLSL(`) in `packs/*/src/` with a shrinking legacy allowlist for Phase 5 packs.
 - [ ] When multiple hosts share artist shaders, split first-party ISF/Shadertoy/LED starter banks out of `rigPixelFx/data/isf/` into a thin asset-only **`rigShaders`** pack.
 - [ ] When **rigVulkan** lands, add offline GLSL to SPIR-V compilation in CMake populating `ShaderSource::spirvVert` / `spirvFrag` from the same `.glsl` files.
 

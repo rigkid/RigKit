@@ -110,8 +110,9 @@ See [docs/authoring.md](docs/authoring.md).
 | Host runtime | `src/` (not a pack) |
 | Generic POD components | **rigComponent** - DATA ONLY |
 | Show deck + analysis PODs | **rigShowComponent** - DATA ONLY (`CVisualizer`, `CAudioAnalysis`, `CPictureAnalysis`) |
-| Vision NPU request PODs | **rigVisionComponent** - DATA ONLY (`CVisionDevice`, `CVisionModel`, `CVisionDetect`, `CVisionSegment`, `CVisionPose`) |
+| Vision request PODs + `rig.vision.*` codecs | **rigVisionComponent** - DATA ONLY (`CVisionDevice`, `CVisionModel`, `CVisionDetect`, `CVisionSegment`, `CVisionPose`, `CVisionDepth`) |
 | Hailo NPU vision (Pi 5 + AI HAT+ 2 / HAT+) | **rigHailo** - CODE / IO, **leaf** on **rigVisionComponent** (HailoRT HEF pose/detect, optional `rigNodeBus` `PoseBus`) |
+| ONNX Runtime vision (desktop / Pi CPU) | **rigOnnx** - CODE / IO, **leaf** on **rigVisionComponent** + **rigImage** (prebuilt ONNX Runtime; `.onnx` from shared `vision/` store) |
 | Sugiyama DAG graph layout | **rigGraphLayout** - CODE, **leaf** (variable-sized boxes + routed edge polylines, MIT) |
 | CAD solid / datum PODs | **rigCadComponent** - DATA ONLY (`CCad*`, `rig.cad.*`) |
 | Music clock / transport PODs | **rigMusicComponent** - DATA ONLY (`CMusicClock`, `CMusicTransport`) |
@@ -179,6 +180,7 @@ If you are an agent whose tool needs its own project-level rule or skill folder 
 ## Other hard invariants
 
 - **No UI toolkit in `src/`** - UI via `IMui` (named surfaces); **rigImGui** is the default UI pack ([docs/contract/ui.md](docs/contract/ui.md)). Dock panels are `ImGuiPanel` + `MWindow` on **rigImGui**, not a host `I*`. Do not grow `IMui` with a panel factory. **Rig** (RigWorks) = entity/component POD + schemas you support; **RigKit** = SUDE + ECS (this host’s floor); **Rig + UI** when author chrome is attached. Rig = rules; RigKit packs = fulfillments. Host floor vs seams, and when to add an `I*`: [seams.md](docs/contract/seams.md).
+- **Separate shader files (no inline GLSL strings in packs)** - pack shaders live as single-source portable `.glsl` files under `packs/<pack>/data/shaders/<pack>/` (deploying automatically to `<exeDir>/data/shaders/<pack>/`) and load via `rig::rendering::ShaderLibrary` (`loadPass` / `loadRawFile` + `fromCode`). Never add new inline `#version` or `R"GLSL(` shader strings in `packs/*/src/` (`tools/check-invariants.sh` Gate J + `tools/check-shaders.sh` ES 1.00 / GL 3.30 validator). Only core `src/rendering/OpenGLRenderer.cpp` keeps its tiny 2D fallback inline. See [docs/plan_shaders.md](docs/plan_shaders.md).
 - **DRY + instanced** - one function owns one behavior (no copy-paste drawers). Before writing any 2D editor chrome, rulers, guides, pickers, or layer widgets, check the [rigImGui Shared Chrome Inventory](packs/rigImGui/README.md#shared-chrome-inventory). Scene / document / graph / selection live on ECS entities and components — no process-wide static for live scene data. `MSettings` chrome prefs are OK. [docs/contributing.md](docs/contributing.md#style-rules).
 - **Format:** tabs, clang-format; exactly one blank line at EOF; `tools/format.*` on first-party code only - never `third_party/` (including pack vendored trees).
 - **In-org packs:** Basics as submodules - `rigComponent`, `rigSystems`, `rigProject`, `rigImGui`. Optional packs: local clone or CPM at `app.json` **`ref`**. New pack scaffold: [`templates/rigTemplate`](templates/rigTemplate/) - initialize on **`main`** (`git init -b main`), never `master`. No runtime git update in the host - `tools/rigpack.py` (developer / configure-time pin manager) / `tools/publish-template` ([packs/README.md](packs/README.md#pinning)).
