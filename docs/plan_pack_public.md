@@ -85,15 +85,14 @@ None open.
 | rigAssetLib | CI fixed to `tools/ci` 2026-12-14 — flip when library CI green |
 | rigVideo | Format + clang-format landed — flip when example CI green |
 
-**Flipped public + remotes (2026-12-14):** `rigSimComponent`, `rigGenImageComponent`, `rigManifold`, `rigAssetLib`, `rigGraphLayout`, `rigLlmComponent`, `rigFontComponent`, `rigMeshEdit`, `rigVideo`, `rigPhysics`, `rigGenImage`, `rigSQLite`, `rigFont`, `rigLlm`, `rigJolt`, `rigUfo`, `rigLlama`, `rigColibri`, `rigStableDiffusion`, `rigPython` (Pages = GitHub Actions).
+**Flipped public + remotes (2026-12-14):** `rigSimComponent`, `rigGenImageComponent`, `rigManifold`, `rigAssetLib`, `rigGraphLayout`, `rigLlmComponent`, `rigFontComponent`, `rigMeshEdit`, `rigVideo`, `rigPhysics`, `rigGenImage`, `rigSQLite`, `rigFont`, `rigLlm`, `rigLlmUi`, `rigJolt`, `rigUfo`, `rigLlama`, `rigColibri`, `rigStableDiffusion`, `rigPython`, `rigAudioUi`, `rigPotrace`, `rigTrace`, plus unblocking trunks `rigMusicComponent`, `rigAudio`, `rigTrueType`, `rigPlotComponent`, `rigVectorEditor`, `rigCompositor` (all CI green, Pages = GitHub Actions).
 
 **Still private from the 2026-12-14 request list:**
 
 | Pack | Blocker |
 |------|---------|
-| `rigLlmUi` | `tools/ci` library build: `PanelIds.h` missing when compiling against host `rigImGui` |
-| `rigAudioUi` | Private `rigAudio` (Wave 2 after music/node) |
-| `rigPotrace` / `rigTrace` / `rigTraceUi` / `rigPainty` | Private plot family (`rigPlotComponent` / `rigPlotter` / `rigVectorEditor`) |
+| `rigTraceUi` | All deps public (`rigTrace`, `rigCompositor`, `rigPotrace`, `rigVectorEditor`), `1d5eb84` pushed; blocked on private-repo GitHub Actions billing/quota limit |
+| `rigPainty` | Depends on `rigPlotter` (still private; `faba8da` pushed, blocked on private-repo GitHub Actions billing/quota limit) |
 
 Host `docs/api/pack-remotes.txt` updated locally for the graduated remotes — commit on RigKit when ready.
 

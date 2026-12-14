@@ -9,12 +9,14 @@ rigAnimComponent	https://github.com/rigkid/rigAnimComponent.git	main
 rigAssimp	https://github.com/rigkid/rigAssimp.git	main
 rigAssetLib	https://github.com/rigkid/rigAssetLib.git	main
 rigAudio	https://github.com/rigkid/rigAudio.git	main
+rigAudioUi	https://github.com/rigkid/rigAudioUi.git	main
 rigCad	https://github.com/rigkid/rigCad.git	main
 rigCadComponent	https://github.com/rigkid/rigCadComponent.git	main
 rigCodeEditor	https://github.com/rigkid/rigCodeEditor.git	main
 rigColibri	https://github.com/rigkid/rigColibri.git	main
 rigColorspace	https://github.com/rigkid/rigColorspace.git	main
 rigComponent	https://github.com/rigkid/rigComponent.git	main
+rigCompositor	https://github.com/rigkid/rigCompositor.git	main
 rigDocumentShell	https://github.com/rigkid/rigDocumentShell.git	main
 rigDxf	https://github.com/rigkid/rigDxf.git	main
 rigFont	https://github.com/rigkid/rigFont.git	main
@@ -43,6 +45,7 @@ rigOsc	https://github.com/rigkid/rigOsc.git	main
 rigPdfWrite	https://github.com/rigkid/rigPdfWrite.git	main
 rigPhysics	https://github.com/rigkid/rigPhysics.git	main
 rigPlotComponent	https://github.com/rigkid/rigPlotComponent.git	main
+rigPotrace	https://github.com/rigkid/rigPotrace.git	main
 rigProject	https://github.com/rigkid/rigProject.git	main
 rigProjectComponent	https://github.com/rigkid/rigProjectComponent.git	main
 rigPsd	https://github.com/rigkid/rigPsd.git	main
@@ -54,7 +57,9 @@ rigStableDiffusion	https://github.com/rigkid/rigStableDiffusion.git	main
 rigStoryComponent	https://github.com/rigkid/rigStoryComponent.git	main
 rigSvg	https://github.com/rigkid/rigSvg.git	main
 rigSystems	https://github.com/rigkid/rigSystems.git	main
+rigTrace	https://github.com/rigkid/rigTrace.git	main
 rigTrueType	https://github.com/rigkid/rigTrueType.git	main
 rigUfo	https://github.com/rigkid/rigUfo.git	main
+rigVectorEditor	https://github.com/rigkid/rigVectorEditor.git	main
 rigVideo	https://github.com/rigkid/rigVideo.git	main
 rigVolca	https://github.com/rigkid/rigVolca.git	main
