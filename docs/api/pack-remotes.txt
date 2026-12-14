@@ -8,6 +8,7 @@ rigAcp	https://github.com/rigkid/rigAcp.git	main
 rigAnimComponent	https://github.com/rigkid/rigAnimComponent.git	main
 rigAssimp	https://github.com/rigkid/rigAssimp.git	main
 rigAssetLib	https://github.com/rigkid/rigAssetLib.git	main
+rigAudio	https://github.com/rigkid/rigAudio.git	main
 rigCad	https://github.com/rigkid/rigCad.git	main
 rigCadComponent	https://github.com/rigkid/rigCadComponent.git	main
 rigCodeEditor	https://github.com/rigkid/rigCodeEditor.git	main
@@ -41,6 +42,7 @@ rigObj	https://github.com/rigkid/rigObj.git	main
 rigOsc	https://github.com/rigkid/rigOsc.git	main
 rigPdfWrite	https://github.com/rigkid/rigPdfWrite.git	main
 rigPhysics	https://github.com/rigkid/rigPhysics.git	main
+rigPlotComponent	https://github.com/rigkid/rigPlotComponent.git	main
 rigProject	https://github.com/rigkid/rigProject.git	main
 rigProjectComponent	https://github.com/rigkid/rigProjectComponent.git	main
 rigPsd	https://github.com/rigkid/rigPsd.git	main
