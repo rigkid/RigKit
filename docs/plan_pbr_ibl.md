@@ -101,10 +101,10 @@ Probe for **GLES 3.0** first on ARM/Pi 5; fall back to GLES 2.0. Expose capabili
 
 ### Phase 4: Split-Sum specular IBL + skybox
 
-- [ ] Per-fragment L2 SH diffuse; apply environment `rotation`.
-- [ ] GPU prefiltered specular env (cubemap Tier 1 / RGBM atlas Tier 0).
-- [ ] BRDF LUT + Fdez-Aguera multi-scatter energy compensation.
-- [ ] Linear HDR skybox pass.
+- [x] Per-fragment L2 SH diffuse; apply environment `rotation`.
+- [x] Prefiltered specular env (CPU bake once per HDRI: float cubemap desktop / RGBM cubemap GLES; 128 edge, mip chain). Octahedral RGBM atlas still open as a tighter Tier 0 option.
+- [x] BRDF LUT + Fdez-Aguera multi-scatter energy compensation.
+- [x] Skybox pass (`showBackground` / `backgroundBlur` / `backgroundIntensity`; tonemap into 8-bit present until Phase 6 HDR).
 
 ### Phase 5: Material maps, multi-light, specular AA, shadows
 
