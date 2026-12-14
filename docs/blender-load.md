@@ -31,7 +31,7 @@ Host for this work: **example-stage** (already presents with **rigRender3D**). O
 | Albedo map + `.rigz` `data/` | stage `openPackage` + rewrite `CAssetRef` via `resolvePacketAssetPath` | done |
 | Point light when it is the only light | `prepareOpenedDocument` keeps first light if no directional | done |
 | Spot light (cone + range) | `CLight::Spot`; Lambert + surface present | done |
-| Material schema writer (save round-trip) | **rigSystems** `CRenderMaterial` codec | done |
+| Material schema writer (save round-trip) | **rig3D** `CRenderMaterial` codec + Blender Principled PBR maps, alpha, double-sided, IOR, clearcoat, tangents | done |
 
 Fixtures: `data/scenes/basic-scene.rig` (instance + hide + sun over bulb), `data/scenes/point-light.rig`, `data/scenes/spot-light.rig`, `data/scenes/textured/` (+ smoke writes a temp `.rigz`).
 
@@ -57,8 +57,8 @@ Fixtures: `data/scenes/skinned-flag.rig`, `data/scenes/hdri/`.
 
 - **Pi / rebuild:** skinned present and HDRI decode stay in packs; stage is the verify host. CPU skin is O(verts) per Draw.
 - **Fix where it lives:** light aim, mesh packing, instance/skin present, and anim codecs are pack fixes - no private viewer workaround.
-- **One light:** phases 1-3 stay honest about single-light present; multi-light is a later present design.
-- **Spot:** cone + range on the single-light present path; not shadowed.
+- **Spot:** cone + range on the present path; shadowed only for the primary directional when enabled.
+- **Orbit:** `--open` attaches `COrbitDrive` on the active camera when missing so stage mouse nav works.
 
 ## Commands
 

@@ -41,6 +41,11 @@
 namespace rigkit {
 namespace {
 
+std::unordered_map<GLFWwindow*, RigKitEngine*>& windowEngineMap() {
+	static std::unordered_map<GLFWwindow*, RigKitEngine*> map;
+	return map;
+}
+
 #if defined(_WIN32)
 // Stable taskbar / pinned-shortcut identity (default is exe path only).
 void setWindowsAppUserModelId(const std::string& appName) {
@@ -90,9 +95,19 @@ void applyWindowIcon(GLFWwindow* window, const WindowSettings& ws, const std::st
 
 } // namespace
 
+void RigKitEngine::onGlfwScroll(GLFWwindow* window, double xoffset, double yoffset) {
+	auto& map = windowEngineMap();
+	auto it = map.find(window);
+	if (it != map.end() && it->second) {
+		it->second->m_scrollDelta.x += static_cast<float>(xoffset);
+		it->second->m_scrollDelta.y += static_cast<float>(yoffset);
+	}
+}
+
 RigKitEngine::~RigKitEngine() {
-	if (m_settingsManager) {
+	if (m_settingsManager && !m_settingsSaved) {
 		m_settingsManager->saveToDisk();
+		m_settingsSaved = true;
 	}
 	// Headless / never-ran: still run Exit + pack cleanup once.
 	if (!m_sudeExited) {
@@ -108,6 +123,7 @@ RigKitEngine::~RigKitEngine() {
 		detachUiManager();
 		m_canvasManager.reset();
 		m_renderingManager.reset();
+		windowEngineMap().erase(m_window);
 		glfwDestroyWindow(m_window);
 		m_window = nullptr;
 		glfwTerminate();
@@ -299,6 +315,10 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 		throw std::runtime_error("Failed to create GLFW window");
 	}
 	glfwMakeContextCurrent(m_window);
+	// Install host scroll callback before rigSetup() so rigImGui's GLFW backend
+	// saves and chains it automatically without touching glfwSetWindowUserPointer.
+	windowEngineMap()[m_window] = this;
+	glfwSetScrollCallback(m_window, &RigKitEngine::onGlfwScroll);
 	// Preferences / ctor may set vsync before the window exists - apply now.
 	setVerticalSync(m_app ? m_app->settings().graphics.vsync : true);
 #if !defined(_WIN32)
@@ -352,8 +372,12 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 }
 
 void RigKitEngine::init(std::string windowTitle) {
-	WindowSettings ws = m_app ? m_app->settings().window : WindowSettings{};
-	ws.title = windowTitle;
+	if (m_app && !windowTitle.empty()) {
+		m_app->settings().window.title = windowTitle;
+	}
+	if (m_window && !windowTitle.empty()) {
+		glfwSetWindowTitle(m_window, windowTitle.c_str());
+	}
 	if (m_uiManager && !m_uiInitialised) {
 		m_uiInitialised = true;
 	}
@@ -398,6 +422,7 @@ void RigKitEngine::run() {
 		lastTime = frameStart;
 
 		++m_frameCount;
+		m_scrollDelta = {0.f, 0.f};
 		glfwPollEvents();
 		m_app->rigUpdate(m_deltaTime);
 
@@ -435,8 +460,9 @@ void RigKitEngine::run() {
 	}
 	m_sudeExited = true;
 
-	if (m_settingsManager) {
+	if (m_settingsManager && !m_settingsSaved) {
 		m_settingsManager->saveToDisk();
+		m_settingsSaved = true;
 	}
 
 	// Drop GL owners while the context is still current. Destroying them after
@@ -446,6 +472,7 @@ void RigKitEngine::run() {
 	m_renderingManager.reset();
 
 	if (m_window) {
+		windowEngineMap().erase(m_window);
 		glfwDestroyWindow(m_window);
 		m_window = nullptr;
 	}

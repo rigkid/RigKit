@@ -5,6 +5,7 @@
 #include "CDrawStyle.h"
 #include "CLight.h"
 #include "CMesh.h"
+#include "COrbitDrive.h"
 #include "CRenderEnvironment.h"
 #include "CRenderMaterial.h"
 #include "CRigidbody.h"
@@ -14,8 +15,13 @@
 #include "CStagePrefab.h"
 #include "CStageScript.h"
 #include "CTransform.h"
+#include "OrbitNav.h"
 #include "rig/create.h"
 #include "simCreate.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <algorithm>
+#include <cstdio>
 
 namespace stage {
 
@@ -48,9 +54,18 @@ void addFeatureActors(rigkit::MEcs& ecs) {
 	auto& groundMesh = ecs.getComponent<rigkit::ecs::CMesh>(ground);
 	groundMesh.texcoords = {{0.f, 0.f}, {6.f, 0.f}, {0.f, 6.f}, {6.f, 6.f}};
 	rig::sim::makeWind(ecs, {1.f, 0.f, 0.2f}, 1.5f, "stage-wind");
-	rig::sim::makeCloth(ecs, 8, 5, 0.18f, {-0.7f, 2.4f, -0.4f},
-						rigkit::ecs::CSimCloth::Pin::TopCorners, rig::sim::clothFill(),
-						"stage-cloth");
+	auto cloth = rig::sim::makeCloth(ecs, 8, 5, 0.18f, {-0.7f, 2.4f, -0.4f},
+									 rigkit::ecs::CSimCloth::Pin::TopCorners, rig::sim::clothFill(),
+									 "stage-cloth");
+	rigkit::ecs::CRenderMaterial clothMat;
+	const auto clothStyle = rig::sim::clothFill();
+	clothMat.albedoR = clothStyle.fillR;
+	clothMat.albedoG = clothStyle.fillG;
+	clothMat.albedoB = clothStyle.fillB;
+	clothMat.roughness = 0.85f;
+	clothMat.metallic = 0.f;
+	clothMat.doubleSided = true;
+	ecs.addComponent(cloth, clothMat);
 
 	rigkit::ecs::CDrawStyle ball;
 	ball.setFillColor(0.95f, 0.45f, 0.18f);
@@ -65,8 +80,11 @@ void addFeatureActors(rigkit::MEcs& ecs) {
 	ballMat.roughness = 0.28f;
 	ecs.addComponent(ballEntity, ballMat);
 
-	auto camera = rig::makeCamera(ecs, {3.4f, 2.4f, 4.6f}, true, "stage-camera");
-	ecs.getComponent<rigkit::ecs::CTransform>(camera).setEulerRadians({-0.35f, 0.65f, 0.f});
+	auto camera = rig::makeOrbitCamera(ecs, {0.f, 0.9f, 0.f}, 6.2f, 0.35f, true, "stage-camera");
+	ecs.getComponent<rigkit::ecs::COrbitDrive>(camera).yaw = 0.65f;
+	rig::orbitApply(ecs, camera);
+
+	addPbrMaterialGrid(ecs);
 
 	auto light =
 		rig::makeLight(ecs, {0.f, 0.f, 0.f}, rigkit::ecs::CLight::Type::Directional, "stage-light");
@@ -198,20 +216,65 @@ int rigidbodyCount(rigkit::MEcs& ecs) {
 	return count;
 }
 
+void addPbrMaterialGrid(rigkit::MEcs& ecs) {
+	constexpr int kSteps = 5;
+	constexpr float kRadius = 0.18f;
+	constexpr float kSpacing = 0.48f;
+	const float originX = 3.2f;
+	const float originY = kRadius;
+	const float originZ = -1.6f;
+	rigkit::ecs::CDrawStyle style;
+	style.setFillColor(1.f, 1.f, 1.f);
+	style.hasStroke = false;
+
+	for (int mi = 0; mi < kSteps; ++mi) {
+		for (int ri = 0; ri < kSteps; ++ri) {
+			const float metallic = static_cast<float>(mi) / static_cast<float>(kSteps - 1);
+			const float roughness = static_cast<float>(ri) / static_cast<float>(kSteps - 1);
+			char name[48];
+			std::snprintf(name, sizeof(name), "pbr-m%i-r%i", mi, ri);
+			const glm::vec3 at{originX + static_cast<float>(mi) * kSpacing, originY,
+							   originZ + static_cast<float>(ri) * kSpacing};
+			auto sphere = rig::makeSphere(ecs, kRadius, 2, style, name);
+			ecs.getComponent<rigkit::ecs::CTransform>(sphere).position = at;
+			rigkit::ecs::CRenderMaterial mat;
+			mat.albedoR = 0.92f;
+			mat.albedoG = 0.92f;
+			mat.albedoB = 0.94f;
+			mat.metallic = metallic;
+			mat.roughness = std::max(roughness, 0.04f);
+			ecs.addComponent(sphere, mat);
+		}
+	}
+}
+
 void prepareOpenedDocument(rigkit::MEcs& ecs) {
 	bool anyActiveCamera = false;
 	entt::entity firstCamera = entt::null;
+	entt::entity activeCamera = entt::null;
 	for (auto entity : ecs.view<rigkit::ecs::CCamera>()) {
 		if (firstCamera == entt::null) {
 			firstCamera = entity;
 		}
 		if (ecs.getComponent<rigkit::ecs::CCamera>(entity).active) {
 			anyActiveCamera = true;
+			activeCamera = entity;
 			break;
 		}
 	}
 	if (!anyActiveCamera && firstCamera != entt::null) {
 		ecs.getComponent<rigkit::ecs::CCamera>(firstCamera).active = true;
+		activeCamera = firstCamera;
+	}
+	if (activeCamera != entt::null && !ecs.hasComponent<rigkit::ecs::COrbitDrive>(activeCamera) &&
+		ecs.hasComponent<rigkit::ecs::CTransform>(activeCamera)) {
+		auto& xf = ecs.getComponent<rigkit::ecs::CTransform>(activeCamera);
+		rigkit::ecs::COrbitDrive orbit;
+		orbit.enabled = false;
+		const glm::mat4 view = glm::inverse(xf.localMatrix());
+		rig::orbitFromView(orbit, view, xf);
+		ecs.addComponent(activeCamera, orbit);
+		rig::orbitApply(ecs, activeCamera);
 	}
 
 	entt::entity keep = entt::null;

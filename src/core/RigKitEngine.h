@@ -103,6 +103,15 @@ class RigKitEngine : public ISettings {
 
 	GLFWwindow* getWindow() const { return m_window; }
 
+	/**
+	 * @brief Mouse wheel delta accumulated during this frame's `glfwPollEvents()`.
+	 * @details Cleared right before `glfwPollEvents()` each frame, so `IApp::update()`
+	 * and Update systems see the current notch in both editor and play/show mode.
+	 * Installed before `rigSetup()` so `rigImGui`'s GLFW backend chains it cleanly.
+	 * Does not read or touch `glfwSetWindowUserPointer`.
+	 */
+	glm::vec2 getScrollDelta() const { return m_scrollDelta; }
+
 	void attachUiManager(std::unique_ptr<IMui> ui);
 	void detachUiManager();
 
@@ -167,6 +176,7 @@ class RigKitEngine : public ISettings {
   private:
 	/** @brief Clamp design width/height to primary monitor workarea (windowed). */
 	static void clampWindowedSize(int& w, int& h);
+	static void onGlfwScroll(GLFWwindow* window, double xoffset, double yoffset);
 
 	void applyUiChrome(const std::string& id);
 	void persistUiChrome() const;
@@ -175,6 +185,7 @@ class RigKitEngine : public ISettings {
 	uint64_t m_frameCount = 0;
 	float m_deltaTime = 0.0f;
 	int m_deltaClampWarnCount = 0;
+	glm::vec2 m_scrollDelta{0.f, 0.f};
 
 	std::unique_ptr<IApp> m_app;
 	std::unique_ptr<MEcs> m_ecsManager;
@@ -188,6 +199,7 @@ class RigKitEngine : public ISettings {
 	bool m_headless = false;
 	/** @brief True after SUDE Exit / pack cleanup (run or destructor). */
 	bool m_sudeExited = false;
+	bool m_settingsSaved = false;
 
 	int m_currentFps = 0;
 	// Tracks whether UI manager init() has been called (pack may call it).

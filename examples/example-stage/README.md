@@ -4,9 +4,9 @@ Stage dresses a 3D scene and plays it. The editor executable is `example-stage`.
 
 ## What you see
 
-A lit stage: a checkered ground, a small cloth, an orange metal ball that drops, a green triangle imported from glTF (base color, roughness, checker texture), and a blue sphere spawned by `data/play.py` on the first update. The selected triangle has the Mesh Edit gizmo.
+A lit stage: a checkered ground, a double-sided PBR cloth, an orange metal ball that drops, a green triangle imported from glTF (base color, roughness, checker texture), a multi-material glTF prop (`data/meshes/prop-multi.gltf`), a 5x5 metallic/roughness PBR sphere grid, and a blue sphere spawned by `data/play.py` on the first update. The selected triangle has the Mesh Edit gizmo. Orbit with middle-mouse drag, pan with Shift + middle-mouse (or right-mouse), zoom with the scroll wheel, and press Space to drop a new physics sphere.
 
-`CRenderMaterial` is shaded by **rigRender3D**: GGX, the albedo image, emissive, and ACES into the window. `data/env/sky.hdr` is the irradiance, on the `CAssetRef` that `CRenderEnvironment.hdri` names. The directional light casts a soft shadow map, and a half-resolution SSAO pass runs when the GL context has depth textures. Cloth stays on Lambert (no material component). Banded shade and Bayer dither remain fields on `CLight` for entities without a material.
+`CRenderMaterial` is shaded by **rigRender3D**: Cook-Torrance GGX PBR, Split-Sum specular + L2 SH diffuse IBL from `data/env/sky.hdr` (with skybox), albedo / normal / metallic-roughness / occlusion / emissive maps, clearcoat and IOR, multi-light attenuation, Vogel-disk PCF directional shadows, blurred half-resolution SSAO, and a linear `RGBA16F` MSAA HDR post stack (Kawase bloom + AgX / Neutral / ACES / None tonemap). Banded shade and Bayer dither remain fields on `CLight` for entities without a material.
 
 `--present` opens the window for a few frames and exits non-zero if the surface shader fails to compile or an albedo / HDRI path is missing.
 

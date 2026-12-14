@@ -5,6 +5,7 @@
 #include "core/pack/MPack.h"
 #include "core/util/AppPaths.h"
 #include "core/util/CommandLineArgs.h"
+#include "rendering/TextureYOrigin.h"
 #include "packs/rig3D/src/rig3D.h"
 #include "packs/rigAnimComponent/src/rigAnimComponent.h"
 #include "packs/rigAssimp/src/rigAssimp.h"
@@ -27,10 +28,12 @@
 #include "CInstance.h"
 #include "CLight.h"
 #include "CMesh.h"
+#include "COrbitDrive.h"
 #include "CRenderEnvironment.h"
 #include "CRenderMaterial.h"
 #include "CRenderVisibility.h"
 #include "CTransform.h"
+#include "OrbitNav.h"
 #include "StageBindings.h"
 #include "StageProp.h"
 #include "StageScene.h"
@@ -123,13 +126,25 @@ bool StageApp::runSmoke() {
 		return false;
 	}
 
-	const char* actors[] = {"stage-world",	"stage-ground", "stage-wind", "stage-cloth", "ball",
-							"stage-camera", "stage-light",	"drop",		  "play",		 "prop"};
+	const char* actors[] = {"stage-world", "stage-ground", "stage-wind",  "stage-cloth",
+							"ball",		   "stage-camera", "stage-light", "drop",
+							"play",		   "prop",		   "prop-multi"};
 	for (const char* name : actors) {
 		if (stage::find(*ecs, name) == entt::null) {
 			spdlog::error("stage smoke: missing {}", name);
 			return false;
 		}
+	}
+
+	const auto camera = stage::find(*ecs, "stage-camera");
+	if (!ecs->hasComponent<rigkit::ecs::COrbitDrive>(camera)) {
+		spdlog::error("stage smoke: stage-camera has no COrbitDrive");
+		return false;
+	}
+	if (stage::find(*ecs, "pbr-m0-r0") == entt::null ||
+		stage::find(*ecs, "pbr-m4-r4") == entt::null) {
+		spdlog::error("stage smoke: PBR material grid missing");
+		return false;
 	}
 
 	const auto& mesh = ecs->getComponent<rigkit::ecs::CMesh>(stage::find(*ecs, "prop"));
@@ -139,6 +154,11 @@ bool StageApp::runSmoke() {
 	}
 	if (mesh.texcoords.size() != mesh.positions.size()) {
 		spdlog::error("stage smoke: prop UVs {} positions {}", mesh.texcoords.size(),
+					  mesh.positions.size());
+		return false;
+	}
+	if (mesh.normals.size() != mesh.positions.size()) {
+		spdlog::error("stage smoke: prop normals {} positions {}", mesh.normals.size(),
 					  mesh.positions.size());
 		return false;
 	}
@@ -284,7 +304,9 @@ bool StageApp::runOpenSmoke() {
 	entt::entity meshEntity = entt::null;
 	for (auto entity : ecs->view<rigkit::ecs::CMesh>()) {
 		++meshCount;
-		if (meshEntity == entt::null) {
+		if (meshEntity == entt::null ||
+			(!ecs->hasComponent<rigkit::ecs::CRenderMaterial>(meshEntity) &&
+			 ecs->hasComponent<rigkit::ecs::CRenderMaterial>(entity))) {
 			meshEntity = entity;
 		}
 	}
@@ -303,13 +325,19 @@ bool StageApp::runOpenSmoke() {
 	}
 
 	int activeCameras = 0;
+	entt::entity activeCam = entt::null;
 	for (auto entity : ecs->view<rigkit::ecs::CCamera>()) {
 		if (ecs->getComponent<rigkit::ecs::CCamera>(entity).active) {
 			++activeCameras;
+			activeCam = entity;
 		}
 	}
 	if (activeCameras < 1) {
 		spdlog::error("stage open smoke: no active camera");
+		return false;
+	}
+	if (activeCam == entt::null || !ecs->hasComponent<rigkit::ecs::COrbitDrive>(activeCam)) {
+		spdlog::error("stage open smoke: active camera has no COrbitDrive");
 		return false;
 	}
 
@@ -602,16 +630,25 @@ void StageApp::setup() {
 	if (!propOk) {
 		spdlog::error("Stage prop: {}", propError);
 	}
+	std::string multiError;
+	const std::string multiPath =
+		AppPaths::joinPath(AppPaths::getDataDir(), "meshes/prop-multi.gltf");
+	const bool multiOk = stage::addMultiProp(*ecs, multiPath, &multiError);
+	if (!multiOk) {
+		spdlog::error("Stage multi prop: {}", multiError);
+	}
 
 	if (!m_smoke) {
 		std::string err;
 		if (m_python && !stage::install(*m_python, ecs, &err)) {
 			spdlog::error("Stage Python: {}", err);
 		}
+		spdlog::info(
+			"Stage controls: drag=orbit  Shift/Middle=pan  wheel/Ctrl+-=dolly  Space=drop ball");
 		return;
 	}
 
-	m_smokeOk = propOk && runSmoke();
+	m_smokeOk = propOk && multiOk && runSmoke();
 	if (m_smokeOk) {
 		spdlog::info("example-stage --smoke ok");
 	} else {
@@ -620,6 +657,150 @@ void StageApp::setup() {
 	if (auto* win = m_engine->getWindow()) {
 		glfwSetWindowShouldClose(win, GLFW_TRUE);
 	}
+}
+
+void StageApp::updateOrbitNav() {
+	if (m_smoke) {
+		return;
+	}
+	auto* ecs = m_engine ? m_engine->getECSManager() : nullptr;
+	GLFWwindow* win = m_engine ? m_engine->getWindow() : nullptr;
+	if (!ecs || !win) {
+		return;
+	}
+
+	entt::entity cam = entt::null;
+	for (auto entity : ecs->view<rigkit::ecs::CCamera, rigkit::ecs::COrbitDrive>()) {
+		if (ecs->getComponent<rigkit::ecs::CCamera>(entity).active) {
+			cam = entity;
+			break;
+		}
+	}
+	if (cam == entt::null) {
+		return;
+	}
+
+	auto* ui = m_engine->getUiManager();
+	const bool uiBlocks = ui && ui->wantCaptureMouse();
+	const bool kbBlocks = ui && ui->wantCaptureKeyboard();
+
+	double mx = 0.0;
+	double my = 0.0;
+	glfwGetCursorPos(win, &mx, &my);
+
+	int winW = 0;
+	int winH = 0;
+	glfwGetWindowSize(win, &winW, &winH);
+	float bedX = 0.f;
+	float bedY = 0.f;
+	float bedW = static_cast<float>(winW);
+	float bedH = static_cast<float>(winH);
+	if (ui && ui->dockPassthroughCentral()) {
+		float cx = 0.f, cy = 0.f, cw = 0.f, ch = 0.f;
+		if (ui->centralViewRect(cx, cy, cw, ch) && cw > 1.f && ch > 1.f) {
+			bedX = cx;
+			bedY = cy;
+			bedW = cw;
+			bedH = ch;
+		}
+	}
+
+	const bool shift = glfwGetKey(win, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
+					   glfwGetKey(win, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS;
+	const bool ctrl = glfwGetKey(win, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
+					  glfwGetKey(win, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS;
+	const bool left = glfwGetMouseButton(win, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+	const bool mid = glfwGetMouseButton(win, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS;
+	const bool panChord = shift || ctrl;
+	const bool leftPress = left && !m_orbitWasLeft;
+	const bool midPress = mid && !m_orbitWasMid;
+	m_orbitWasLeft = left;
+	m_orbitWasMid = mid;
+
+	const bool zoomInDown = ctrl && !kbBlocks &&
+							(glfwGetKey(win, GLFW_KEY_EQUAL) == GLFW_PRESS ||
+							 glfwGetKey(win, GLFW_KEY_KP_ADD) == GLFW_PRESS);
+	const bool zoomOutDown = ctrl && !kbBlocks &&
+							 (glfwGetKey(win, GLFW_KEY_MINUS) == GLFW_PRESS ||
+							  glfwGetKey(win, GLFW_KEY_KP_SUBTRACT) == GLFW_PRESS);
+	const bool zoomInPress = zoomInDown && !m_wasZoomIn;
+	const bool zoomOutPress = zoomOutDown && !m_wasZoomOut;
+	m_wasZoomIn = zoomInDown;
+	m_wasZoomOut = zoomOutDown;
+
+	rig::OrbitNavFrame frame;
+	frame.mouseX = static_cast<float>(mx);
+	frame.mouseY = static_cast<float>(my);
+	frame.viewW = bedW;
+	frame.viewH = bedH;
+	frame.presentOrigin = rigkit::TextureYOrigin::BottomLeft;
+	frame.wheel = uiBlocks ? 0.f : m_engine->getScrollDelta().y;
+	if (!uiBlocks) {
+		if (zoomInPress) {
+			frame.wheel += 1.f;
+		}
+		if (zoomOutPress) {
+			frame.wheel -= 1.f;
+		}
+	}
+	frame.blocked = uiBlocks;
+	frame.pan = !uiBlocks && (mid || (left && panChord));
+	frame.orbit = !uiBlocks && left && !panChord;
+
+	const float localX = frame.mouseX - bedX;
+	const float localY = frame.mouseY - bedY;
+	const bool panPress = !uiBlocks && (midPress || (leftPress && panChord));
+	const bool orbitPress = !uiBlocks && leftPress && !panChord;
+	if ((orbitPress || panPress) && bedW > 1.f && bedH > 1.f) {
+		const float ndcX = 2.f * (localX / bedW) - 1.f;
+		const float ndcY = rigkit::presentNdcYFromWidgetLocal(frame.presentOrigin, localY, bedH);
+		const float aspect = bedW / bedH;
+		frame.pivot = rig::orbitPickPivot(*ecs, cam, ndcX, ndcY, aspect);
+		frame.havePivot = true;
+		if (orbitPress) {
+			m_orbitPivotPress = true;
+		}
+	} else if (std::fabs(frame.wheel) > 1e-4f && bedW > 1.f && bedH > 1.f) {
+		const float ndcX = 2.f * (localX / bedW) - 1.f;
+		const float ndcY = rigkit::presentNdcYFromWidgetLocal(frame.presentOrigin, localY, bedH);
+		const float aspect = bedW / bedH;
+		frame.pivot = rig::orbitPickPivot(*ecs, cam, ndcX, ndcY, aspect);
+		frame.havePivot = true;
+	} else if (frame.orbit) {
+		frame.havePivot = m_orbitPivotPress;
+		frame.pivot = m_orbitNav.pivot;
+	}
+	if (!frame.orbit && !frame.pan) {
+		m_orbitPivotPress = false;
+	}
+
+	rig::orbitNavigate(*ecs, cam, frame, m_orbitNav);
+}
+
+void StageApp::updateInteractiveInput() {
+	if (m_smoke || !m_openPath.empty()) {
+		return;
+	}
+	auto* ecs = m_engine ? m_engine->getECSManager() : nullptr;
+	GLFWwindow* win = m_engine ? m_engine->getWindow() : nullptr;
+	if (!ecs || !win) {
+		return;
+	}
+	auto* ui = m_engine->getUiManager();
+	if (ui && ui->wantCaptureKeyboard()) {
+		m_wasDropKey = false;
+		return;
+	}
+	const bool dropDown = glfwGetKey(win, GLFW_KEY_SPACE) == GLFW_PRESS;
+	const bool dropPress = dropDown && !m_wasDropKey;
+	m_wasDropKey = dropDown;
+	if (!dropPress) {
+		return;
+	}
+	const float angle = static_cast<float>(m_dropCount++) * 1.1f;
+	const glm::vec3 at{0.6f * std::cos(angle), 3.4f, 0.6f * std::sin(angle)};
+	const glm::vec3 vel{-0.3f * std::sin(angle), 0.f, 0.3f * std::cos(angle)};
+	stage::spawn(*ecs, "drop", at, vel);
 }
 
 void StageApp::update(float dt) {
@@ -636,6 +817,10 @@ void StageApp::update(float dt) {
 			}
 		}
 	}
+
+	updateOrbitNav();
+	updateInteractiveInput();
+
 	if (m_smoke || !m_openPath.empty() || !m_python || !m_python->available()) {
 		return;
 	}

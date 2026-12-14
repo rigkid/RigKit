@@ -115,13 +115,14 @@ Probe for **GLES 3.0** first on ARM/Pi 5; fall back to GLES 2.0. Expose capabili
 
 ### Phase 6: Linear HDR post stack
 
-- [x] `RGBA16F` scene target when half-float FBOs work (else LDR path); MSAA resolve still open.
+- [x] `RGBA16F` scene target when half-float FBOs work (else LDR path) + MSAA resolve (`4x` desktop, `2x` Pi/GLES via `MsaaSupport`, automatic single-sample fallback).
 - [x] Separable AO blur; Kawase bloom; AgX / Neutral / ACES / None tonemap + dither (`CRenderEnvironment`).
 
 ### Phase 7: Asset pipeline + verification
 
-- [ ] `rigAssimp`: normals, tangents, multi-material children, full PBR maps, embedded textures.
-- [ ] Blender exporter sync; `example-stage` PBR grid + multi-map fixtures; `--present` / `--smoke`.
+- [x] `rigAssimp`: normals, tangents, multi-material children (`CGroup` + parts), full PBR map paths, embedded `*N` extract to `.rigkit-assimp/`.
+- [x] `example-stage`: orbit camera + GLFW/ImGui nav; PBR metal/roughness sphere grid; `prop-multi.gltf` fixture; `--smoke` / `--present` / `--open` smoke checks `COrbitDrive`.
+- [x] Blender add-on (`docs/contract/RigWorks/tools/blender-addon`) exports full Principled PBR material fields (`albedoMap`, `normalMap`/`normalScale`, `metallicRoughnessMap`, `occlusionMap`/`occlusionStrength`, `emissiveStrength`/`emissiveMap`, `alpha`/`alphaMode`/`alphaCutoff`, `doubleSided`, `ior`, `clearcoat`/`clearcoatRoughness`) and vertex `tangents`; verified with `test_core.py`, Blender 5.2 `smoke_test.py`, `rig-validate --strict`, and `example-stage-tests`.
 
 ## Pi / rebuild / verify
 

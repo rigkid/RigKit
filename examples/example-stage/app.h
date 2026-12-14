@@ -5,6 +5,7 @@
 
 #include "core/U_core.h"
 #include "packs/rigProject/src/Rigz.h"
+#include "OrbitNav.h"
 
 namespace rigkit {
 class Mui;
@@ -28,6 +29,8 @@ class StageApp : public rigkit::IApp {
 	bool runSmoke();
 	bool runOpenSmoke();
 	bool openDocument(const std::string& path);
+	void updateOrbitNav();
+	void updateInteractiveInput();
 
 	rigkit::Mui* m_mui = nullptr;
 	bool m_smoke = false;
@@ -36,6 +39,14 @@ class StageApp : public rigkit::IApp {
 	bool m_present = false;
 	bool m_presentOk = false;
 	int m_presentFrames = 0;
+	bool m_orbitPivotPress = false;
+	bool m_orbitWasLeft = false;
+	bool m_orbitWasMid = false;
+	bool m_wasZoomIn = false;
+	bool m_wasZoomOut = false;
+	bool m_wasDropKey = false;
+	int m_dropCount = 0;
+	rig::OrbitNavState m_orbitNav;
 	std::string m_openPath;
 	std::string m_scriptError;
 	std::shared_ptr<rigkit::rigPython> m_python;

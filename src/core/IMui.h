@@ -62,6 +62,12 @@ class IMui {
 		(void)outH;
 		return false;
 	}
+
+	/// True when author chrome owns mouse input (panel / popup / active widget).
+	virtual bool wantCaptureMouse() const { return false; }
+
+	/// True when author chrome owns keyboard / text input.
+	virtual bool wantCaptureKeyboard() const { return false; }
 };
 
 } // namespace rigkit

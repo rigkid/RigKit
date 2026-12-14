@@ -11,11 +11,17 @@ namespace stage {
 void registerComponents(rigkit::MEcs& ecs);
 
 /**
- * @brief Feature scene actors: world, ground, wind, cloth, ball, camera, light,
- * drop prefab, play script.
+ * @brief Feature scene actors: world, ground, wind, cloth, ball, orbit camera,
+ * light, drop prefab, play script, PBR metal/roughness grid.
  * @details Does not import a mesh. Call `addProp` for the glTF prop.
  */
 void addFeatureActors(rigkit::MEcs& ecs);
+
+/**
+ * @brief 5x5 sphere chart (metallic columns, roughness rows) beside the bed.
+ * @details Verifies Phase 5/6 shading without relying on imported maps.
+ */
+void addPbrMaterialGrid(rigkit::MEcs& ecs);
 
 /** @brief Named entity with a `CTransform` at the origin. */
 entt::entity create(rigkit::MEcs& ecs, const std::string& name);

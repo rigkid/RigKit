@@ -87,6 +87,21 @@ inline void storeColor(GLsizei samples, int width, int height) {
 #endif
 }
 
+inline void storeColorFloat(GLsizei samples, int width, int height) {
+#if defined(RIGKIT_GLES)
+	constexpr GLenum kRgba16f = 0x881Au; // GL_RGBA16F
+	if (GLAD_GL_ANGLE_framebuffer_multisample) {
+		glRenderbufferStorageMultisampleANGLE(GL_RENDERBUFFER, samples, kRgba16f, width, height);
+	} else if (GLAD_GL_APPLE_framebuffer_multisample) {
+		glRenderbufferStorageMultisampleAPPLE(GL_RENDERBUFFER, samples, kRgba16f, width, height);
+	} else if (GLAD_GL_NV_framebuffer_multisample) {
+		glRenderbufferStorageMultisampleNV(GL_RENDERBUFFER, samples, kRgba16f, width, height);
+	}
+#else
+	glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, GL_RGBA16F, width, height);
+#endif
+}
+
 inline void storeDepth(GLsizei samples, int width, int height) {
 #if defined(RIGKIT_GLES)
 	if (GLAD_GL_ANGLE_framebuffer_multisample) {
@@ -107,13 +122,13 @@ inline void storeDepth(GLsizei samples, int width, int height) {
 #endif
 }
 
-inline void blitResolve(GLuint src, GLuint dst, int width, int height) {
+inline void blitResolve(GLuint src, GLuint dst, int width, int height, GLenum filter = GL_LINEAR) {
 #if defined(RIGKIT_GLES)
 	if (GLAD_GL_ANGLE_framebuffer_blit) {
 		glBindFramebuffer(GL_READ_FRAMEBUFFER_ANGLE, src);
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER_ANGLE, dst);
 		glBlitFramebufferANGLE(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
-							   GL_LINEAR);
+							   filter);
 	} else if (GLAD_GL_APPLE_framebuffer_multisample) {
 		glBindFramebuffer(GL_READ_FRAMEBUFFER_APPLE, src);
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER_APPLE, dst);
@@ -121,13 +136,12 @@ inline void blitResolve(GLuint src, GLuint dst, int width, int height) {
 	} else if (GLAD_GL_NV_framebuffer_blit) {
 		glBindFramebuffer(GL_READ_FRAMEBUFFER_NV, src);
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER_NV, dst);
-		glBlitFramebufferNV(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
-							GL_LINEAR);
+		glBlitFramebufferNV(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, filter);
 	}
 #else
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, src);
 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dst);
-	glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+	glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, filter);
 #endif
 }
 

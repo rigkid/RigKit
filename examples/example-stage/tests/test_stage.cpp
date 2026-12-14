@@ -426,3 +426,107 @@ TEST_CASE("ContractImport converts skeletal anim and unparented siblings on fore
 	CHECK(track.values[4] == doctest::Approx(0.f));
 	CHECK(track.values[5] == doctest::Approx(-2.f));
 }
+
+TEST_CASE("ContractImport loads Blender Principled PBR material maps, alpha, IOR, clearcoat, and "
+		  "tangents") {
+	const char* blenderPbr = R"({
+		"rig": "2.0.0",
+		"document": { "title": "Blender PBR" },
+		"entities": [
+			{
+				"id": "scene",
+				"components": {
+					"rig.meta.named": { "name": "Scene" },
+					"rig.spatial.vertex": {},
+					"rig.spatial.frame": {
+						"space": "3d", "unit": "m",
+						"handedness": "right", "up": "+z", "forward": "+y", "frontFace": "ccw"
+					}
+				}
+			},
+			{ "id": "a_alb", "components": { "rig.media.asset_ref": { "kind": "image", "path": "paint_albedo.png" } } },
+			{ "id": "a_nrm", "components": { "rig.media.asset_ref": { "kind": "image", "path": "paint_normal.png" } } },
+			{ "id": "a_mr",  "components": { "rig.media.asset_ref": { "kind": "image", "path": "paint_mr.png" } } },
+			{ "id": "a_ao",  "components": { "rig.media.asset_ref": { "kind": "image", "path": "paint_ao.png" } } },
+			{ "id": "a_em",  "components": { "rig.media.asset_ref": { "kind": "image", "path": "paint_emissive.png" } } },
+			{
+				"id": "cube",
+				"components": {
+					"rig.meta.named": { "name": "Cube" },
+					"rig.spatial.relationship": { "parent": "scene" },
+					"rig.spatial.transform": { "position": [0, 0, 1] },
+					"rig.geometry.mesh": {
+						"positions": [0, 0, 0, 1, 0, 0, 0, 1, 0],
+						"normals": [0, 0, 1, 0, 0, 1, 0, 0, 1],
+						"tangents": [1, 0, 0, 1, 0, 1, 0, -1, 0, 0, 1, 1],
+						"texcoords": [0, 0, 1, 0, 0, 1],
+						"indices": [0, 1, 2],
+						"mode": "triangles"
+					},
+					"rig.render.material": {
+						"albedoRgb": [0.9, 0.85, 0.8],
+						"albedoMap": "a_alb",
+						"metallic": 0.25,
+						"roughness": 0.35,
+						"emissive": [1.0, 0.4, 0.1],
+						"emissiveStrength": 2.5,
+						"emissiveMap": "a_em",
+						"normalMap": "a_nrm",
+						"normalScale": 0.75,
+						"metallicRoughnessMap": "a_mr",
+						"occlusionMap": "a_ao",
+						"occlusionStrength": 0.8,
+						"alpha": 0.9,
+						"alphaMode": "mask",
+						"alphaCutoff": 0.35,
+						"doubleSided": true,
+						"ior": 1.65,
+						"clearcoat": 0.8,
+						"clearcoatRoughness": 0.12
+					}
+				}
+			}
+		]
+	})";
+
+	rigkit::MEcs ecs;
+	rigkit::project::registerComponentSerializers(ecs.serializers());
+	rigkit::scene::registerSceneSerializers(ecs.serializers());
+	const auto res = rigkit::project::importContractJson(ecs, blenderPbr, "blender-pbr");
+	REQUIRE(res.ok);
+	CHECK(res.skipped.empty());
+
+	const auto cubeIt = res.entities.find("cube");
+	REQUIRE(cubeIt != res.entities.end());
+	const auto& mesh = ecs.getComponent<rigkit::ecs::CMesh>(cubeIt->second);
+	REQUIRE(mesh.tangents.size() == 3);
+	// Blender Z-up -> RigKit Y-up: (x, y, z) -> (x, z, -y); RH preserves w.
+	CHECK(mesh.tangents[0].x == doctest::Approx(1.f));
+	CHECK(mesh.tangents[0].w == doctest::Approx(1.f));
+	CHECK(mesh.tangents[1].z == doctest::Approx(-1.f));
+	CHECK(mesh.tangents[1].w == doctest::Approx(-1.f));
+	CHECK(mesh.tangents[2].y == doctest::Approx(1.f));
+
+	const auto& mat = ecs.getComponent<rigkit::ecs::CRenderMaterial>(cubeIt->second);
+	CHECK(mat.albedoR == doctest::Approx(0.9f));
+	CHECK(mat.albedoG == doctest::Approx(0.85f));
+	CHECK(mat.albedoB == doctest::Approx(0.8f));
+	CHECK(mat.metallic == doctest::Approx(0.25f));
+	CHECK(mat.roughness == doctest::Approx(0.35f));
+	CHECK(mat.emissive().r == doctest::Approx(1.0f));
+	CHECK(mat.emissiveStrength == doctest::Approx(2.5f));
+	CHECK(mat.normalScale == doctest::Approx(0.75f));
+	CHECK(mat.occlusionStrength == doctest::Approx(0.8f));
+	CHECK(mat.alpha == doctest::Approx(0.9f));
+	CHECK(mat.alphaMode == rigkit::ecs::CRenderMaterial::AlphaMode::Mask);
+	CHECK(mat.alphaCutoff == doctest::Approx(0.35f));
+	CHECK(mat.doubleSided);
+	CHECK(mat.ior == doctest::Approx(1.65f));
+	CHECK(mat.clearcoat == doctest::Approx(0.8f));
+	CHECK(mat.clearcoatRoughness == doctest::Approx(0.12f));
+	CHECK(mat.albedoMap == res.entities.at("a_alb"));
+	CHECK(mat.normalMap == res.entities.at("a_nrm"));
+	CHECK(mat.metallicRoughnessMap == res.entities.at("a_mr"));
+	CHECK(mat.occlusionMap == res.entities.at("a_ao"));
+	CHECK(mat.emissiveMap == res.entities.at("a_em"));
+}
