@@ -13,8 +13,8 @@ Long-form work lives in a `plan_*.md` file. Observations (not tasks):
 |------|----------|
 | [plan_pack_public.md](plan_pack_public.md) | Living graduation waves — see plan for per-pack next actions |
 | [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md) | Phases 1-5 landed (`rigRendering` + `rigGL`, `RasterFile` in `rigImage`, `rigBlend2D` present, `rigAudioBus` in `rigAudio`); follow-up workstreams in progress |
-| [plan_shaders.md](plan_shaders.md) | Phase 1 in progress (`rigRendering::ShaderLibrary`, `rigGL` invalidation + last-good fallback, pack namespacing, Pi GLES2 ISF/LEDshows, multi-folder RigVJ library) |
-| [plan_pbr_ibl.md](plan_pbr_ibl.md) | Phases 1-2 landed; Phase 3 in progress (`CMesh` normals + `uNormalMatrix`); remaining: external `.glsl`, retained GPU cache, SurfacePass split |
+| [plan_shaders.md](plan_shaders.md) | Phases 1-4 landed (`rigRendering::ShaderLibrary`, `rigGL` invalidation + last-good fallback, pack namespacing, Pi GLES2 ISF/LEDshows, multi-folder `RigVJ` library + `.rigz` bundling); Phase 5 pack migrations remaining |
+| [plan_pbr_ibl.md](plan_pbr_ibl.md) | Phases 1-3 landed (shaders external, normals + `uNormalMatrix`, retained `SurfaceMeshCache`, SurfacePass split; `PostPass` deferred to Phase 6) |
 | [plan_god_files.md](plan_god_files.md) | Planned — phased God-file splits across core submodules, `*Ui` packs, examples, and optional packs |
 
 ## Near
@@ -30,14 +30,6 @@ done.
   **rigImage**, then restore the README `![preview]` embeds (see table
   below).
 - [ ] **RigViewer Export to PDF** — opt-in **rigPdfWrite** leaf on [RigViewer](https://github.com/rigkid/RigViewer) (`File > Export PDF` over the live ECS pages via `pdf::writeFile`, likely wired alongside **rigDocumentShell** / **rigGui** once Viewer owns page documents). Future product work; [`examples/example-packTree`](../examples/example-packTree/) exercises the `.rig` to **rigPdfWrite** route in-tree.
-- [ ] **Multi-folder shader library (`IsfShader.h` + `rigAssetLib`)** — tracked in
-  [plan_shaders.md](plan_shaders.md) (Phase 4): replace the single
-  `defaultIsfLibraryDir()` assumption with an ordered list of shader search
-  paths persisted in `MSettings` (Preferences > Shaders), scanned into
-  `rigAssetLib::Catalog` roots so external banks (`RigVJ-Content`, LEDshow
-  banks, personal folders) work directly without build-time copying. Keep it
-  data + thin helpers (no new `MShader` manager); optional **`rigShaders`**
-  asset pack once multiple hosts share the first-party bank.
 
 ## Other (no plan yet)
 
