@@ -136,7 +136,7 @@ Default to one portable body file (`<id>.frag.glsl`, optional `<id>.vert.glsl`) 
 - [x] Collapse 49 identical `*.frag` + `*.es.frag` pairs in `rigPixelFx/data/shaders/rigPixelFx/image/` plus `plasma` and `dual_osc` into single `*.frag.glsl` files (keeping explicit `.es.frag` / `.gl330.frag` pairs for `dither` and `image_grid_offset`).
 - [x] Extract `GpuComposite` CMYK blend into `packs/rigPixelFx/data/shaders/rigPixelFx/composite/cmyk_blend.frag.glsl`.
 - [x] Extract `GpuGenerators` static procedural bodies (`waveform_xy`, `raster_bars`, `color_osc`, `dots`, `stripes`, `checkerboard`, `lissajous`) and `PlateGpu` (5 codecs + shared `rgb565.glsl`) into `data/shaders/rigPixelFx/{gen,plate}/`.
-- [ ] Extract remaining inline shaders in `rigPixelFx` (`GpuDrawFilters`, dynamic `Shape3d` SDF snippets) into `data/shaders/rigPixelFx/`.
+- [x] Extract remaining inline shaders in `rigPixelFx` (`GpuDrawFilters`, `GpuGenerators` `cells`/`lights`/`gradient` + `Shape3d` via `ShaderLibrary::fromCode`, `GpuImageFilters` `height3d`/`towers` via `ShaderLibrary::fromCode`, `GpuPingPong` blit + video unpackers, `Hyperdim`, `ObjGen`) into `data/shaders/rigPixelFx/` (pack cleared from Gate J allowlist).
 
 ### Phase 3: Pi GLES2 ISF/Shadertoy and LEDshows profile
 
@@ -157,7 +157,8 @@ Default to one portable body file (`<id>.frag.glsl`, optional `<id>.vert.glsl`) 
 - [x] Move `rigRendering` (`SurfacePingPong` `surface.blit`) into `packs/rigRendering/data/shaders/rigRendering/blit.frag.glsl` (pack cleared from Gate J allowlist).
 - [x] Move `rigParticles` (`ParticleStepShader.h`, `ParticlePresentShader.h`) into single-source portable `packs/rigParticles/data/shaders/rigParticles/*.glsl` loaded through `rigRendering::ShaderLibrary`.
 - [x] Move `packs/rigRender3D/src/shaders/*.h` (`MeshShader`, `LineShader`, `SurfaceShader`, `BlitShader`) into `packs/rigRender3D/data/shaders/rigRender3D/*` (pack cleared from Gate J allowlist).
-- [ ] Move remaining pack inline shaders (`rigCompositor`, `rigPixelFx` remaining files, `rigVaseRenderer`, `rigPlotter`, `rigPlotFinders`, `rigVarFont`, `rigScreenCast`, `rigImTui`) into each pack's `data/shaders/<pack>/` and delete each migrated file from the `tools/check-invariants.sh` Gate J allowlist.
+- [x] Move `rigPixelFx` remaining inline shaders (`GpuDrawFilters`, `GpuGenerators`, `GpuImageFilters`, `GpuPingPong`, `Hyperdim`, `ObjGen`) into `packs/rigPixelFx/data/shaders/rigPixelFx/` (pack cleared from Gate J allowlist).
+- [ ] Move remaining pack inline shaders (`rigCompositor`, `rigVaseRenderer`, `rigPlotter`, `rigPlotFinders`, `rigVarFont`, `rigScreenCast`, `rigImTui`) into each pack's `data/shaders/<pack>/` and delete each migrated file from the `tools/check-invariants.sh` Gate J allowlist.
 - [ ] Keep `src/rendering/OpenGLRenderer.cpp` inline as the thin, self-contained core 2D fallback.
 
 ### Phase 6: CI validation, optional `rigShaders` asset pack, and future SPIR-V
