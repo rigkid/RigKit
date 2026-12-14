@@ -48,6 +48,8 @@ Long-form living checklists. Progress summary: [TODO.md](TODO.md).
 |-----|---------|
 | [plan_pack_public.md](plan_pack_public.md) | Pack public graduation waves |
 | [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md) | `rigRendering` / `rigGL` seam, `RasterIO` to `rigImage`, `rigBlend2D` present, and `rigAudioBus` reorg |
+| [plan_shaders.md](plan_shaders.md) | Separate `.glsl` pack shaders, `ShaderLibrary` hot reload, Pi GLES2 ISF/LEDshows, and multi-folder libraries |
+| [plan_pbr_ibl.md](plan_pbr_ibl.md) | PBR + Split-Sum IBL, HDR post-processing, 3D `rigRendering`/`rigGL` extensions, and glTF/Blender material fidelity |
 | [plan_god_files.md](plan_god_files.md) | Full-workspace God-file audit, `*Ui` boundary fixes, and phased TU splits |
 
 Boundary policy: [packs_using.md](packs_using.md). Near-term tasks:

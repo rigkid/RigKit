@@ -14,6 +14,7 @@ Long-form work lives in a `plan_*.md` file. Observations (not tasks):
 | [plan_pack_public.md](plan_pack_public.md) | Living graduation waves — see plan for per-pack next actions |
 | [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md) | Phases 1-5 landed (`rigRendering` + `rigGL`, `RasterFile` in `rigImage`, `rigBlend2D` present, `rigAudioBus` in `rigAudio`); follow-up workstreams in progress |
 | [plan_shaders.md](plan_shaders.md) | Phase 1 in progress (`rigRendering::ShaderLibrary`, `rigGL` invalidation + last-good fallback, pack namespacing, Pi GLES2 ISF/LEDshows, multi-folder RigVJ library) |
+| [plan_pbr_ibl.md](plan_pbr_ibl.md) | Phase 1 landed — PBR data layer (`CMesh` tangents, full material/environment/light fields, `rig3D` codecs, RigWorks schemas); Phase 2 next |
 | [plan_god_files.md](plan_god_files.md) | Planned — phased God-file splits across core submodules, `*Ui` packs, examples, and optional packs |
 
 ## Near
