@@ -147,9 +147,9 @@ Default to one portable body file (`<id>.frag.glsl`, optional `<id>.vert.glsl`) 
 
 ### Phase 4: Multi-folder shader library and RigVJ integration
 
-- [x] Add multi-folder `scanIsfLibrary(const std::vector<std::string>& dirs)` overload in `IsfShader.h/.cpp` with canonical path deduplication.
-- [x] Persist ordered shader search paths in `MSettings` (`rigRendering.shaders` / `Preferences > Shaders`) and wire extra search roots + `pi-portable` / `desktop-only` portability tags into `RigVJ` `rigAssetLib::Catalog`.
-- [ ] Wire RigVJ `.rigz` shader bundling on show export.
+- [x] Add multi-folder `scanIsfLibrary(const std::vector<std::string>& dirs)` overload and `isfSearchPaths` / `isfCompanionFiles` helpers in `IsfShader.h/.cpp` with canonical path deduplication.
+- [x] Persist ordered shader search paths in `MSettings` (`rigRendering.shaders` / `Preferences > Shaders`), bump `shaderSearchPathsEpoch` on live edits, and wire extra search roots + `pi-portable` / `desktop-only` portability tags into `RigVJ` `rigAssetLib::Catalog`.
+- [x] Wire RigVJ `.rigz` shader bundling on show export (`ShowFile.cpp` via `rigProject::writeRigz` / `openPackage` with `.vs` and `IMPORTED` companion bundling, plus `rigProject::collectLinkedAssets` shader collection into `data/shaders/`).
 
 ### Phase 5: Migrate remaining pack inline shaders
 
