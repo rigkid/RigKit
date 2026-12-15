@@ -14,7 +14,7 @@ Long-form work lives in a `plan_*.md` file. Observations (not tasks):
 | [plan_pack_public.md](plan_pack_public.md) | Living graduation waves — see plan for per-pack next actions |
 | [plan_rendering_and_audiobus.md](plan_rendering_and_audiobus.md) | Phases 1-5 + Workstream 4 GL migration landed; follow-ups open (ANGLE/Pi verify, optional RigVJ RasterFile switch) |
 
-Completed plans (kept for history, not tracked here): [plan_pbr_ibl.md](plan_pbr_ibl.md), [plan_shaders.md](plan_shaders.md) (Phases 1-5 + Gate J done; Phase 6 deferred — `rigShaders` asset pack, SPIR-V when **rigVulkan** lands).
+Completed plans (kept for history, not tracked here): [plan_pbr_ibl.md](plan_pbr_ibl.md), [plan_shaders.md](plan_shaders.md) (Phases 1-5 + Gate J done; Phase 6 open — `rigShaders` asset pack, offline GLSL→SPIR-V for the **rigVulkan** leaf).
 
 ## Near
 

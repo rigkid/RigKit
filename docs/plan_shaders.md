@@ -10,7 +10,7 @@ Related rules: [commandments.md](contract/commandments.md), [seams.md](contract/
 - Keep rebuilds cheap: editing a shader triggers zero C++ recompilation and supports dev hot reload with last-good fallback.
 - Support **Raspberry Pi 5 (GLES2)** as the floor for both **LEDshows** and **RigVJ** portable shows, while clearly tagging desktop-only GL 3.3+ artist shaders.
 - Support multi-folder external shader banks (such as `RigVJ-Content` or personal LED show libraries) without build-time copying, indexed via **rigAssetLib**.
-- Keep a clean path to offline SPIR-V compilation (`ShaderSource::spirvVert` / `spirvFrag`) when **rigVulkan** ships.
+- Keep a clean path to offline SPIR-V compilation (`ShaderSource::spirvVert` / `spirvFrag`) for the **rigVulkan** leaf (pack exists; CMake SPIR-V bake still open).
 
 ## Two-tier shader ownership
 
@@ -32,7 +32,7 @@ flowchart TD
     Loader["rigRendering::ShaderLibrary (#include, prelude stitch, mtime)"]
     Backend["IGpuBackend::compile / invalidateShader (last-good fallback)"]
     GL["rigGL (GLES2 #version 100 / Desktop GL 3.30)"]
-    VK["rigVulkan (future: SPIR-V)"]
+    VK["rigVulkan (leaf; SPIR-V bake open)"]
 
     PackFiles --> Deploy --> Loader
     DevRoots -.-> Loader
@@ -166,7 +166,7 @@ Default to one portable body file (`<id>.frag.glsl`, optional `<id>.vert.glsl`) 
 - [x] Add `tools/check-shaders.sh` (`glslangValidator` ES 1.00 + GL 3.30 gate) wired into `.github/workflows/ci.yml` checking every pack shader for both ES 1.00 and GL 3.30.
 - [x] Add `tools/check-invariants.sh` Gate J blocking inline GLSL strings (`#version` / `R"GLSL(`) in `packs/*/src/` with zero legacy allowlist entries.
 - [ ] When multiple hosts share artist shaders, split first-party ISF/Shadertoy/LED starter banks out of `rigPixelFx/data/isf/` into a thin asset-only **`rigShaders`** pack.
-- [ ] When **rigVulkan** lands, add offline GLSL to SPIR-V compilation in CMake populating `ShaderSource::spirvVert` / `spirvFrag` from the same `.glsl` files.
+- [ ] Add offline GLSL to SPIR-V compilation in CMake populating `ShaderSource::spirvVert` / `spirvFrag` from the same `.glsl` files for **rigVulkan** (`RIGKIT_HAS_VULKAN` path).
 
 ## Pi risk and rebuild-cost notes
 

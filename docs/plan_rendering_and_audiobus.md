@@ -1,6 +1,6 @@
 # Rendering backend seam and audio bus reorg
 
-Living plan for decoupling GPU rendering infrastructure from OpenGL into a backend-agnostic **`rigRendering`** trunk plus **`rigGL`** leaf (preparing for a future **`rigVulkan`** leaf), moving CPU `RasterIO` into **`rigImage`**, rewiring **`rigBlend2D`** off hardcoded desktop GL 3.3, and moving `AudioBus` / `AudioSpectrum` ownership from **`rigNode`** into **`rigAudio`**.
+Living plan for decoupling GPU rendering infrastructure from OpenGL into a backend-agnostic **`rigRendering`** trunk plus **`rigGL`** / **`rigVulkan`** leaves, moving CPU `RasterIO` into **`rigImage`**, rewiring **`rigBlend2D`** off hardcoded desktop GL 3.3, and moving `AudioBus` / `AudioSpectrum` ownership from **`rigNode`** into **`rigAudio`**.
 
 Related rules: [seams.md](contract/seams.md), [commandments.md](contract/commandments.md), [pi-host.md](contract/pi-host.md), [packs_catalog.md](packs_catalog.md).
 
@@ -12,14 +12,14 @@ Moving OpenGL code into a new folder is not enough to support a second backend. 
 - Raw `fragBodyEs100` / `fragBodyGl330` strings plus `std::function<void(unsigned program)>` callbacks invoke `glUniform*` and `glActiveTexture` directly in callers. Replacing them with `ShaderSource` (GLSL plus reserved SPIR-V spans) and a typed `ParamBag` removes all GL calls from consumers.
 - Pixel-domain logic (`PlateCodec`, brush dab stamping, `CPixelLayer` traversal) sits inside `GpuPingPong`. Splitting generic GPU passes from pixel-domain callers keeps `rigRendering` free of pixel dependencies.
 
-Per [Commandment 10](contract/commandments.md), no fake or no-op `rigVulkan` stub ships. `rigVulkan` becomes a real second leaf on `rigRendering` once Vulkan window present (`GLFW_NO_API`, `imgui_impl_vulkan`) and SPIR-V shaders are ready.
+Per [Commandment 10](contract/commandments.md), no fake draws: the **rigVulkan** leaf registers `VulkanBackend` but `ready()` stays false until `RIGKIT_HAS_VULKAN` and a live device (window present / SPIR-V bake still open).
 
 ## Target pack architecture
 
 Two complementary rendering seams stay distinct:
 
 - **2D vector draw seam (`src/rendering/IRenderer.h`)**: artist primitives (`drawRect`, `beginPath`, `curveTo`, gradients, `ITextBackend`). Fulfilled by host `OpenGLRenderer` and **`rigBlend2D`** (CPU high-quality vector rasterizer).
-- **GPU surface, shader, and blit trunk (`rigRendering` + leaves `rigGL`, future `rigVulkan`)**: opaque GPU textures, FBO targets, shader passes (`ParamBag` + `ShaderSource`), staging uploads, 18-mode compositing, and fullscreen present blit. **`rigBlend2D`** presents its CPU `BLImage` through `rigRendering` instead of hardcoding OpenGL 3.3, so it runs on Pi GLES2, desktop GL, future Vulkan, and headless CPU export.
+- **GPU surface, shader, and blit trunk (`rigRendering` + leaves `rigGL`, `rigVulkan`)**: opaque GPU textures, FBO targets, shader passes (`ParamBag` + `ShaderSource`), staging uploads, 18-mode compositing, and fullscreen present blit. **`rigBlend2D`** presents its CPU `BLImage` through `rigRendering` instead of hardcoding OpenGL 3.3, so it runs on Pi GLES2, desktop GL, Vulkan (when linked), and headless CPU export.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
     rigImage[rigImage: CPU RasterIO + ICC + TIFF]
     rigRendering[rigRendering trunk: IGpuBackend + Opaque Handles + SurfacePingPong + TextureCache + BlendCpu/BlendPass + blitToScreen]
     rigGL[rigGL leaf: GLES2 / GL3.3 backend]
-    rigVulkan["rigVulkan (future leaf: Vulkan 1.2 + SPIR-V)"]
+    rigVulkan["rigVulkan (leaf: Vulkan 1.2; ready() false until SDK)"]
     rigPixelFx[rigPixelFx: Effects + PlateGpu + BrushGpu + Layer Stack]
     rigPixel[rigPixel: PixelDoc + SUDE systems]
     rigCompositor[rigCompositor: Vector FBO passes]
@@ -84,7 +84,7 @@ Pure CPU file I/O with zero rendering-backend coupling.
 - [x] Create `packs/rigRendering/` (`pack.json` depends on `rigComponent` for `ecs::BlendMode` / `CRenderBlend`).
 - [x] `GpuHandles.h`: strongly typed `TextureHandle`, `TargetHandle`, `ShaderHandle`, `GeometryHandle` (`uint64_t` id + `valid()`), `PixelFormat` (`Rgba8`, `Bgra8`, `Rgb8`, `Bgr8`, `Gray8`, `Depth16`, `Yuy2`, `Nv12`), `TexFilter`, `TextureYOrigin`.
 - [x] `ParamBuf.h/.cpp`: typed uniform and sampler parameter table (`setFloat`, `setInt`, `setVec2/3/4`, `setMat4`, `setTexture(name, TextureHandle, slot)`).
-- [x] `ShaderSource.h`: `ShaderSource` with `name`, `vertEs100`, `fragEs100`, `vertGl330`, `fragGl330`, reserved `spirvVert` / `spirvFrag` spans for future `rigVulkan`, and `VertexAttrib` layout.
+- [x] `ShaderSource.h`: `ShaderSource` with `name`, `vertEs100`, `fragEs100`, `vertGl330`, `fragGl330`, reserved `spirvVert` / `spirvFrag` spans for `rigVulkan`, and `VertexAttrib` layout.
 - [x] `IGpuBackend.h` + `GpuBackendRegistry.cpp`: engine-scoped backend seam (`registerGpuBackend`, `gpuBackend`) covering targets, textures, shader cache, fullscreen/geometry/external passes, `blitToScreen`, readback, and `nativeTextureId`.
 - [x] `SurfacePingPong.h/.cpp`: backend-agnostic ping-pong target manager, spare size pool, and pass helpers.
 - [x] `TextureCache.h/.cpp`: backend-agnostic `(entityId, contentVersion)` texture cache with full and sub-rect upload.

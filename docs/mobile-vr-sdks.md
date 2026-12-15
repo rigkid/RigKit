@@ -57,15 +57,25 @@ glslangValidator --version # shader tools often ship with the SDK
 
 CMake usually finds the SDK via `find_package(Vulkan)` when `VULKAN_SDK` is set or the loader is on the system path.
 
-### Wire into RigKit (when the leaf CMake path is enabled)
+### Wire into RigKit
+
+`packs/rigVulkan/CMakeLists.txt` calls `find_package(Vulkan)`. With `VULKAN_SDK` set (or LunarG defaults), it defines `RIGKIT_HAS_VULKAN` and links `Vulkan::Vulkan`. Optional `-DRIGVULKAN_REQUIRE_SDK=ON` fails configure if the SDK is missing.
+
+SPIR-V bake: [`cmake/RigKitSpirv.cmake`](../cmake/RigKitSpirv.cmake) (`rigkit_compile_spirv`) turns pack `.glsl` into sibling `.spv` next to the exe. `ShaderLibrary::loadPass` fills `ShaderSource::spirvVert` / `spirvFrag`. Committed `.spv` under `packs/rigVulkan/data/shaders/rigVulkan/` ship as a fallback when `glslangValidator` is missing.
+
+`--smoke` gate (`example-vulkan`): VkDevice ready, SPIR-V load, PLY point draw via **rigSplat**, offscreen `downloadTarget` (swapchain `blitToScreen` is later).
 
 ```bash
-# Sketch - exact cache vars land with the RIGKIT_HAS_VULKAN CMake path
-cmake -S examples/example-locationVr -B examples/example-locationVr/build \
-  -DRIGKIT_HAS_VULKAN=ON
+# Windows example — adjust the version folder to your install
+export VULKAN_SDK=/c/VulkanSDK/1.4.363.1   # Git Bash
+# PowerShell: $env:VULKAN_SDK = "C:\VulkanSDK\1.4.363.1"
+
+cmake -S packs/rigVulkan/examples/example-vulkan -B packs/rigVulkan/examples/example-vulkan/build
+cmake --build packs/rigVulkan/examples/example-vulkan/build --target example-vulkan
+./packs/rigVulkan/examples/example-vulkan/build/bin/example-vulkan --smoke
 ```
 
-Without that path, `VulkanBackend::ready()` stays false (intentional).
+Without the SDK, `VulkanBackend::ready()` stays false (intentional).
 
 ### Raspberry Pi
 
@@ -118,16 +128,20 @@ The loader alone is not enough. For Meta PC VR:
 
 Without a runtime, `rigOpenXr::available()` stays false even if headers link.
 
-### Wire sketch
+### Wire into RigKit
+
+`packs/rigOpenXr/CMakeLists.txt` calls `find_package(OpenXR)` (hints: `OpenXR_ROOT`, `OPENXR_SDK`, `VULKAN_SDK`). When found it defines `RIGKIT_HAS_OPENXR` and links the loader. Optional `-DRIGOPENXR_REQUIRE_SDK=ON` fails configure if missing.
+
+At setup, `tryCreateRuntime` calls `xrCreateInstance` / `xrGetSystem`. Without a Meta / SteamVR OpenXR runtime those fail and `available()` stays false (honest). Vulkan swapchain session (`XR_KHR_vulkan_enable2`) stays deferred to the VR product host.
 
 ```bash
-cmake -S examples/example-locationVr -B examples/example-locationVr/build \
-  -DRIGKIT_HAS_VULKAN=ON \
-  -DRIGKIT_HAS_OPENXR=ON \
-  -DOpenXR_ROOT=/path/to/OpenXR-SDK  # when find_package needs a hint
-```
+cmake -S packs/rigOpenXr/examples/example-openxr -B packs/rigOpenXr/examples/example-openxr/build
+cmake --build packs/rigOpenXr/examples/example-openxr/build --target example-openxr
+./packs/rigOpenXr/examples/example-openxr/build/bin/example-openxr --smoke
 
-Session creation targets Vulkan via `XR_KHR_vulkan_enable2` (see pack README). Until linked, `--smoke` prints unavailable and exits 0.
+# Pilot shell
+cmake -S examples/example-locationVr -B examples/example-locationVr/build
+```
 
 ---
 

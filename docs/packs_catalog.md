@@ -230,7 +230,7 @@ Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported
 |------|--------|------|
 | **rigRendering** | [rigkid/rigRendering](https://github.com/rigkid/rigRendering) | Backend-agnostic GPU surface / shader / blit trunk: opaque handles, `ParamBuf`, `ShaderSource` (GLSL + reserved SPIR-V), `IGpuBackend`, `SurfacePingPong`, `TextureCache`, `BlendCpu` / `BlendPass`. Zero GL/Vulkan includes. |
 | **rigGL** | [rigkid/rigGL](https://github.com/rigkid/rigGL) | OpenGL / GLES2 **leaf** on **rigRendering**. Registers `GlGpuBackend` (FBO, StageRing, format unpack, `blitToScreen`). |
-| **rigVulkan** | [rigkid/rigVulkan](https://github.com/rigkid/rigVulkan) | Vulkan 1.2 **leaf** on **rigRendering**. `VulkanBackend` registered; `ready()` false until `RIGKIT_HAS_VULKAN` and a live device (no fake draws). |
+| **rigVulkan** | [rigkid/rigVulkan](https://github.com/rigkid/rigVulkan) | Vulkan 1.2 **leaf** on **rigRendering**. Offscreen targets + SPIR-V `runGeometryPass` when `RIGKIT_HAS_VULKAN`; `ready()` false without SDK/device. Example `example-vulkan` (SPIR-V + PLY download smoke). |
 
 ### Location / VR / splats
 
@@ -242,19 +242,19 @@ Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported
 | **rigVrComponent** | [rigkid/rigVrComponent](https://github.com/rigkid/rigVrComponent) | VR PODs (`CVrHeadset` / `CVrSpace` / ...). DATA ONLY. `rig.vr.*` |
 | **rigSensorComponent** | [rigkid/rigSensorComponent](https://github.com/rigkid/rigSensorComponent) | Sensor PODs (depth / LiDAR / IMU / GNSS). DATA ONLY. `rig.sensor.*` |
 | **rigSplatComponent** | [rigkid/rigSplatComponent](https://github.com/rigkid/rigSplatComponent) | Gaussian splat PODs. DATA ONLY. |
-| **rigOpenXr** | [rigkid/rigOpenXr](https://github.com/rigkid/rigOpenXr) | OpenXR runtime **leaf** on **rigVrComponent** + **rigVulkan**. `available()` false without SDK/runtime. |
-| **rigSplat** | [rigkid/rigSplat](https://github.com/rigkid/rigSplat) | Splat loader + `SSplatDraw` present (**rigSplatComponent** + **rigRendering**). |
+| **rigOpenXr** | [rigkid/rigOpenXr](https://github.com/rigkid/rigOpenXr) | OpenXR runtime **leaf** on **rigVrComponent** + **rigVulkan**. `find_package(OpenXR)`; `xrCreateInstance` when linked; `available()` false without runtime. Example `example-openxr`. |
+| **rigSplat** | [rigkid/rigSplat](https://github.com/rigkid/rigSplat) | ASCII PLY load + Vulkan/IGpuBackend point present (`SSplatDraw`). Example `example-splat`; full draw smoke via `example-vulkan`. |
 | **rigSplatTrain** | [rigkid/rigSplatTrain](https://github.com/rigkid/rigSplatTrain) | Local Gaussian splat train leaf: pinned [Brush](https://github.com/ArthurBrussee/brush) `brush_app` via `rigsplattrain_deploy` → `data/splat/runtime`. `ISplatTrainer` (COLMAP/Nerfstudio → PLY). Example `example-splatTrain`. **Pi risk** (no arm64 pin). |
 | **rigFloorplan** | [rigkid/rigFloorplan](https://github.com/rigkid/rigFloorplan) | Floorplan helpers (spaces, walls, estimated vs verified `CCadDimension`, `SFloorplanSolve`). |
 | **rigCabinet** | [rigkid/rigCabinet](https://github.com/rigkid/rigCabinet) | Parametric `makeCabinet`, `canOrder` gate, `emitOrderLines` into commerce PODs. |
 
-Teaching app: [`examples/example-locationVr`](../examples/example-locationVr/) (Pilot App 2).
+Teaching apps: [`examples/example-locationVr`](../examples/example-locationVr/) (Pilot App 2), [`packs/rigSplatTrain/examples/example-splatTrain`](../packs/rigSplatTrain/examples/example-splatTrain/) (Brush train smoke).
 
 ### Optional renderer
 
 | Pack | Remote | Role |
 |------|--------|------|
-| **rigBlend2D** | [rigkid/rigBlend2D](https://github.com/rigkid/rigBlend2D) | Blend2D `IRenderer` fulfillment. Presents CPU `BLImage` through **rigRendering** (`Bgra8` + `blitToScreen`) so Pi GLES2 / desktop GL / headless CPU / future Vulkan share one path. |
+| **rigBlend2D** | [rigkid/rigBlend2D](https://github.com/rigkid/rigBlend2D) | Blend2D `IRenderer` fulfillment. Presents CPU `BLImage` through **rigRendering** (`Bgra8` + `blitToScreen`) so Pi GLES2 / desktop GL / headless CPU / Vulkan share one path. |
 
 ```bash
 git clone --recurse-submodules https://github.com/rigkid/rigBlend2D.git packs/rigBlend2D
@@ -279,13 +279,14 @@ RigWorks schema catalog: [rigkid/RigWorks](https://github.com/rigkid/RigWorks). 
 
 ### Mobile / location examples
 
-In-tree shells (desktop `--smoke`); full SDL3 Android / iOS projects stay in product repos. CMake stubs: [`cmake/RigKitMobile.cmake`](../cmake/RigKitMobile.cmake), [`cmake/mobile/RigKitMobileHost.cmake`](../cmake/mobile/RigKitMobileHost.cmake). SDK download / install (Vulkan, OpenXR, ARCore, ARKit, NDK, SDL3): [mobile-vr-sdks.md](mobile-vr-sdks.md).
+In-tree shells (desktop `--smoke`); full SDL3 Android / iOS projects stay in product repos. CMake stubs: [`cmake/RigKitMobile.cmake`](../cmake/RigKitMobile.cmake), [`cmake/mobile/RigKitMobileHost.cmake`](../cmake/mobile/RigKitMobileHost.cmake). SDK / runtime download (Vulkan, OpenXR, ARCore, ARKit, NDK, SDL3, Brush `brush_app`): [mobile-vr-sdks.md](mobile-vr-sdks.md).
 
 | Example | Role |
 |---------|------|
 | **example-mobileHost** | [`examples/example-mobileHost`](../examples/example-mobileHost/) - `rigTouch::injectContacts` pinch smoke on GLFW desktop. |
 | **example-locationPhone** | [`examples/example-locationPhone`](../examples/example-locationPhone/) - Pilot App 1: init capture / BLE / touch packs, `location-kitchen.rig` fixture. |
 | **example-locationVr** | [`examples/example-locationVr`](../examples/example-locationVr/) - Pilot App 2: Desktop + OpenXR/Vulkan Location Preview (`--smoke` reports availability). |
+| **example-splatTrain** | [`packs/rigSplatTrain/examples/example-splatTrain`](../packs/rigSplatTrain/examples/example-splatTrain/) - pinned Brush `brush_app` smoke / `--train` (COLMAP/Nerfstudio → PLY). |
 
 ## Related
 

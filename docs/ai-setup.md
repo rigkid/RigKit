@@ -77,6 +77,7 @@ Create a token with **Inference Providers** permission at
 | `packs/rigStableDiffusion/examples/example-stableDiffusion` | Local Stable Diffusion preview + CLI | `--smoke`, `--prompt`, `--model`, `--out` |
 | `packs/rigLlm/examples/example-llm` | Headless self-test of `rigLlm` against a fake loopback server | run directly |
 | `packs/rigLlama/examples/example-llama` | Local `llama-server` smoke / CLI + `.rig` JSON schema test | `--smoke`, `--prompt`, `--rig-schema` |
+| `packs/rigSplatTrain/examples/example-splatTrain` | Local Brush `brush_app` splat train (runtime under `data/splat/runtime`, not the models store) | `--smoke`, `--train`, `--out` |
 | `packs/rigColibri/examples/example-colibri` | Colibri chat dock + workspace file tools | launch directly |
 | `packs/rigColibri/examples/example-rigworks` | Colibri grounded in RigWorks with live entity-creation tools and `.rig` export | `--smoke` or launch directly |
 | `examples/example-pixelEditor` | Full host wiring `rigGenImage`, `rigStableDiffusion`, `rigLlm`, `rigLlama`, `rigLlmUi`, `rigColibri` | `--smoke` or launch directly |
