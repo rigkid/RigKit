@@ -18,7 +18,7 @@ CMake stubs: [`cmake/RigKitMobile.cmake`](../cmake/RigKitMobile.cmake), [`cmake/
 | **SDL3** | Yes | GitHub release or FetchContent (product app) |
 | **libcurl** | Yes | System package, vcpkg, or link when present |
 | **BLE APIs** | Platform | CoreBluetooth / Android GATT - no extra SDK zip |
-| **Splat trainer CLI** | Planned | Same pin + POST_BUILD pattern as **rigLlama** (not wired yet) |
+| **Splat trainer CLI** (Brush `brush_app`) | Yes | `rigsplattrain_deploy` pins Brush v0.3.0 (see below) |
 
 Nothing here is required for desktop GLFW pilots. Without an SDK, packs compile and report unavailable.
 
@@ -31,7 +31,7 @@ Nothing here is required for desktop GLFW pilots. Without an SDK, packs compile 
 | **rigCapture** | device build | ARKit (iOS) or ARCore (Android) |
 | **rigHttp** | `RIGKIT_HAS_LIBCURL` | libcurl |
 | **rigBle** | device / radio | Platform BLE; desktop uses `injectReading` |
-| **rigSplatTrain** | runtime under `<exeDir>/data/splat/runtime/` | Pinned trainer CLI (when Fetch lands) |
+| **rigSplatTrain** | runtime under `<exeDir>/data/splat/runtime/` | Pinned Brush `brush_app` via `rigsplattrain_deploy` |
 | SDL3 mobile host | product CMake | SDL3 + Android NDK or Xcode |
 
 ---
@@ -224,13 +224,29 @@ Verified dimensions compare BLE metres against floorplan / BIM PODs (`rig.bim.*`
 
 ## Local splat trainer (**rigSplatTrain**)
 
-Local-only (no cloud). The leaf looks for a CLI under:
+Local-only (no cloud). Pins [Brush](https://github.com/ArthurBrussee/brush) `brush_app` **v0.3.0** (Apache-2.0) via `cmake/FetchSplatTrain.cmake` → `rigsplattrain_deploy(<app>)`, same SHA256 + POST_BUILD path as **rigLlama** / **rigStableDiffusion**.
+
+Runtime land:
 
 ```text
-<exeDir>/data/splat/runtime/
+<exeDir>/data/splat/runtime/brush_app[.exe]
 ```
 
-When `cmake/FetchSplatTrain.cmake` lands, it will pin a SHA256-verified archive and POST_BUILD-copy like **rigLlama** / **rigStableDiffusion**. Until then, download is manual: place your trainer binary in that folder or leave training disabled (`train()` returns false with a clear error).
+| Platform | Download |
+|----------|----------|
+| Windows x64 | [brush-app-x86_64-pc-windows-msvc.zip](https://github.com/ArthurBrussee/brush/releases/download/v0.3.0/brush-app-x86_64-pc-windows-msvc.zip) |
+| Linux x64 | [brush-app-x86_64-unknown-linux-gnu.tar.xz](https://github.com/ArthurBrussee/brush/releases/download/v0.3.0/brush-app-x86_64-unknown-linux-gnu.tar.xz) |
+| macOS arm64 | [brush-app-aarch64-apple-darwin.tar.xz](https://github.com/ArthurBrussee/brush/releases/download/v0.3.0/brush-app-aarch64-apple-darwin.tar.xz) |
+| Linux arm64 (Pi) | No upstream pin — copy your own build or leave `train()` unavailable |
+
+App CMake (after `add_rigkit_application`):
+
+```cmake
+rigsplattrain_deploy(my-app-target)
+# optional: -DRIGSPLATTRAIN_FETCH_RUNTIME=OFF to skip the download
+```
+
+Input: COLMAP or Nerfstudio dataset **directory**. Output: `.ply` (Brush native). Teaching example: `packs/rigSplatTrain/examples/example-splatTrain` (`--smoke` / `--train`).
 
 ---
 

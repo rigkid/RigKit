@@ -83,6 +83,7 @@ set(RIGKIT_HOST_SOURCES
 	${RIGKIT_ROOT}/src/core/RigKitEngine.cpp
 	${RIGKIT_ROOT}/src/rendering/OpenGLRenderer.cpp
 	${RIGKIT_ROOT}/src/core/canvas/Canvas.cpp
+	${RIGKIT_ROOT}/src/core/canvas/MCanvas.cpp
 	${RIGKIT_ROOT}/src/core/util/Monitors.cpp
 )
 set(RIGKIT_CORE_SOURCES ${RIGKIT_SOURCES})

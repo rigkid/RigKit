@@ -244,7 +244,7 @@ Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported
 | **rigSplatComponent** | [rigkid/rigSplatComponent](https://github.com/rigkid/rigSplatComponent) | Gaussian splat PODs. DATA ONLY. |
 | **rigOpenXr** | [rigkid/rigOpenXr](https://github.com/rigkid/rigOpenXr) | OpenXR runtime **leaf** on **rigVrComponent** + **rigVulkan**. `available()` false without SDK/runtime. |
 | **rigSplat** | [rigkid/rigSplat](https://github.com/rigkid/rigSplat) | Splat loader + `SSplatDraw` present (**rigSplatComponent** + **rigRendering**). |
-| **rigSplatTrain** | [rigkid/rigSplatTrain](https://github.com/rigkid/rigSplatTrain) | `ISplatTrainer` + local CLI under `data/splat/runtime` (honest error when missing). |
+| **rigSplatTrain** | [rigkid/rigSplatTrain](https://github.com/rigkid/rigSplatTrain) | Local Gaussian splat train leaf: pinned [Brush](https://github.com/ArthurBrussee/brush) `brush_app` via `rigsplattrain_deploy` → `data/splat/runtime`. `ISplatTrainer` (COLMAP/Nerfstudio → PLY). Example `example-splatTrain`. **Pi risk** (no arm64 pin). |
 | **rigFloorplan** | [rigkid/rigFloorplan](https://github.com/rigkid/rigFloorplan) | Floorplan helpers (spaces, walls, estimated vs verified `CCadDimension`, `SFloorplanSolve`). |
 | **rigCabinet** | [rigkid/rigCabinet](https://github.com/rigkid/rigCabinet) | Parametric `makeCabinet`, `canOrder` gate, `emitOrderLines` into commerce PODs. |
 
