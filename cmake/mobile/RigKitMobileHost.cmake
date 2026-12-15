@@ -10,4 +10,4 @@
 #   - Call engine Update / Draw from SDL event loop
 #
 # Data deploy: POST_BUILD from add_rigkit_application copies packs + app data next to .so / apk assets bridge
-# SDK download / install: docs/mobile-vr-sdks.md
+# SDK download / install: https://github.com/rigkid/RigKit/blob/main/docs/mobile-vr-sdks.md

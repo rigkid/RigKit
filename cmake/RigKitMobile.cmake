@@ -17,5 +17,5 @@
 #   rigMobileUi - drawHud for floating HUD panels without ImGui
 #   rigCapture - ARKit / ARCore on device only
 #
-# SDK download / install: docs/mobile-vr-sdks.md
+# SDK download / install: https://github.com/rigkid/RigKit/blob/main/docs/mobile-vr-sdks.md
 # See examples/example-mobileHost/README.md
