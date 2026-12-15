@@ -170,7 +170,13 @@ Folders stay flat. The tree is `pack.json` dependencies: an app lists a **leaf**
 | **rigNet** | [rigkid/rigNet](https://github.com/rigkid/rigNet) | Shared IP helpers (`UdpSocket` Winsock / POSIX / ESP32 lwIP, `TcpStream`, `WsClient`). `UdpSocket` + `SocketUtil` build host-free for ESP32 (`library.json`). Trunk for **rigGrbl** and **rigSacn**. Not LAN scan |
 | **rigNetScan** | [rigkid/rigNetScan](https://github.com/rigkid/rigNetScan) | LAN TCP connect scan - `CNetScan` / `CNetHost` + `IpScannerWindow`. Example `netscan --smoke-netscan` |
 | **rigJoystick** | [rigkid/rigJoystick](https://github.com/rigkid/rigJoystick) | GLFW joystick / gamepad poll - per-frame axes, buttons, press / release edges, normalized gamepad layout. Pi via evdev. **Leaf.** |
-| **rigTouch** | [rigkid/rigTouch](https://github.com/rigkid/rigTouch) | Linux evdev Type-B multi-touch - per-frame `TouchFrame` (contacts + two-finger pan / pinch). **Leaf.** Empty frame on non-Linux. Pi: user needs `input` group. |
+| **rigTouch** | [rigkid/rigTouch](https://github.com/rigkid/rigTouch) | Linux evdev Type-B multi-touch plus `injectContacts` / `setExternalFrame` for SDL3 mobile hosts. Per-frame `TouchFrame` (contacts + two-finger pan / pinch). **Leaf.** Pi: user needs `input` group. |
+| **rigMobileUi** | [rigkid/rigMobileUi](https://github.com/rigkid/rigMobileUi) | `MobileUiPresenter::drawHud` - lightweight HUD chrome over visible `CUiPanel` (`surface == hud`). Not an `IMui` fulfillment; tool panels stay on **rigImGui**. |
+| **rigCapture** | [rigkid/rigCapture](https://github.com/rigkid/rigCapture) | ARKit / ARCore room capture leaf (`CaptureSession`). Honest `available() == false` off device; floorplan export stub returns false until wired. |
+| **rigBle** | [rigkid/rigBle](https://github.com/rigkid/rigBle) | BLE laser metre client (`LaserMeterClient`) plus `injectReading` for tests. Feeds verified-dimension flows against capture / BIM data. |
+| **rigHttp** | [rigkid/rigHttp](https://github.com/rigkid/rigHttp) | Optional libcurl `HttpClient` (`RIGKIT_HAS_LIBCURL`); `LanRigzSync` and `submitOrder` documented stubs. Depends on **rigNet** when present. |
+| **rigFloorplan** | [rigkid/rigFloorplan](https://github.com/rigkid/rigFloorplan) | Floorplan helpers over **rigBimComponent** (capture export target). |
+| **rigCabinet** | [rigkid/rigCabinet](https://github.com/rigkid/rigCabinet) | Cabinet placement over **rigCommerceComponent** + BIM PODs. |
 | **rigAbletonLink** | [rigkid/rigAbletonLink](https://github.com/rigkid/rigAbletonLink) | Ableton Link to `CMusicClock` / `CMusicTransport`. **Leaf.** **GPL-2.0-or-later** (Link SDK). |
 | **rigCast** | [rigkid/rigCast](https://github.com/rigkid/rigCast) | App-to-app AV: video, audio, or both over a RigKit peer. AirPlay / TV stays in **rigScreenCast**. **Leaf.** |
 | **rigScreenCast** | [rigkid/rigScreenCast](https://github.com/rigkid/rigScreenCast) | Host-window cast **send** + **receive** (RigKit peer; AirPlay RX via hard-linked UxPlay). POD in **rigComponent**. **Leaf / GPLv3** while UxPlay is linked. Never desktop capture. Google Cast RX still follow-on. |
@@ -223,7 +229,26 @@ Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported
 | Pack | Remote | Role |
 |------|--------|------|
 | **rigRendering** | [rigkid/rigRendering](https://github.com/rigkid/rigRendering) | Backend-agnostic GPU surface / shader / blit trunk: opaque handles, `ParamBuf`, `ShaderSource` (GLSL + reserved SPIR-V), `IGpuBackend`, `SurfacePingPong`, `TextureCache`, `BlendCpu` / `BlendPass`. Zero GL/Vulkan includes. |
-| **rigGL** | [rigkid/rigGL](https://github.com/rigkid/rigGL) | OpenGL / GLES2 **leaf** on **rigRendering**. Registers `GlGpuBackend` (FBO, StageRing, format unpack, `blitToScreen`). Future **rigVulkan** is a second leaf - no stub. |
+| **rigGL** | [rigkid/rigGL](https://github.com/rigkid/rigGL) | OpenGL / GLES2 **leaf** on **rigRendering**. Registers `GlGpuBackend` (FBO, StageRing, format unpack, `blitToScreen`). |
+| **rigVulkan** | [rigkid/rigVulkan](https://github.com/rigkid/rigVulkan) | Vulkan 1.2 **leaf** on **rigRendering**. `VulkanBackend` registered; `ready()` false until `RIGKIT_HAS_VULKAN` and a live device (no fake draws). |
+
+### Location / VR / splats
+
+| Pack | Remote | Role |
+|------|--------|------|
+| **rigPlaceComponent** | [rigkid/rigPlaceComponent](https://github.com/rigkid/rigPlaceComponent) | Place PODs (`CAddress` / `CGeo`). DATA ONLY. `rig.place.*` |
+| **rigBimComponent** | [rigkid/rigBimComponent](https://github.com/rigkid/rigBimComponent) | BIM floorplan PODs (`CSite` / `CBuilding` / `CStorey` / `CSpace`). DATA ONLY. `rig.bim.*` |
+| **rigCommerceComponent** | [rigkid/rigCommerceComponent](https://github.com/rigkid/rigCommerceComponent) | Commerce PODs (`CProduct` / `COrder` / `COrderLine` / ...). DATA ONLY. `rig.commerce.*` |
+| **rigVrComponent** | [rigkid/rigVrComponent](https://github.com/rigkid/rigVrComponent) | VR PODs (`CVrHeadset` / `CVrSpace` / ...). DATA ONLY. `rig.vr.*` |
+| **rigSensorComponent** | [rigkid/rigSensorComponent](https://github.com/rigkid/rigSensorComponent) | Sensor PODs (depth / LiDAR / IMU / GNSS). DATA ONLY. `rig.sensor.*` |
+| **rigSplatComponent** | [rigkid/rigSplatComponent](https://github.com/rigkid/rigSplatComponent) | Gaussian splat PODs. DATA ONLY. |
+| **rigOpenXr** | [rigkid/rigOpenXr](https://github.com/rigkid/rigOpenXr) | OpenXR runtime **leaf** on **rigVrComponent** + **rigVulkan**. `available()` false without SDK/runtime. |
+| **rigSplat** | [rigkid/rigSplat](https://github.com/rigkid/rigSplat) | Splat loader + `SSplatDraw` present (**rigSplatComponent** + **rigRendering**). |
+| **rigSplatTrain** | [rigkid/rigSplatTrain](https://github.com/rigkid/rigSplatTrain) | `ISplatTrainer` + local CLI under `data/splat/runtime` (honest error when missing). |
+| **rigFloorplan** | [rigkid/rigFloorplan](https://github.com/rigkid/rigFloorplan) | Floorplan helpers (spaces, walls, estimated vs verified `CCadDimension`, `SFloorplanSolve`). |
+| **rigCabinet** | [rigkid/rigCabinet](https://github.com/rigkid/rigCabinet) | Parametric `makeCabinet`, `canOrder` gate, `emitOrderLines` into commerce PODs. |
+
+Teaching app: [`examples/example-locationVr`](../examples/example-locationVr/) (Pilot App 2).
 
 ### Optional renderer
 
@@ -251,6 +276,16 @@ git clone --recurse-submodules https://github.com/rigkid/rigBlend2D.git packs/ri
 | **rigFont** | [rigkid/rigFont](https://github.com/rigkid/rigFont) | Shape / reconstruct over `rig.font.*` source PODs (code). Not **rigVarFont**. |
 
 RigWorks schema catalog: [rigkid/RigWorks](https://github.com/rigkid/RigWorks). Pack map: [docs/contract/port-map.md](contract/port-map.md).
+
+### Mobile / location examples
+
+In-tree shells (desktop `--smoke`); full SDL3 Android / iOS projects stay in product repos. CMake stubs: [`cmake/RigKitMobile.cmake`](../cmake/RigKitMobile.cmake), [`cmake/mobile/RigKitMobileHost.cmake`](../cmake/mobile/RigKitMobileHost.cmake). SDK download / install (Vulkan, OpenXR, ARCore, ARKit, NDK, SDL3): [mobile-vr-sdks.md](mobile-vr-sdks.md).
+
+| Example | Role |
+|---------|------|
+| **example-mobileHost** | [`examples/example-mobileHost`](../examples/example-mobileHost/) - `rigTouch::injectContacts` pinch smoke on GLFW desktop. |
+| **example-locationPhone** | [`examples/example-locationPhone`](../examples/example-locationPhone/) - Pilot App 1: init capture / BLE / touch packs, `location-kitchen.rig` fixture. |
+| **example-locationVr** | [`examples/example-locationVr`](../examples/example-locationVr/) - Pilot App 2: Desktop + OpenXR/Vulkan Location Preview (`--smoke` reports availability). |
 
 ## Related
 

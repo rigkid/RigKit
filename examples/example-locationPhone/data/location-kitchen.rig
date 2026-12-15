@@ -1,0 +1,306 @@
+{
+  "rig": "2.0.0",
+  "document": {
+    "title": "Kitchen location fixture"
+  },
+  "entities": [
+    {
+      "id": "kitchen-root",
+      "components": {
+        "rig.meta.named": {
+          "name": "Kitchen",
+          "stableId": "location/kitchen"
+        },
+        "rig.spatial.vertex": {},
+        "rig.spatial.frame": {
+          "space": "3d",
+          "unit": "m",
+          "handedness": "right",
+          "up": "+y",
+          "forward": "-z",
+          "frontFace": "ccw"
+        },
+        "rig.place.address": {
+          "streetName": "Example Lane",
+          "buildingNumber": "12",
+          "townName": "Sydney",
+          "postCode": "2000",
+          "country": "AU"
+        },
+        "rig.place.geo": {
+          "latitudeDegrees": -33.8688,
+          "longitudeDegrees": 151.2093,
+          "altitudeMetres": 25
+        },
+        "rig.bim.site": {
+          "latitudeDegrees": -33.8688,
+          "longitudeDegrees": 151.2093,
+          "elevation": 0
+        }
+      }
+    },
+    {
+      "id": "kitchen-building",
+      "components": {
+        "rig.meta.named": {
+          "name": "House",
+          "stableId": "location/kitchen/building"
+        },
+        "rig.bim.building": {},
+        "rig.spatial.relationship": {
+          "parent": "kitchen-root"
+        },
+        "rig.spatial.transform": {}
+      }
+    },
+    {
+      "id": "kitchen-storey",
+      "components": {
+        "rig.meta.named": {
+          "name": "Ground floor",
+          "stableId": "location/kitchen/storey"
+        },
+        "rig.bim.storey": {
+          "elevation": 0
+        },
+        "rig.spatial.relationship": {
+          "parent": "kitchen-building"
+        },
+        "rig.spatial.transform": {}
+      }
+    },
+    {
+      "id": "kitchen-space",
+      "components": {
+        "rig.meta.named": {
+          "name": "Kitchen",
+          "stableId": "location/kitchen/space"
+        },
+        "rig.bim.space": {},
+        "rig.spatial.relationship": {
+          "parent": "kitchen-storey"
+        },
+        "rig.spatial.transform": {}
+      }
+    },
+    {
+      "id": "kitchen-splat-asset",
+      "components": {
+        "rig.meta.named": {
+          "name": "Kitchen splat file",
+          "stableId": "location/kitchen/splat/asset"
+        },
+        "rig.media.asset_ref": {
+          "kind": "other",
+          "path": "assets/kitchen.splat"
+        }
+      }
+    },
+    {
+      "id": "kitchen-splat",
+      "components": {
+        "rig.meta.named": {
+          "name": "Kitchen splat",
+          "stableId": "location/kitchen/splat"
+        },
+        "rig.spatial.relationship": {
+          "parent": "kitchen-space"
+        },
+        "rig.spatial.transform": {},
+        "x.rigkit.splat": {
+          "asset": "kitchen-splat-asset",
+          "opacity": 1,
+          "shDegree": 3
+        }
+      }
+    },
+    {
+      "id": "base-cabinet",
+      "components": {
+        "rig.meta.named": {
+          "name": "Base cabinet",
+          "stableId": "location/kitchen/cabinet-base"
+        },
+        "rig.spatial.relationship": {
+          "parent": "kitchen-space"
+        },
+        "rig.spatial.transform": {
+          "position": [
+            1.2,
+            0.45,
+            -0.8
+          ]
+        },
+        "rig.cad.cuboid": {
+          "sizeX": 0.6,
+          "sizeY": 0.9,
+          "sizeZ": 0.58,
+          "center": true
+        },
+        "rig.geometry.mesh": {
+          "mode": "triangles",
+          "positions": [
+            -0.3,
+            -0.45,
+            -0.29,
+            0.3,
+            -0.45,
+            -0.29,
+            0.3,
+            0.45,
+            -0.29,
+            -0.3,
+            0.45,
+            -0.29,
+            -0.3,
+            -0.45,
+            0.29,
+            0.3,
+            -0.45,
+            0.29,
+            0.3,
+            0.45,
+            0.29,
+            -0.3,
+            0.45,
+            0.29
+          ],
+          "indices": [
+            0,
+            1,
+            2,
+            0,
+            2,
+            3,
+            4,
+            7,
+            6,
+            4,
+            6,
+            5,
+            0,
+            4,
+            5,
+            0,
+            5,
+            1,
+            1,
+            5,
+            6,
+            1,
+            6,
+            2,
+            2,
+            6,
+            7,
+            2,
+            7,
+            3,
+            3,
+            7,
+            4,
+            3,
+            4,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "brand-org",
+      "components": {
+        "rig.meta.named": {
+          "name": "Fixture Brand Co",
+          "stableId": "location/kitchen/brand"
+        }
+      }
+    },
+    {
+      "id": "pantry-product",
+      "components": {
+        "rig.meta.named": {
+          "name": "Soft-close hinge kit",
+          "stableId": "location/kitchen/product/hinge"
+        },
+        "rig.commerce.product": {
+          "gtin": "1234567890123",
+          "brand": "brand-org"
+        }
+      }
+    },
+    {
+      "id": "buyer",
+      "components": {
+        "rig.meta.named": {
+          "name": "Homeowner",
+          "stableId": "location/kitchen/buyer"
+        }
+      }
+    },
+    {
+      "id": "seller",
+      "components": {
+        "rig.meta.named": {
+          "name": "Local supply",
+          "stableId": "location/kitchen/seller"
+        }
+      }
+    },
+    {
+      "id": "hinge-offer",
+      "components": {
+        "rig.meta.named": {
+          "name": "Hinge offer",
+          "stableId": "location/kitchen/offer/hinge"
+        },
+        "rig.commerce.offer": {
+          "item": "pantry-product",
+          "seller": "seller",
+          "availability": "in-stock",
+          "sku": "HC-110"
+        },
+        "rig.commerce.price": {
+          "amount": 24.5,
+          "currency": "AUD",
+          "unit": "each",
+          "vatIncluded": true
+        }
+      }
+    },
+    {
+      "id": "supply-order",
+      "components": {
+        "rig.meta.named": {
+          "name": "Cabinet hardware order",
+          "stableId": "location/kitchen/order/draft"
+        },
+        "rig.commerce.order": {
+          "buyer": "buyer",
+          "seller": "seller",
+          "status": "draft",
+          "identifier": "ORD-KIT-001"
+        }
+      }
+    },
+    {
+      "id": "supply-order-line",
+      "components": {
+        "rig.meta.named": {
+          "name": "Hinge line",
+          "stableId": "location/kitchen/order/line-1"
+        },
+        "rig.commerce.order_line": {
+          "order": "supply-order",
+          "product": "pantry-product",
+          "quantity": 4,
+          "offer": "hinge-offer"
+        },
+        "rig.commerce.price": {
+          "amount": 98,
+          "currency": "AUD",
+          "unit": "each"
+        }
+      }
+    }
+  ]
+}

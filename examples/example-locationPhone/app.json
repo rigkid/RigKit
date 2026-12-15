@@ -1,0 +1,113 @@
+{
+  "name": "example-locationPhone",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Location kitchen pilot - capture, BLE verify, splat, order smoke.",
+  "window": {
+    "width": 800,
+    "height": 600,
+    "title": "example-locationPhone"
+  },
+  "dependencies": [
+    {
+      "name": "rigComponent",
+      "url": "https://github.com/rigkid/rigComponent.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigSystems",
+      "url": "https://github.com/rigkid/rigSystems.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigProject",
+      "url": "https://github.com/rigkid/rigProject.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigGui",
+      "url": "https://github.com/rigkid/rigGui.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigImGui",
+      "url": "https://github.com/rigkid/rigImGui.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigRendering",
+      "url": "https://github.com/rigkid/rigRendering.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigGL",
+      "url": "https://github.com/rigkid/rigGL.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigPlaceComponent",
+      "url": "https://github.com/rigkid/rigPlaceComponent.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigBimComponent",
+      "url": "https://github.com/rigkid/rigBimComponent.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigCommerceComponent",
+      "url": "https://github.com/rigkid/rigCommerceComponent.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigSensorComponent",
+      "url": "https://github.com/rigkid/rigSensorComponent.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigSplatComponent",
+      "url": "https://github.com/rigkid/rigSplatComponent.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigCapture",
+      "url": "https://github.com/rigkid/rigCapture.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigBle",
+      "url": "https://github.com/rigkid/rigBle.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigHttp",
+      "url": "https://github.com/rigkid/rigHttp.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigFloorplan",
+      "url": "https://github.com/rigkid/rigFloorplan.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigCabinet",
+      "url": "https://github.com/rigkid/rigCabinet.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigSplat",
+      "url": "https://github.com/rigkid/rigSplat.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigTouch",
+      "url": "https://github.com/rigkid/rigTouch.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigMobileUi",
+      "url": "https://github.com/rigkid/rigMobileUi.git",
+      "ref": "main"
+    }
+  ]
+}

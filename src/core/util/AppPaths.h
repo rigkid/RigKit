@@ -29,6 +29,12 @@ std::string normalizePath(std::string_view utf8);
 /// Safe to call again; later calls are ignored once initialized.
 void init(int argc, char* argv[]);
 
+#if defined(__ANDROID__)
+/// Writable app-internal root from JNI (`Context.getFilesDir()`). Overrides
+/// `RIGKIT_ANDROID_INTERNAL_DATA` when non-empty. Call before init() when possible.
+void setAndroidInternalDataPath(const std::string& path);
+#endif
+
 /// Directory containing the running executable (never depends on cwd).
 std::string getExecutableDir();
 

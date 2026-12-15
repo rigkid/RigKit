@@ -77,28 +77,25 @@ file(GLOB_RECURSE RIGKIT_SOURCES
 )
 list(FILTER RIGKIT_SOURCES EXCLUDE REGEX "third_party/")
 
+# GLFW / GLAD / windowing stay on `rigkit`; mobile and other non-GLFW hosts link
+# `rigkit_core` (ECS, packs seam, Graphics through IRenderer, AppPaths, ...).
+set(RIGKIT_HOST_SOURCES
+	${RIGKIT_ROOT}/src/core/RigKitEngine.cpp
+	${RIGKIT_ROOT}/src/rendering/OpenGLRenderer.cpp
+	${RIGKIT_ROOT}/src/core/canvas/Canvas.cpp
+	${RIGKIT_ROOT}/src/core/util/Monitors.cpp
+)
+set(RIGKIT_CORE_SOURCES ${RIGKIT_SOURCES})
+foreach(_rigkit_host_src ${RIGKIT_HOST_SOURCES})
+	list(REMOVE_ITEM RIGKIT_CORE_SOURCES "${_rigkit_host_src}")
+endforeach()
+
 add_subdirectory(${RIGKIT_ROOT}/third_party/glfw ${CMAKE_CURRENT_BINARY_DIR}/third_party/glfw)
-add_library(rigkit STATIC ${RIGKIT_SOURCES})
+
+add_library(rigkit_core STATIC ${RIGKIT_CORE_SOURCES})
+add_library(rigkit STATIC ${RIGKIT_HOST_SOURCES})
 # Packs (rigComponent, rigSystems, rigImGui, ...) stay separate STATIC
 # targets via RigKitPacks.cmake - do not fold them into librigkit.
-
-# Windows host tool: same AppIcon identicon as runtime, written to a `.ico`
-# so add_rigkit_application can embed GLFW_ICON when app.json has no "icon".
-if(WIN32 AND NOT TARGET gen-app-icon)
-	add_executable(gen-app-icon
-		"${RIGKIT_ROOT}/tools/gen-app-icon/main.cpp"
-		"${RIGKIT_ROOT}/src/core/util/AppIcon.cpp"
-		"${RIGKIT_ROOT}/src/core/util/AppPaths.cpp"
-	)
-	target_include_directories(gen-app-icon PRIVATE "${RIGKIT_ROOT}/src")
-	set_target_properties(gen-app-icon PROPERTIES
-		RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tools"
-		RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/tools"
-		RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/tools"
-		RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/tools"
-		RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/tools"
-	)
-endif()
 
 # Host version string - one generated TU so a VERSION bump does not cascade.
 configure_file(
@@ -106,14 +103,50 @@ configure_file(
 	${CMAKE_CURRENT_BINARY_DIR}/RigKitVersion.cpp
 	@ONLY
 )
-target_sources(rigkit PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/RigKitVersion.cpp)
+target_sources(rigkit_core PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/RigKitVersion.cpp)
 
 # MinGW PE objects default to a ~32k section limit. EnTT-heavy TUs exceed it
 # and the linker then reports nonsense undefined refs into libstdc++/tuple.
 # MSYS2 UCRT64 often leaves the MINGW CMake var unset - key off GNU-on-Windows.
 if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+	target_compile_options(rigkit_core PUBLIC -Wa,-mbig-obj)
 	target_compile_options(rigkit PUBLIC -Wa,-mbig-obj)
 endif()
+
+set(RIGKIT_PUBLIC_INCLUDE_DIRS
+	${RIGKIT_ROOT}
+	${RIGKIT_ROOT}/src
+	${RIGKIT_ROOT}/src/core
+	${RIGKIT_ROOT}/src/core/pack
+	${RIGKIT_ROOT}/src/rendering
+	${RIGKIT_ROOT}/src/ecs
+	${RIGKIT_ROOT}/src/core/canvas
+	${RIGKIT_ROOT}/third_party/glad/include
+	${RIGKIT_ROOT}/third_party/glfw/include
+	${RIGKIT_ROOT}/third_party/json/single_include
+	${RIGKIT_ROOT}/third_party/spdlog/include
+	${RIGKIT_ROOT}/third_party/glm
+	${RIGKIT_ROOT}/third_party/entt/single_include
+)
+
+# PUBLIC includes so nested hosts / pack STATIC libs get EnTT, GLM, etc.
+# (directory include_directories do not propagate across out-of-tree add_subdirectory).
+target_include_directories(rigkit_core PUBLIC ${RIGKIT_PUBLIC_INCLUDE_DIRS})
+target_include_directories(rigkit PUBLIC ${RIGKIT_PUBLIC_INCLUDE_DIRS})
+
+if(APPLE)
+	target_link_libraries(rigkit_core PRIVATE "-framework CoreFoundation")
+endif()
+
+if(MSVC)
+	target_compile_options(rigkit_core PRIVATE /W4)
+	target_compile_options(rigkit PRIVATE /W4)
+else()
+	target_compile_options(rigkit_core PRIVATE -Wall -Wextra -Wpedantic)
+	target_compile_options(rigkit PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+target_link_libraries(rigkit PUBLIC rigkit_core PRIVATE glfw)
 
 if(RIGKIT_GLES)
 	# gles2.c's loader resolves entry points through glad's own EGL loader
@@ -131,36 +164,24 @@ else()
 	target_sources(rigkit PRIVATE ${RIGKIT_ROOT}/third_party/glad/src/gl.c)
 endif()
 
-target_link_libraries(rigkit PRIVATE glfw)
-if(APPLE)
-	target_link_libraries(rigkit PRIVATE "-framework CoreFoundation")
+# Windows host tool: same AppIcon identicon as runtime, written to a `.ico`
+# so add_rigkit_application can embed GLFW_ICON when app.json has no "icon".
+if(WIN32 AND NOT TARGET gen-app-icon)
+	add_executable(gen-app-icon
+		"${RIGKIT_ROOT}/tools/gen-app-icon/main.cpp"
+		"${RIGKIT_ROOT}/src/core/util/AppIcon.cpp"
+	)
+	target_link_libraries(gen-app-icon PRIVATE rigkit_core)
+	set_target_properties(gen-app-icon PROPERTIES
+		RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tools"
+		RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/tools"
+		RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/tools"
+		RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/tools"
+		RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/tools"
+	)
 endif()
 
-# PUBLIC includes so nested hosts / pack STATIC libs get EnTT, GLM, etc.
-# (directory include_directories do not propagate across out-of-tree add_subdirectory).
-target_include_directories(rigkit PUBLIC
-	${RIGKIT_ROOT}
-	${RIGKIT_ROOT}/src
-	${RIGKIT_ROOT}/src/core
-	${RIGKIT_ROOT}/src/core/pack
-	${RIGKIT_ROOT}/src/rendering
-	${RIGKIT_ROOT}/src/ecs
-	${RIGKIT_ROOT}/src/core/canvas
-	${RIGKIT_ROOT}/third_party/glad/include
-	${RIGKIT_ROOT}/third_party/glfw/include
-	${RIGKIT_ROOT}/third_party/json/single_include
-	${RIGKIT_ROOT}/third_party/spdlog/include
-	${RIGKIT_ROOT}/third_party/glm
-	${RIGKIT_ROOT}/third_party/entt/single_include
-)
-
-if(MSVC)
-	target_compile_options(rigkit PRIVATE /W4)
-else()
-	target_compile_options(rigkit PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-
-add_custom_target(rigkit_library_built ALL DEPENDS rigkit)
+add_custom_target(rigkit_library_built ALL DEPENDS rigkit rigkit_core)
 
 include(${RIGKIT_ROOT}/cmake/RigKitPacks.cmake)
 

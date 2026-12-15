@@ -17,6 +17,7 @@
 #include <windows.h>
 #elif defined(__APPLE__)
 #include <CoreFoundation/CoreFoundation.h>
+#include <TargetConditionals.h>
 #include <mach-o/dyld.h>
 #include <pwd.h>
 #include <unistd.h>
@@ -35,6 +36,32 @@ std::filesystem::path
 	g_manifestPath; // `<exeDir>/app.json` (or macOS `Contents/Resources/app.json`)
 std::filesystem::path g_userDataOverride; // empty = use getDataDir()
 bool g_ready = false;
+
+#if defined(__ANDROID__)
+std::filesystem::path g_androidInternalRoot;
+
+std::filesystem::path androidInternalRoot() {
+	if (!g_androidInternalRoot.empty()) {
+		return g_androidInternalRoot;
+	}
+	if (const char* env = std::getenv("RIGKIT_ANDROID_INTERNAL_DATA"); env && *env) {
+		return toPath(env);
+	}
+	return {};
+}
+#endif
+
+#if defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+// iOS sandbox: HOME points at the app container (device and Simulator). Same layout
+// as NSApplicationSupportDirectory without pulling in Foundation/ObjC.
+std::filesystem::path iosApplicationSupportRoot() {
+	const char* home = std::getenv("HOME");
+	if (home && *home) {
+		return std::filesystem::path(home) / "Library" / "Application Support" / "RigKit";
+	}
+	return {};
+}
+#endif
 
 bool isSep(char c) {
 	return c == '/' || c == '\\';
@@ -385,7 +412,21 @@ void resolveDerivedDirs() {
 	namespace fs = std::filesystem;
 	g_dataDir = g_exeDir / "data";
 	g_manifestPath = g_exeDir / "app.json";
-#if defined(__APPLE__)
+#if defined(__ANDROID__)
+	// Shipped assets are usually extracted under `<internal>/data`; config/user data
+	// also live on internal storage (see osConfigRoot / sharedDataRoot).
+	if (const fs::path internal = androidInternalRoot(); !internal.empty()) {
+		g_dataDir = internal / "data";
+		const fs::path internalManifest = internal / "app.json";
+		std::error_code ec;
+		if (fs::is_regular_file(internalManifest, ec)) {
+			g_manifestPath = internalManifest;
+		}
+	}
+#elif defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+	// iOS `.app` bundles keep deploy-time `data/` next to the executable.
+	(void)0;
+#elif defined(__APPLE__)
 	// Packaged macOS `.app` bundles place read-only resources in `Contents/Resources`.
 	// Dev builds (`<exeDir>/data`) win whenever `<exeDir>/data` exists.
 	if (g_exeDir.filename() == "MacOS" && g_exeDir.parent_path().filename() == "Contents") {
@@ -443,6 +484,14 @@ std::filesystem::path osConfigRoot() {
 	if (auto profile = envPathWin(L"USERPROFILE"); !profile.empty()) {
 		return profile / "AppData" / "Roaming" / "RigKit";
 	}
+#elif defined(__ANDROID__)
+	if (const fs::path internal = androidInternalRoot(); !internal.empty()) {
+		return internal / "RigKit";
+	}
+#elif defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+	if (const fs::path root = iosApplicationSupportRoot(); !root.empty()) {
+		return root;
+	}
 #elif defined(__APPLE__)
 	const char* home = std::getenv("HOME");
 	if (!home || !*home) {
@@ -479,6 +528,14 @@ std::filesystem::path sharedDataRoot() {
 	}
 	if (auto profile = envPathWin(L"USERPROFILE"); !profile.empty()) {
 		return profile / "AppData" / "Local" / "RigKit";
+	}
+#elif defined(__ANDROID__)
+	if (const fs::path internal = androidInternalRoot(); !internal.empty()) {
+		return internal / "RigKit";
+	}
+#elif defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+	if (const fs::path root = iosApplicationSupportRoot(); !root.empty()) {
+		return root;
 	}
 #elif defined(__APPLE__)
 	const char* home = std::getenv("HOME");
@@ -588,6 +645,16 @@ std::string fromPathGeneric(const std::filesystem::path& p) {
 std::string normalizePath(std::string_view utf8) {
 	return normalizeUtf8Path(utf8);
 }
+
+#if defined(__ANDROID__)
+void setAndroidInternalDataPath(const std::string& path) {
+	if (path.empty()) {
+		g_androidInternalRoot.clear();
+		return;
+	}
+	g_androidInternalRoot = toPath(normalizePath(path));
+}
+#endif
 
 void init(int argc, char* argv[]) {
 #if defined(_WIN32)

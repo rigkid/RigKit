@@ -10,6 +10,7 @@ Root overview: [../README.md](../README.md). Agent playbook: [../AGENTS.md](../A
 |-----|---------|
 | [authoring.md](authoring.md) | How artists code RigKit - `setup` / `update` / `draw`, creators, POD |
 | [build_instructions.md](build_instructions.md) | CMake, examples, ANGLE, Pi notes |
+| [mobile-vr-sdks.md](mobile-vr-sdks.md) | Download / install Vulkan, OpenXR, ARCore, ARKit, SDL3, NDK |
 | [nodes.md](nodes.md) | Node graphs - editor + catalog (artist guide) |
 | [style.md](style.md) | Formatting, clang-format, hooks, and code style (host + packs) |
 | [contributing.md](contributing.md) | Workflow, API changes, smoke, PRs, how to contribute |

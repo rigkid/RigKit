@@ -1,0 +1,34 @@
+{
+  "name": "example-locationVr",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Pilot App 2 — desktop + Oculus Rift VR location preview (kitchen fixture).",
+  "window": {
+    "width": 1280,
+    "height": 720,
+    "title": "RigKit - Location VR Preview"
+  },
+  "dependencies": [
+    { "name": "rigComponent", "url": "https://github.com/rigkid/rigComponent.git", "ref": "main" },
+    { "name": "rigSystems", "url": "https://github.com/rigkid/rigSystems.git", "ref": "main" },
+    { "name": "rigProjectComponent", "url": "https://github.com/rigkid/rigProjectComponent.git", "ref": "main" },
+    { "name": "rigProject", "url": "https://github.com/rigkid/rigProject.git", "ref": "main" },
+    { "name": "rigImGui", "url": "https://github.com/rigkid/rigImGui.git", "ref": "main" },
+    { "name": "rigPlaceComponent", "url": "https://github.com/rigkid/rigPlaceComponent.git", "ref": "main" },
+    { "name": "rigBimComponent", "url": "https://github.com/rigkid/rigBimComponent.git", "ref": "main" },
+    { "name": "rigCadComponent", "url": "https://github.com/rigkid/rigCadComponent.git", "ref": "main" },
+    { "name": "rigCommerceComponent", "url": "https://github.com/rigkid/rigCommerceComponent.git", "ref": "main" },
+    { "name": "rigVrComponent", "url": "https://github.com/rigkid/rigVrComponent.git", "ref": "main" },
+    { "name": "rigSensorComponent", "url": "https://github.com/rigkid/rigSensorComponent.git", "ref": "main" },
+    { "name": "rigSplatComponent", "url": "https://github.com/rigkid/rigSplatComponent.git", "ref": "main" },
+    { "name": "rigRendering", "url": "https://github.com/rigkid/rigRendering.git", "ref": "main" },
+    { "name": "rigGL", "url": "https://github.com/rigkid/rigGL.git", "ref": "main" },
+    { "name": "rigVulkan", "url": "https://github.com/rigkid/rigVulkan.git", "ref": "main" },
+    { "name": "rig3D", "url": "https://github.com/rigkid/rig3D.git", "ref": "main" },
+    { "name": "rigRender3D", "url": "https://github.com/rigkid/rigRender3D.git", "ref": "main" },
+    { "name": "rigOpenXr", "url": "https://github.com/rigkid/rigOpenXr.git", "ref": "main" },
+    { "name": "rigSplat", "url": "https://github.com/rigkid/rigSplat.git", "ref": "main" },
+    { "name": "rigFloorplan", "url": "https://github.com/rigkid/rigFloorplan.git", "ref": "main" },
+    { "name": "rigCabinet", "url": "https://github.com/rigkid/rigCabinet.git", "ref": "main" }
+  ]
+}

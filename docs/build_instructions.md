@@ -38,6 +38,10 @@ cmake --build examples/oscHost/build --target example-oscHost
 - Default builds stay desktop OpenGL (fast authoring); ANGLE is opt-in for GLES parity checks.
 - See [docs/contract/pi-host.md](contract/pi-host.md) and `cmake/RigKitAngle.cmake`.
 
+### Optional: mobile / VR SDKs
+
+Vulkan, OpenXR (Meta / Oculus runtime), MoltenVK, ARCore, ARKit / Xcode, Android NDK, SDL3, libcurl, and the splat-trainer CLI are **opt-in**. Download and wire-up steps: [mobile-vr-sdks.md](mobile-vr-sdks.md). Without them, location / VR pilots still `--smoke` with `available() == false`.
+
 ### Iterate on one example
 
 Prefer building **only** the app under edit so pack/core stay incremental:

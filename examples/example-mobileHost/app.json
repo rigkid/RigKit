@@ -1,0 +1,58 @@
+{
+  "name": "example-mobileHost",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Mobile host shell smoke - rigTouch inject on desktop.",
+  "window": {
+    "width": 640,
+    "height": 480,
+    "title": "example-mobileHost"
+  },
+  "dependencies": [
+    {
+      "name": "rigComponent",
+      "url": "https://github.com/rigkid/rigComponent.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigSystems",
+      "url": "https://github.com/rigkid/rigSystems.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigProject",
+      "url": "https://github.com/rigkid/rigProject.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigTouch",
+      "url": "https://github.com/rigkid/rigTouch.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigMobileUi",
+      "url": "https://github.com/rigkid/rigMobileUi.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigGui",
+      "url": "https://github.com/rigkid/rigGui.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigImGui",
+      "url": "https://github.com/rigkid/rigImGui.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigRendering",
+      "url": "https://github.com/rigkid/rigRendering.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigGL",
+      "url": "https://github.com/rigkid/rigGL.git",
+      "ref": "main"
+    }
+  ]
+}

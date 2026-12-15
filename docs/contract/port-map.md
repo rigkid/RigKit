@@ -106,6 +106,29 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.vision.pose` | **rigVisionComponent** - `CVisionPose` | Authored request (`target` `body` / `face` / `hand`, optional `roi` + `roiMargin`). Keypoints (body skeletons, 468-pt face landmarks, hands) stay in the CODE leaf. |
 | `rig.vision.depth` | **rigVisionComponent** - `CVisionDepth` | Authored monocular ML depth request (`source` / `model` / `scale` `relative` or `metric` / optional `roi` + `roiMargin`). Distinct from `rig.sensor.depth`. Dense depth buffer stays in the CODE leaf. |
 | `rig.media.text` | **rigComponent** - `CText` (present **rigVarFont**) | `text` / `font` (`CAssetRef` kind font) / `fontSize` / `rgba` / `axes` / `features` / `useKerning`. Plot bake-to-path stays on `CTexts` (`TextItem` keeps `fontPath`; `sizeMm` / `baselineMm` plot-local). |
+| `rig.place.address` | **rigPlaceComponent** - `CAddress` | Civic / postal address fields. |
+| `rig.place.geo` | **rigPlaceComponent** - `CGeo` | WGS84 pin. |
+| `rig.bim.site` | **rigBimComponent** - `CSite` | Site / plot marker. |
+| `rig.bim.building` | **rigBimComponent** - `CBuilding` | Building marker. |
+| `rig.bim.storey` | **rigBimComponent** - `CStorey` | Storey elevation. |
+| `rig.bim.space` | **rigBimComponent** - `CSpace` | Space / room marker. Floorplan CODE: **rigFloorplan**. |
+| `rig.commerce.product` | **rigCommerceComponent** - `CProduct` | Sellable item. BOM helpers: **rigCabinet**. |
+| `rig.commerce.offer` | **rigCommerceComponent** - `COffer` | Offer of an item. |
+| `rig.commerce.price` | **rigCommerceComponent** - `CPrice` | Money amount. |
+| `rig.commerce.order` | **rigCommerceComponent** - `COrder` | Order header. |
+| `rig.commerce.order_line` | **rigCommerceComponent** - `COrderLine` | Order line. |
+| `rig.vr.space` | **rigVrComponent** - `CVrSpace` | Reference space + optional floor bounds. OpenXR leaf: **rigOpenXr**. |
+| `rig.vr.headset` | **rigVrComponent** - `CVrHeadset` | Headset present metadata. |
+| `rig.vr.eye` | **rigVrComponent** - `CVrEye` | Per-eye side + headset ref. |
+| `rig.vr.tracker` | **rigVrComponent** - `CVrTracker` | Tracked pose role. |
+| `rig.vr.controller` | **rigVrComponent** - `CVrController` | Held input device. |
+| `rig.vr.pose` | **rigVrComponent** - `CVrPose` | Grip / aim kind. |
+| `rig.vr.anchor` | **rigVrComponent** - `CVrAnchor` | Persistent space pin. |
+| `rig.vr.haptic` | **rigVrComponent** - `CVrHaptic` | One vibration pulse. |
+| `rig.sensor.depth` | **rigSensorComponent** - `CSensorDepth` | Depth image request. Capture leaf: **rigCapture**. |
+| `rig.sensor.lidar` | **rigSensorComponent** - `CSensorLidar` | Lidar scan pattern. Cloud stays host cache. |
+| `rig.sensor.imu` | **rigSensorComponent** - `CSensorImu` | Inertial sample. |
+| `rig.sensor.gnss` | **rigSensorComponent** - `CSensorGnss` | GNSS fix. |
 | `rig.sim.rigidbody` | **rigSimComponent** - `CRigidbody` | `velocity` / `mass` / `drag` / `gravity`. `hasGravity` false omits `gravity` (scene ambient). |
 | `rig.sim.particle_emitter` | **rigSimComponent** - `CParticleEmitter`; sim/present **rigParticles** | `rate` / `lifetime` / `maxParticles` / optional `gravity` (`hasGravity` false omits) / `damping` / `startRgba` / `endRgba` / `shape` / `shapeSize` / optional `seed` (`hasSeed` false omits). Host authoring fields travel as `x.rigkit.sim.particle_emitter_ext`. Live particles stay runtime-only on `registry().ctx()`. |
 | `rig.print.material` | **rigPrintComponent** - `CPrintMaterial` | `densityKgM3` and optional barrel zones / grade MVS. |
@@ -147,6 +170,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.print.compression` | **rigPrintComponent** - `CPrintCompression` | `enabled` / `sagMmPerKg` / `alsoScaleE`. Host also stores `densityKgM3` (0 inherits material). |
 | `rig.print.job` | **rigPrintComponent** - `CPrintJob` | Host stores paths and last-run status. Schema wants `input` / `output` asset entities. |
 | `rig.print.host` | **rigPrintComponent** - `CPrintHost` | Moonraker endpoint (`host` / `port` / `enabled`). G1OS defaults `g1os.local:7125`. Transport is **rigMoonraker**. Contract schema draft pending upstream. |
+| `x.rigkit.splat` | **rigSplatComponent** - `CSplat` | Host extension until a Contract `rig.splat.*` id lands. Asset is `rig.media.asset_ref`. Present: **rigSplat**; train: **rigSplatTrain** (`ISplatTrainer`). |
 
 ## Planned
 
@@ -158,7 +182,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.led.*` | **rigLedComponent** |
 | `rig.io.dmx` | **rigDmx** | Universe / direction / enabled. 512-slot buffer stays in the pack. No sockets, no USB. Transports (`rigSacn`, `rigEnttec`) read this buffer. |
 | `rig.io.sacn` | **rigSacn** | E1.31 endpoint. Depends on **rigDmx**. Pack exists; schema still Planned until POD fields Close. |
-| `rig.sensor.*` | - | No owning pack yet. Do not fold into serial. |
+| `rig.sensor.*` (remaining) | **rigSensorComponent** | Depth / lidar / imu / gnss are Close; presence / range / wrench / label / class still grow here. |
 | `rig.book.*` | Remaining book records (`identifier` / `title` / `contribution` / `cover` / `subject`). Binding is Close; publication extent is Partial on **rigLayoutComponent**. |
 | LAN host / TCP scan (no `rig.*` id yet) | **rigNetScan** - `CNetScan` / `CNetHost` as `x.rigkit.net_scan` / `x.rigkit.net_host` |
 | TCP / WebSocket stream (no `rig.*` id yet) | **rigNet** - `TcpStream` / `WsClient`; **rigGrbl** Telnet / WS session prefs stay host-local |
@@ -194,24 +218,23 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.light.look` | No POD yet. |
 | `rig.calendar.*` | Weekly, span, event, recurrence. No owning pack. |
 | `rig.dev.*` | Machine / op. No owning pack. |
-| `rig.place.*` | Address / geo. No owning pack. |
 | `rig.person.*` | Name, vital, contact, employment, portrait. No owning pack. |
 | `rig.organisation.*` | Identity. No owning pack. |
 | `rig.party.*` | Account. No owning pack. |
-| `rig.commerce.*` | Price, offer, discount. No owning pack. |
+| `rig.commerce.*` (remaining) | **rigCommerceComponent** | Product / offer / price / order / order_line are Close; discount / shipment / stock still grow here. |
 | `rig.plant.*` | Taxon through portrait. No owning pack. |
 | `rig.paper.*` | Identifier, article, issue, citation. No owning pack. |
 | `rig.rights.*` | Statement. No owning pack. |
 | `rig.legal.*` | Agreement / party. No owning pack. |
 | `rig.art.*` | Object record. No owning pack. |
-| `rig.bim.*` | Classify through facet. No owning pack. |
+| `rig.bim.*` (remaining) | **rigBimComponent** | Site / building / storey / space are Close; classify / pset / facet still grow here. |
 | `rig.circuit.*` | Part, pin, net. No owning pack. |
 | `rig.pcb.*` | Board through keepout. No owning pack. |
 | `rig.record.*` | Mark, assertion, event, consent, case, incident, concerns, note. No owning pack. |
 | `rig.finance.*` | Payment, position, claim. No owning pack. |
 | `rig.clinic.*` | Encounter, observation, study, trial, criterion. No owning pack. |
 | `rig.law.*` | Statute or regulation. No owning pack. `rig.legal.*` is the agreement. |
-| `rig.vr.*` | Space, headset, eye, tracker, controller, pose, hand, joint, haptic, anchor. No owning pack. |
+| `rig.vr.*` (remaining) | **rigVrComponent** | Space / headset / eye / tracker / controller / pose / anchor / haptic are Close; hand / joint still grow here. |
 | `rig.render.sprite` | Textured quad. No POD yet. |
 | `rig.sim.actuator` | No POD yet. |
 | `rig.sim.episode` | No POD yet. |

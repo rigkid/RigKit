@@ -1,0 +1,262 @@
+# Mobile / VR SDKs
+
+Download and install guides for the optional SDKs behind **rigVulkan**, **rigOpenXr**, **rigCapture**, the SDL3 mobile host, and related leaves. Pilots stay honest without them: `available()` / `ready()` stay false and `--smoke` exits 0.
+
+CMake stubs: [`cmake/RigKitMobile.cmake`](../cmake/RigKitMobile.cmake), [`cmake/mobile/RigKitMobileHost.cmake`](../cmake/mobile/RigKitMobileHost.cmake). In-tree shells: [`examples/example-mobileHost`](../examples/example-mobileHost/), [`examples/example-locationPhone`](../examples/example-locationPhone/), [`examples/example-locationVr`](../examples/example-locationVr/).
+
+## Can we download them?
+
+| SDK | Downloadable? | How |
+|-----|---------------|-----|
+| **Vulkan SDK** (LunarG) | Yes | Installer / package from LunarG |
+| **MoltenVK** (iOS / macOS) | Yes | Bundled in macOS Vulkan SDK, or Khronos / CocoaPods |
+| **OpenXR loader** | Yes | Khronos GitHub release or FetchContent |
+| **Meta / Oculus OpenXR runtime** | Install app | Meta Quest Link / PC app; enable OpenXR runtime |
+| **ARCore** (Android) | Yes | Google ARCore Android SDK zip / git clone |
+| **ARKit** (iOS) | With Xcode | Part of Apple SDKs; no separate zip |
+| **Android NDK + SDK** | Yes | Android Studio SDK Manager / `sdkmanager` |
+| **SDL3** | Yes | GitHub release or FetchContent (product app) |
+| **libcurl** | Yes | System package, vcpkg, or link when present |
+| **BLE APIs** | Platform | CoreBluetooth / Android GATT - no extra SDK zip |
+| **Splat trainer CLI** | Planned | Same pin + POST_BUILD pattern as **rigLlama** (not wired yet) |
+
+Nothing here is required for desktop GLFW pilots. Without an SDK, packs compile and report unavailable.
+
+## Quick matrix (which pack needs what)
+
+| Pack / host | Define / signal | Needs |
+|-------------|-----------------|-------|
+| **rigVulkan** | `RIGKIT_HAS_VULKAN` | Vulkan SDK (+ MoltenVK on Apple) |
+| **rigOpenXr** | `RIGKIT_HAS_OPENXR` | OpenXR loader + a runtime (Meta PC for Rift/Link) |
+| **rigCapture** | device build | ARKit (iOS) or ARCore (Android) |
+| **rigHttp** | `RIGKIT_HAS_LIBCURL` | libcurl |
+| **rigBle** | device / radio | Platform BLE; desktop uses `injectReading` |
+| **rigSplatTrain** | runtime under `<exeDir>/data/splat/runtime/` | Pinned trainer CLI (when Fetch lands) |
+| SDL3 mobile host | product CMake | SDL3 + Android NDK or Xcode |
+
+---
+
+## Vulkan SDK (desktop + Pi prep)
+
+**Pack:** **rigVulkan**. Target API: Vulkan **1.2+**.
+
+### Download
+
+1. Open [https://vulkan.lunarg.com/sdk/home](https://vulkan.lunarg.com/sdk/home).
+2. Pick **Windows**, **Linux**, or **macOS** and download the current SDK installer / tarball.
+3. Install. On Windows the installer typically sets `VULKAN_SDK` (e.g. `C:\VulkanSDK\1.x.y.z`).
+
+### Verify
+
+```bash
+# After install; paths vary by OS
+echo %VULKAN_SDK%          # Windows cmd
+echo $VULKAN_SDK           # bash / Git Bash
+glslangValidator --version # shader tools often ship with the SDK
+```
+
+CMake usually finds the SDK via `find_package(Vulkan)` when `VULKAN_SDK` is set or the loader is on the system path.
+
+### Wire into RigKit (when the leaf CMake path is enabled)
+
+```bash
+# Sketch - exact cache vars land with the RIGKIT_HAS_VULKAN CMake path
+cmake -S examples/example-locationVr -B examples/example-locationVr/build \
+  -DRIGKIT_HAS_VULKAN=ON
+```
+
+Without that path, `VulkanBackend::ready()` stays false (intentional).
+
+### Raspberry Pi
+
+Use the Pi OS Vulkan stack (`libvulkan-dev`, Mesa V3DV) when present. Treat as **Pi risk** until present + Draw smoke is logged in [contract/pi-host.md](contract/pi-host.md). Do not assume desktop LunarG layout on arm64.
+
+---
+
+## MoltenVK (iOS / macOS)
+
+**Pack:** **rigVulkan** on Apple platforms (Vulkan → Metal).
+
+### Download options
+
+1. **Preferred for Mac desktop:** install the **macOS Vulkan SDK** from [LunarG](https://vulkan.lunarg.com/sdk/home) (includes MoltenVK / related layers).
+2. **iOS product apps:** ship MoltenVK via your Xcode project (Khronos [MoltenVK](https://github.com/KhronosGroup/MoltenVK) release, or CocoaPods / SPM as your app already does).
+3. Point CMake / Xcode at the MoltenVK headers + `libMoltenVK` (see comments in [`cmake/RigKitMobile.cmake`](../cmake/RigKitMobile.cmake)).
+
+KosmicKrisp (Vulkan-over-Metal in newer macOS SDKs) is separate from the RigKit MoltenVK path; stick to MoltenVK until a leaf explicitly supports another translator.
+
+---
+
+## OpenXR loader + Meta / Oculus runtime
+
+**Pack:** **rigOpenXr** (depends on **rigVrComponent** + **rigVulkan** for the Vulkan swapchain path).
+
+### Download the OpenXR SDK / loader
+
+| Source | URL |
+|--------|-----|
+| Headers + loader (minimal) | [KhronosGroup/OpenXR-SDK](https://github.com/KhronosGroup/OpenXR-SDK) |
+| Releases (tags + binaries) | [OpenXR-SDK releases](https://github.com/KhronosGroup/OpenXR-SDK/releases) |
+| Full sources / samples | [KhronosGroup/OpenXR-SDK-Source](https://github.com/KhronosGroup/OpenXR-SDK-Source) |
+
+Clone or FetchContent the **OpenXR-SDK** repo (pre-generated headers, fewer build deps):
+
+```bash
+git clone --depth 1 https://github.com/KhronosGroup/OpenXR-SDK.git
+# or pin a release tag, e.g. release-1.1.x
+```
+
+Build the loader with CMake (see that repo’s `BUILDING.md`), or consume a prebuilt `openxr_loader` from the OpenXR-SDK-Source release assets.
+
+### Install a runtime (Oculus Rift / Quest Link PC)
+
+The loader alone is not enough. For Meta PC VR:
+
+1. Install the [Meta Quest / Link PC app](https://www.meta.com/quest/setup/) (Oculus PC software).
+2. Enable the **OpenXR Runtime** in the Meta / Oculus settings (or follow [Meta OpenXR native PC docs](https://developer.oculus.com/documentation/native/pc/dg-overview/)).
+3. Confirm the active OpenXR runtime is Meta (Windows: Settings > Mixed reality / OpenXR, or Meta’s developer tools).
+
+Without a runtime, `rigOpenXr::available()` stays false even if headers link.
+
+### Wire sketch
+
+```bash
+cmake -S examples/example-locationVr -B examples/example-locationVr/build \
+  -DRIGKIT_HAS_VULKAN=ON \
+  -DRIGKIT_HAS_OPENXR=ON \
+  -DOpenXR_ROOT=/path/to/OpenXR-SDK  # when find_package needs a hint
+```
+
+Session creation targets Vulkan via `XR_KHR_vulkan_enable2` (see pack README). Until linked, `--smoke` prints unavailable and exits 0.
+
+---
+
+## Android NDK + ARCore
+
+**Pack:** **rigCapture** (Android). Host: product SDL3 Android project.
+
+### Download Android SDK / NDK
+
+1. Install [Android Studio](https://developer.android.com/studio).
+2. **SDK Manager** > SDK Tools: enable **NDK (Side by side)** and **CMake**.
+3. Or CLI:
+
+```bash
+sdkmanager "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-34"
+```
+
+Set `ANDROID_NDK_ROOT` / use a Gradle/CMake Android toolchain as in your app repo. Include [`cmake/RigKitMobile.cmake`](../cmake/RigKitMobile.cmake) after RigKit is on the module path.
+
+### Download ARCore SDK
+
+| Source | URL |
+|--------|-----|
+| Google downloads (agree to terms) | [ARCore SDK Downloads](https://developers.google.com/ar/develop/downloads) |
+| GitHub | [google-ar/arcore-android-sdk](https://github.com/google-ar/arcore-android-sdk) |
+| NDK quickstart | [ARCore C quickstart](https://developers.google.com/ar/develop/c/quickstart) |
+
+```bash
+git clone https://github.com/google-ar/arcore-android-sdk.git
+# or unzip the release asset from the downloads page / GitHub Releases
+```
+
+Device needs **Google Play Services for AR**. Emulator: install the x86 AR services APK from the same release notes.
+
+Desktop builds of **rigCapture** stay `available() == false` by design.
+
+---
+
+## iOS + ARKit
+
+**Pack:** **rigCapture** (iOS). Host: product Xcode / SDL3 iOS project.
+
+### What to install
+
+1. **Xcode** from the Mac App Store (includes iOS SDK + **ARKit** frameworks).
+2. Apple Developer account for on-device runs (simulator AR is limited).
+3. Link `ARKit.framework` / RealityKit as needed in the **app** target (not in RigKit `src/`).
+4. For Vulkan present on iOS, also ship **MoltenVK** (above).
+
+There is no separate “ARKit zip” — it ships with Xcode. **rigCapture** gates real session code behind `TARGET_OS_IPHONE`.
+
+---
+
+## SDL3 (mobile host)
+
+In-tree **example-mobileHost** smokes touch injection on desktop GLFW. Full Android / iOS shells live in the **product** repo.
+
+### Download
+
+| Source | URL |
+|--------|-----|
+| Releases | [libsdl-org/SDL releases](https://github.com/libsdl-org/SDL/releases) |
+| Source | [libsdl-org/SDL](https://github.com/libsdl-org/SDL) (SDL3 branch / tags) |
+
+Prefer FetchContent or a pinned submodule in the app CMake (same spirit as other RigKit leaves). Feed `SDL_FINGER*` into `rigTouch::injectContacts` each frame; see [`examples/example-mobileHost/README.md`](../examples/example-mobileHost/README.md).
+
+---
+
+## libcurl (**rigHttp**)
+
+Optional. Without it, `HttpClient::get` / `post` return false.
+
+| Platform | Typical install |
+|----------|-----------------|
+| Windows | [vcpkg](https://vcpkg.io/) `curl`, or ship a static build |
+| Linux / Pi | `sudo apt install libcurl4-openssl-dev` |
+| macOS | Xcode CLT / Homebrew `curl` |
+
+Define `RIGKIT_HAS_LIBCURL` when your app CMake links curl (pack README).
+
+---
+
+## BLE laser meter (**rigBle**)
+
+No third-party SDK zip. Use platform Bluetooth LE:
+
+- **iOS:** CoreBluetooth (Xcode)
+- **Android:** `BluetoothGatt` / companion permissions in the app manifest
+- **Desktop:** `LaserMeterClient::available()` is false; tests use `injectReading(metres)`
+
+Verified dimensions compare BLE metres against floorplan / BIM PODs (`rig.bim.*`, `rig.sensor.*`).
+
+---
+
+## Local splat trainer (**rigSplatTrain**)
+
+Local-only (no cloud). The leaf looks for a CLI under:
+
+```text
+<exeDir>/data/splat/runtime/
+```
+
+When `cmake/FetchSplatTrain.cmake` lands, it will pin a SHA256-verified archive and POST_BUILD-copy like **rigLlama** / **rigStableDiffusion**. Until then, download is manual: place your trainer binary in that folder or leave training disabled (`train()` returns false with a clear error).
+
+---
+
+## Desktop smoke without SDKs
+
+These always work for CI / machines with no GPU SDKs:
+
+```bash
+cmake -S examples/example-locationVr -B examples/example-locationVr/build
+cmake --build examples/example-locationVr/build --target example-locationVr
+./examples/example-locationVr/build/bin/example-locationVr --smoke
+
+cmake -S examples/example-locationPhone -B examples/example-locationPhone/build
+cmake --build examples/example-locationPhone/build --target example-locationPhone
+./examples/example-locationPhone/build/bin/example-locationPhone --smoke
+
+cmake -S examples/example-mobileHost -B examples/example-mobileHost/build
+cmake --build examples/example-mobileHost/build --target example-mobileHost
+./examples/example-mobileHost/build/bin/example-mobileHost --smoke
+```
+
+Expect Vulkan / OpenXR / capture / BLE **unavailable** logs and exit code 0.
+
+## Related
+
+- [packs_catalog.md](packs_catalog.md) - pack roles
+- [build_instructions.md](build_instructions.md) - core CMake + ANGLE
+- [contract/pi-host.md](contract/pi-host.md) - Pi floor
+- Pack READMEs: **rigVulkan**, **rigOpenXr**, **rigCapture**, **rigBle**, **rigHttp**, **rigSplatTrain**

@@ -1,5 +1,4 @@
 #include "rendering/Graphics.h"
-#include "rendering/U_gladGlfw.h"
 
 namespace rigkit {
 
@@ -240,11 +239,9 @@ void Graphics::clearGradient() {
 }
 
 void Graphics::clear(float r, float g, float b, float a) {
+	// Core path: always through IRenderer (no direct GL - keeps rigkit_core GLFW-free).
 	if (m_renderer) {
 		m_renderer->clear(glm::vec4(r, g, b, a));
-	} else {
-		glClearColor(r, g, b, a);
-		glClear(GL_COLOR_BUFFER_BIT);
 	}
 }
 
