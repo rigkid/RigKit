@@ -17,7 +17,8 @@ class Progress {
 	struct Snapshot {
 		std::string title;
 		std::string label;
-		float progress = 0.f; ///< 0..1, or <0 for indeterminate marquee
+		float progress = 0.f;	  ///< 0..1, or <0 for indeterminate marquee
+		unsigned beginSerial = 0; ///< Increments on each begin(); chrome restarts the marquee.
 		bool active = false;
 		bool finished = false;
 		bool visible = false; ///< active or finished (still showing)
@@ -69,6 +70,7 @@ class Progress {
 	int m_currentStep = 0;
 	bool m_active = false;
 	bool m_finished = false;
+	unsigned m_beginSerial = 0;
 	float m_finishRemain = -1.f;
 	std::atomic<bool> m_cancelRequested{false};
 

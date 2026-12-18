@@ -65,6 +65,8 @@ Clean rebuild: delete `examples/<name>/build/` (wipes objects, the exe, and depl
 
 `add_rigkit_application` deploys each processed pack’s `pack.json` to `<exeDir>/data/packs/<name>/` so `MPack` can fill `IPack` identity (description / license / url) at register - [docs/packs.md](../../docs/packs.md).
 
+On Windows, `add_rigkit_application` keeps `<exeDir>/` self-contained so copying `build/bin/` to another PC works without MSYS2 on `PATH`: GNU/MinGW builds link GCC/libstdc++/winpthread statically (`-static-libgcc`, `-static-libstdc++`, static `winpthread`), and `cmake/RigKitDeployWinDeps.cmake` copies any remaining non-system runtime DLLs next to the exe at `POST_BUILD`.
+
 Root tree (docs / optional tools only):
 
 ```bash

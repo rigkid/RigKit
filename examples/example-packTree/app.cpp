@@ -253,6 +253,7 @@ std::string sectionForPack(const std::string& id) {
 		{"rigGL", "GPU, Raster, Fonts & Assets"},
 		{"rigBlend2D", "GPU, Raster, Fonts & Assets"},
 		{"rigImage", "GPU, Raster, Fonts & Assets"},
+		{"rigConvolution", "GPU, Raster, Fonts & Assets"},
 		{"rigVideo", "GPU, Raster, Fonts & Assets"},
 		{"rigOpenCV", "GPU, Raster, Fonts & Assets"},
 		{"rigTrueType", "GPU, Raster, Fonts & Assets"},

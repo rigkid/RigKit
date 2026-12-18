@@ -39,6 +39,7 @@ void Progress::begin(std::string title, int totalSteps) {
 	m_active = true;
 	m_finished = false;
 	m_finishRemain = -1.f;
+	++m_beginSerial;
 }
 
 void Progress::begin(std::string title) {
@@ -52,6 +53,7 @@ void Progress::begin(std::string title) {
 	m_active = true;
 	m_finished = false;
 	m_finishRemain = -1.f;
+	++m_beginSerial;
 }
 
 void Progress::tick(std::string label) {
@@ -146,6 +148,7 @@ Progress::Snapshot Progress::snapshot() const {
 	s.title = m_title;
 	s.label = m_label;
 	s.progress = m_progress;
+	s.beginSerial = m_beginSerial;
 	s.active = m_active;
 	s.finished = m_finished;
 	s.visible = m_active || m_finished;

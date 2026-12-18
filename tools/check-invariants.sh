@@ -807,6 +807,20 @@ if [[ -n "$fs_throw_hits" ]]; then
 	echo "$fs_throw_hits" >&2
 fi
 
+# --- Self-contained Windows build/bin/ (no missing MSYS2/MinGW DLLs) ----------
+# add_rigkit_application must statically link MinGW GCC/libstdc++/winpthread and
+# invoke cmake/RigKitDeployWinDeps.cmake at POST_BUILD for any remaining DLLs.
+if [[ ! -f cmake/RigKitDeployWinDeps.cmake ]]; then
+	hit "missing cmake/RigKitDeployWinDeps.cmake (self-contained Windows runtime deploy)"
+fi
+if [[ -f CMakeLists.txt ]]; then
+	for tok in '-static-libgcc' '-static-libstdc++' '-lwinpthread' 'RigKitDeployWinDeps.cmake'; do
+		if ! grep -Fq -- "$tok" CMakeLists.txt; then
+			hit "CMakeLists.txt missing '$tok' — Windows/MinGW apps must produce self-contained build/bin/"
+		fi
+	done
+fi
+
 if [[ "$FAIL" -ne 0 ]]; then
 	echo "" >&2
 	echo "Ten Commandments invariant check failed. See docs/contract/commandments.md" >&2

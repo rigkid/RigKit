@@ -103,7 +103,7 @@ if (auto* p = ui->progress()) {
 }
 ```
 
-**rigImGui** draws the bar in the status strip by default, or a centered floating window when Preferences > Progress In Status Bar is off. Auto-hide after finish is configurable. Show mode detaches UI so `progress()` is null.
+**rigImGui** draws the bar in the status strip by default, or a centered floating window when Preferences > Progress In Status Bar is off. Indeterminate marquees restart at the left edge on each `begin()`. Auto-hide after finish is configurable. Show mode detaches UI so `progress()` is null.
 
 Layout persistence next to the exe is fulfillment. Core must not include a UI toolkit - only `IMui`.
 

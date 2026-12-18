@@ -75,6 +75,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.meta.named` | **rigComponent** - `CName` + `MEcs::entityName` | Display name / `stableId`. `ProjectSerializer` writes this from `entityName` — do not register a second codec. |
 | `rig.render.visibility` | **rigComponent** - `CRenderVisibility` | `visible`. Absent = shown. |
 | `rig.render.blend` | **rigComponent** - `CRenderBlend` | Compositing-1 tokens + `add` / `subtract` / `disabled`, plus `opacity`. Defaults omitted. |
+| `rig.render.view_target` | **rigComponent** - `CViewTarget`; codec **rig3D**; present **rigRendering** | Offscreen target (`enabled`, `width`, `height`, `samples`, `depth`, `sampleableDepth`, `hdr`, `autoResize`, `alwaysRender`, `clearRgba`, `layerMask`). `SViewTargetPresent` renders registered `ViewPassRegistry` passes and publishes `TextureHandle` into `ViewTextureRegistry`. |
 | `rig.node.graph` | **rigNodeComponent** - `CNodeGraph` / `NodeGraphData` | `nodes` / `links` / `nextId`. Also used as `nested` on group nodes. |
 | `rig.node.node` | nested in graph | Supports `nested` + `publishes` for nestable groups (`typeId` e.g. `group`). |
 | `rig.node.publish` | `NodePublish` on `GraphNode` | `pin` / `innerNode` / `innerPin`. |

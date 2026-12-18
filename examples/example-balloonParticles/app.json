@@ -1,0 +1,18 @@
+{
+  "name": "example-balloonParticles",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Grid floor with orbit camera, yellow crosshair, hold-to-spawn 3D balloons and rope physics, soft pop per balloon",
+  "window": { "width": 1280, "height": 760, "title": "example-balloonParticles" },
+  "dependencies": [
+    { "name": "rigComponent", "url": "https://github.com/rigkid/rigComponent.git", "ref": "main" },
+    { "name": "rigSystems", "url": "https://github.com/rigkid/rigSystems.git", "ref": "main" },
+    { "name": "rigProjectComponent", "url": "https://github.com/rigkid/rigProjectComponent.git", "ref": "main" },
+    { "name": "rigProject", "url": "https://github.com/rigkid/rigProject.git", "ref": "main" },
+    { "name": "rigImGui", "url": "https://github.com/rigkid/rigImGui.git", "ref": "main" },
+    { "name": "rig3D", "url": "https://github.com/rigkid/rig3D.git", "ref": "main" },
+    { "name": "rigRender3D", "url": "https://github.com/rigkid/rigRender3D.git", "ref": "main" },
+    { "name": "rigSimComponent", "url": "https://github.com/rigkid/rigSimComponent.git", "ref": "main" },
+    { "name": "rigAudio", "url": "https://github.com/rigkid/rigAudio.git", "ref": "main" }
+  ]
+}

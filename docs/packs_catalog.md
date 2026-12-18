@@ -179,7 +179,7 @@ Folders stay flat. The tree is `pack.json` dependencies: an app lists a **leaf**
 | **rigCabinet** | [rigkid/rigCabinet](https://github.com/rigkid/rigCabinet) | Cabinet placement over **rigCommerceComponent** + BIM PODs. |
 | **rigAbletonLink** | [rigkid/rigAbletonLink](https://github.com/rigkid/rigAbletonLink) | Ableton Link to `CMusicClock` / `CMusicTransport`. **Leaf.** **GPL-2.0-or-later** (Link SDK). |
 | **rigCast** | [rigkid/rigCast](https://github.com/rigkid/rigCast) | App-to-app AV: video, audio, or both over a RigKit peer. AirPlay / TV stays in **rigScreenCast**. **Leaf.** |
-| **rigScreenCast** | [rigkid/rigScreenCast](https://github.com/rigkid/rigScreenCast) | Host-window cast **send** + **receive** (RigKit peer; AirPlay RX via hard-linked UxPlay). POD in **rigComponent**. **Leaf / GPLv3** while UxPlay is linked. Never desktop capture. Google Cast RX still follow-on. |
+| **rigScreenCast** | [rigkid/rigScreenCast](https://github.com/rigkid/rigScreenCast) | Host-window or `ViewTextureRegistry` cast **send** + **receive** (RigKit peer; AirPlay RX via hard-linked UxPlay). Receive publishes into `ViewTextureRegistry`. POD in **rigComponent**. **Leaf / GPLv3** while UxPlay is linked. Never desktop capture. Google Cast RX still follow-on. |
 | **rigEthereum** | [rigkid/rigEthereum](https://github.com/rigkid/rigEthereum) | On-chain art record (`COnChainArt`) + keccak256 / wallet submit intent (existing wallet). **Leaf.** No keys / no broadcast. |
 
 Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported.
@@ -202,8 +202,10 @@ Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported
 | Pack | Remote | Role |
 |------|--------|------|
 | **rigImage** | [rigkid/rigImage](https://github.com/rigkid/rigImage) | Raster decode + PNG/JPEG/BMP/TIFF write (+ ICC / CMYK8 TIFF) via `RasterFile`, plus GLES upload helpers. CPU buffer is `rig::pixel::Raster` (`rig.pixel.raster`). Path POD stays `CAssetRef` in **rigComponent**. Example `image --smoke-image`. |
+| **rigConvolution** | [rigkid/rigConvolution](https://github.com/rigkid/rigConvolution) | CPU convolution of any rank over `Field` (dense kernel, separable taps, Gaussian), plus 2D `rig::pixel::Raster` helpers including Sobel. CODE ONLY, **leaf** on **rigImage**. No UI, no GPU, no OpenCV. Example `example-convolution --smoke-convolution`. |
 | **rigVideo** | [rigkid/rigVideo](https://github.com/rigkid/rigVideo) | Video IO - webcam (MF/V4L2), file decode (FFmpeg / Media Foundation), filmstrip / still, ffmpeg CLI trim/extract, page URLs via pinned yt-dlp + qjs copied beside the executable only when the app opts in with `RIGVIDEO_FETCH_TOOLS=ON`. **Leaf.** |
 | **rigOpenCV** | [rigkid/rigOpenCV](https://github.com/rigkid/rigOpenCV) | Optional OpenCV Raster bridge (`toMat` / `fromMat`). FetchContent OpenCV 4.10.0 `core`+`imgproc` - does not use a machine / openFrameworks copy. **Leaf.** **Pi / rebuild risk** (first configure compiles OpenCV). |
+| **rigShadey** | [rigkid/rigShadey](https://github.com/rigkid/rigShadey) | Luminance height-field `CMesh` from one photograph, plus a difference mesh against the previous frame or a `capture` still. Grid clamped to 320 by 180 so a 1080p bin stays inside 30 fps. **Leaf** on **rigImage**. Example `shadey --smoke-shadey`. |
 
 ### Scripting / CAD
 
@@ -230,7 +232,7 @@ Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported
 |------|--------|------|
 | **rigRendering** | [rigkid/rigRendering](https://github.com/rigkid/rigRendering) | Backend-agnostic GPU surface / shader / blit trunk: opaque handles, `ParamBuf`, `ShaderSource` (GLSL + reserved SPIR-V), `IGpuBackend`, `SurfacePingPong`, `TextureCache`, `BlendCpu` / `BlendPass`. Zero GL/Vulkan includes. |
 | **rigGL** | [rigkid/rigGL](https://github.com/rigkid/rigGL) | OpenGL / GLES2 **leaf** on **rigRendering**. Registers `GlGpuBackend` (FBO, StageRing, format unpack, `blitToScreen`). |
-| **rigVulkan** | [rigkid/rigVulkan](https://github.com/rigkid/rigVulkan) | Vulkan 1.2 **leaf** on **rigRendering**. Offscreen targets + SPIR-V `runGeometryPass` when `RIGKIT_HAS_VULKAN`; `ready()` false without SDK/device. Example `example-vulkan` (SPIR-V + PLY download smoke). |
+| **rigVulkan** | [rigkid/rigVulkan](https://github.com/rigkid/rigVulkan) | Vulkan 1.2 **leaf** on **rigRendering**. Offscreen SPIR-V `runGeometryPass` when `RIGKIT_HAS_VULKAN`; present today via **rigGL** readback blit. Example `example-vulkan`. |
 
 ### Location / VR / splats
 
@@ -243,8 +245,8 @@ Network DMX uses **rigSacn** (sACN / E1.31); Art-Net is not officially supported
 | **rigSensorComponent** | [rigkid/rigSensorComponent](https://github.com/rigkid/rigSensorComponent) | Sensor PODs (depth / LiDAR / IMU / GNSS). DATA ONLY. `rig.sensor.*` |
 | **rigSplatComponent** | [rigkid/rigSplatComponent](https://github.com/rigkid/rigSplatComponent) | Gaussian splat PODs. DATA ONLY. |
 | **rigOpenXr** | [rigkid/rigOpenXr](https://github.com/rigkid/rigOpenXr) | OpenXR runtime **leaf** on **rigVrComponent** + **rigVulkan**. `find_package(OpenXR)`; `xrCreateInstance` when linked; `available()` false without runtime. Example `example-openxr`. |
-| **rigSplat** | [rigkid/rigSplat](https://github.com/rigkid/rigSplat) | ASCII PLY load + Vulkan/IGpuBackend point present (`SSplatDraw`). Example `example-splat`; full draw smoke via `example-vulkan`. |
-| **rigSplatTrain** | [rigkid/rigSplatTrain](https://github.com/rigkid/rigSplatTrain) | Local Gaussian splat train leaf: pinned [Brush](https://github.com/ArthurBrussee/brush) `brush_app` via `rigsplattrain_deploy` → `data/splat/runtime`. `ISplatTrainer` (COLMAP/Nerfstudio → PLY). Example `example-splatTrain`. **Pi risk** (no arm64 pin). |
+| **rigSplat** | [rigkid/rigSplat](https://github.com/rigkid/rigSplat) | ASCII PLY and gzip SPZ (versions 1-3) load + Vulkan/IGpuBackend point present (`SSplatDraw`). Example `example-splat`; full draw smoke via `example-vulkan`. |
+| **rigSplatTrain** | [rigkid/rigSplatTrain](https://github.com/rigkid/rigSplatTrain) | Local Gaussian splat train leaf: pinned [Brush](https://github.com/ArthurBrussee/brush) `brush_app` via `rigsplattrain_deploy` to `data/splat/runtime`. `ISplatTrainer` (COLMAP/Nerfstudio to PLY). Example `example-splatTrain`. **Pi risk** (no arm64 pin). |
 | **rigFloorplan** | [rigkid/rigFloorplan](https://github.com/rigkid/rigFloorplan) | Floorplan helpers (spaces, walls, estimated vs verified `CCadDimension`, `SFloorplanSolve`). |
 | **rigCabinet** | [rigkid/rigCabinet](https://github.com/rigkid/rigCabinet) | Parametric `makeCabinet`, `canOrder` gate, `emitOrderLines` into commerce PODs. |
 
@@ -286,7 +288,7 @@ In-tree shells (desktop `--smoke`); full SDL3 Android / iOS projects stay in pro
 | **example-mobileHost** | [`examples/example-mobileHost`](../examples/example-mobileHost/) - `rigTouch::injectContacts` pinch smoke on GLFW desktop. |
 | **example-locationPhone** | [`examples/example-locationPhone`](../examples/example-locationPhone/) - Pilot App 1: init capture / BLE / touch packs, `location-kitchen.rig` fixture. |
 | **example-locationVr** | [`examples/example-locationVr`](../examples/example-locationVr/) - Pilot App 2: Desktop + OpenXR/Vulkan Location Preview (`--smoke` reports availability). |
-| **example-splatTrain** | [`packs/rigSplatTrain/examples/example-splatTrain`](../packs/rigSplatTrain/examples/example-splatTrain/) - pinned Brush `brush_app` smoke / `--train` (COLMAP/Nerfstudio → PLY). |
+| **example-splatTrain** | [`packs/rigSplatTrain/examples/example-splatTrain`](../packs/rigSplatTrain/examples/example-splatTrain/) - pinned Brush `brush_app` smoke / `--train` (COLMAP/Nerfstudio to PLY). |
 
 ## Related
 

@@ -302,6 +302,20 @@ function(add_rigkit_application)
 	target_link_libraries(${_sanitized_name} PRIVATE ${APP_PACK_LIBS} rigkit)
 	target_include_directories(${_sanitized_name} PRIVATE ${RIGKIT_ROOT} ${APP_DIR})
 
+	# Self-contained Windows binaries: build/bin/ must run when copied to another
+	# PC without MSYS2 on PATH. On GNU/MinGW, link GCC/libstdc++/winpthread
+	# statically so apps never depend on libwinpthread-1.dll, libstdc++-6.dll, or
+	# libgcc_s_seh-1.dll; any remaining non-system DLLs deploy at POST_BUILD below.
+	if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+		target_link_options(${_sanitized_name} PRIVATE
+			-static-libgcc
+			-static-libstdc++
+		)
+		target_link_libraries(${_sanitized_name} PRIVATE
+			-Wl,-Bstatic,--whole-archive -lwinpthread -Wl,--no-whole-archive,-Bdynamic
+		)
+	endif()
+
 	# Output: <binaryDir>/bin/<exe> with data/ next to it (no nested bin/<app>/).
 	set_target_properties(${_sanitized_name} PROPERTIES
 		RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
@@ -445,6 +459,26 @@ function(add_rigkit_application)
 
 	if(RIGKIT_USE_ANGLE)
 		rigkit_deploy_angle_runtime(${_sanitized_name})
+	endif()
+
+	# Deploy any remaining non-system runtime DLLs (e.g. MSYS2 FreeType chain or
+	# shared pack deps) next to the exe so build/bin/ is copy-portable across PCs.
+	if(WIN32)
+		get_filename_component(_rigkit_compiler_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+		set(_rigkit_win_dep_args
+			-DAPP_EXE=$<TARGET_FILE:${_sanitized_name}>
+			-DCOMPILER_BIN=${_rigkit_compiler_bin}
+		)
+		if(CMAKE_OBJDUMP)
+			list(APPEND _rigkit_win_dep_args -DOBJ_TOOL=${CMAKE_OBJDUMP})
+		endif()
+		add_custom_command(TARGET ${_sanitized_name} POST_BUILD
+			COMMAND ${CMAKE_COMMAND}
+				${_rigkit_win_dep_args}
+				-P "${RIGKIT_ROOT}/cmake/RigKitDeployWinDeps.cmake"
+			COMMENT "Deploy non-system Windows runtime DLLs next to ${_sanitized_name}"
+			VERBATIM
+		)
 	endif()
 endfunction()
 

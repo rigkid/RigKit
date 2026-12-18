@@ -63,6 +63,7 @@ Treat rebuild time as an architecture constraint, same class as Pi and data-laye
 - **Target the example** - build from the example folder: `cmake -S examples/oscHost -B examples/oscHost/build`. Each example owns its tree; do not fold all apps into a root mega-build.
 - **Tidy build trees** - examples: `examples/<name>/build/` only. Root `build/` is optional (docs / ESP32 tool). Never create parallel `build-*` scratch dirs; reconfigure in place or delete. Scratch trees are gitignored but still litter the working copy.
 - **Runtime data next to the exe** - `<exeDir>/data/...`, never cwd-relative for shipped assets. `AppPaths` + CMake `POST_BUILD` deploy.
+- **Self-contained Windows `build/bin/`** - copying an app's `build/bin/` to another Windows PC must run without MSYS2 on `PATH`. `add_rigkit_application` links the MinGW GCC/C++/winpthread runtime statically (`-static-libgcc`, `-static-libstdc++`, static `winpthread`) and deploys any remaining non-system runtime DLLs via `cmake/RigKitDeployWinDeps.cmake` at `POST_BUILD` (`tools/check-invariants.sh`). Do not ship apps that depend on host-only toolchain DLLs (`libwinpthread-1.dll`, `libstdc++-6.dll`, `libgcc_s_seh-1.dll`).
 - **GLES parity:** optional desktop [ANGLE](https://github.com/google/angle) via `-DRIGKIT_USE_ANGLE=ON` (+ `RIGKIT_ANGLE_ROOT` or vcpkg). Compiles the same GLES path as Pi. **Never** on ARM/Pi (CMake errors). Default desktop = OpenGL.
 
 If a design would make everyday prototypes rebuild the universe, reject or split it. Call out rebuild-cost risk explicitly.
@@ -130,6 +131,7 @@ See [docs/authoring.md](docs/authoring.md).
 | Local LLM (llama.cpp `llama-server`) | **rigLlama** - CODE / IO, **leaf** on **rigLlm** (**Pi risk**) |
 | LLM chat dock | **rigLlmUi** - CODE (needs **rigImGui**) |
 | OpenCV Raster bridge | **rigOpenCV** - CODE / IO, **leaf** (FetchContent `core`+`imgproc`; nothing depends on it) |
+| Photograph height field + difference mesh | **rigShadey** - CODE, **leaf** on **rigImage** (fixed grid, 30 fps budget) |
 | FGF print PODs | **rigPrintComponent** - DATA ONLY (`CPrint*`, `rig.print.*`) |
 | Ginger CLI + Z compression | **rigSlice** - CODE / IO, **leaf**, desktop FGF (**Pi risk**) |
 | Moonraker / Klipper | **rigMoonraker** - CODE / IO, **leaf** on **rigNet** + **rigPrintComponent** |

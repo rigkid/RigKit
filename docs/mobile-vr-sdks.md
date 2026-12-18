@@ -63,7 +63,7 @@ CMake usually finds the SDK via `find_package(Vulkan)` when `VULKAN_SDK` is set 
 
 SPIR-V bake: [`cmake/RigKitSpirv.cmake`](../cmake/RigKitSpirv.cmake) (`rigkit_compile_spirv`) turns pack `.glsl` into sibling `.spv` next to the exe. `ShaderLibrary::loadPass` fills `ShaderSource::spirvVert` / `spirvFrag`. Committed `.spv` under `packs/rigVulkan/data/shaders/rigVulkan/` ship as a fallback when `glslangValidator` is missing.
 
-`--smoke` gate (`example-vulkan`): VkDevice ready, SPIR-V load, PLY point draw via **rigSplat**, offscreen `downloadTarget` (swapchain `blitToScreen` is later).
+`--smoke` gate (`example-vulkan`): VkDevice ready, SPIR-V load, PLY point draw via **rigSplat**, then present through **rigGL** (`downloadTarget`, then `uploadTexture`, then `blitToScreen`). Native Vulkan swapchain present is later.
 
 ```bash
 # Windows example — adjust the version folder to your install
@@ -85,7 +85,7 @@ Use the Pi OS Vulkan stack (`libvulkan-dev`, Mesa V3DV) when present. Treat as *
 
 ## MoltenVK (iOS / macOS)
 
-**Pack:** **rigVulkan** on Apple platforms (Vulkan → Metal).
+**Pack:** **rigVulkan** on Apple platforms (Vulkan to Metal).
 
 ### Download options
 
@@ -238,7 +238,7 @@ Verified dimensions compare BLE metres against floorplan / BIM PODs (`rig.bim.*`
 
 ## Local splat trainer (**rigSplatTrain**)
 
-Local-only (no cloud). Pins [Brush](https://github.com/ArthurBrussee/brush) `brush_app` **v0.3.0** (Apache-2.0) via `cmake/FetchSplatTrain.cmake` → `rigsplattrain_deploy(<app>)`, same SHA256 + POST_BUILD path as **rigLlama** / **rigStableDiffusion**.
+Local-only (no cloud). Pins [Brush](https://github.com/ArthurBrussee/brush) `brush_app` **v0.3.0** (Apache-2.0) via `cmake/FetchSplatTrain.cmake`, then `rigsplattrain_deploy(<app>)`, same SHA256 + POST_BUILD path as **rigLlama** / **rigStableDiffusion**.
 
 Runtime land:
 
