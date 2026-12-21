@@ -145,6 +145,7 @@ See [docs/authoring.md](docs/authoring.md).
 | Color model, swatches, grey value / harmony / separation tools | **rigColorspace** - DATA + pure helpers |
 | FBO layer compositor + masks | **rigCompositor** |
 | XY oscilloscope | **rigScope** - CODE / IO leaf on **rigAudio** (`publishScopeLayer` + `XyScopeSynth`) |
+| VST3 registry + host/export | **rigVst** - CODE / IO **leaf** on **rigAudio** (`VstRegistry`, `data/vst3/<pack>/`, optional Steinberg SDK; **GPL**; **Pi risk**) |
 | Serial port + monitor | **rigSerial** - CODE / IO (`CSerial` / `rig.io.serial`; trunk for GRBL / Enttec) |
 | TCP / WebSocket / UDP helpers | **rigNet** - CODE / IO (`TcpStream`, `WsClient`, `UdpSocket`; trunk for **rigGrbl** / **rigSacn**; `UdpSocket` MCU-portable) |
 | DMX512 universe buffer | **rigDmx** - CODE / IO (trunk; host-free `DmxBuffer` + `IPack`; MCU-portable; no sockets, no USB) |

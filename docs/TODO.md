@@ -59,6 +59,7 @@ that file is missing. Missing examples are not a gate. No placeholder images.
 
 | Pack | What to show |
 |------|----------------|
+| rigVst | `example-vstHost` registry + demoSine through Mixer |
 | rigDocumentShell | Viewer/Player chrome: File Open, skipped keys |
 | rigAudioUi | Time ruler, clip lanes, sampler |
 | rigAssetUi | Content browser (host owns the dock) |
