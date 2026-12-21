@@ -1,0 +1,48 @@
+{
+  "name": "example-joints",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Drag the axes of a jointed Rig document (rig.sim.joint) in realtime.",
+  "window": {
+    "width": 1280,
+    "height": 720,
+    "title": "Joints"
+  },
+  "dependencies": [
+    {
+      "name": "rigAnimComponent",
+      "url": "https://github.com/rigkid/rigAnimComponent.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigProject",
+      "url": "https://github.com/rigkid/rigProject.git",
+      "ref": "main"
+    },
+    {
+      "name": "rig3D",
+      "url": "https://github.com/rigkid/rig3D.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigRender3D",
+      "url": "https://github.com/rigkid/rigRender3D.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigJolt",
+      "url": "https://github.com/rigkid/rigJolt.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigAssimp",
+      "url": "https://github.com/rigkid/rigAssimp.git",
+      "ref": "main"
+    },
+    {
+      "name": "rigImGui",
+      "url": "https://github.com/rigkid/rigImGui.git",
+      "ref": "main"
+    }
+  ]
+}

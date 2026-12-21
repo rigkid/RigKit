@@ -1,0 +1,87 @@
+{
+  "rig": "2.0.0",
+  "document": { "title": "Joints demo gantry" },
+  "entities": [
+    {
+      "id": "world",
+      "components": {
+        "rig.meta.named": { "name": "World", "stableId": "world" },
+        "rig.spatial.vertex": {},
+        "rig.spatial.frame": { "space": "3d", "unit": "m", "handedness": "right", "up": "+y", "forward": "-z", "frontFace": "ccw" }
+      }
+    },
+    {
+      "id": "base",
+      "components": {
+        "rig.meta.named": { "name": "base", "stableId": "base" },
+        "rig.spatial.relationship": { "parent": "world" },
+        "rig.spatial.transform": { "position": [0, 0, 0] },
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/base.obj" }
+      }
+    },
+    {
+      "id": "gantry",
+      "components": {
+        "rig.meta.named": { "name": "gantry", "stableId": "gantry" },
+        "rig.spatial.relationship": { "parent": "base" },
+        "rig.spatial.transform": { "position": [0, 0.3, 0.6] },
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/gantry.obj" }
+      }
+    },
+    {
+      "id": "carriage",
+      "components": {
+        "rig.meta.named": { "name": "carriage", "stableId": "carriage" },
+        "rig.spatial.relationship": { "parent": "gantry" },
+        "rig.spatial.transform": { "position": [-0.7, 0, 0.12] },
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/carriage.obj" }
+      }
+    },
+    {
+      "id": "spindle",
+      "components": {
+        "rig.meta.named": { "name": "spindle", "stableId": "spindle" },
+        "rig.spatial.relationship": { "parent": "carriage" },
+        "rig.spatial.transform": { "position": [0, -0.2, 0] },
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/spindle.obj" }
+      }
+    },
+    {
+      "id": "lid",
+      "components": {
+        "rig.meta.named": { "name": "lid", "stableId": "lid" },
+        "rig.spatial.relationship": { "parent": "base" },
+        "rig.spatial.transform": { "position": [0, 0.06, -0.4] },
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/lid.obj" }
+      }
+    },
+    {
+      "id": "y_axis",
+      "components": {
+        "rig.meta.named": { "name": "y_axis", "stableId": "y_axis" },
+        "rig.sim.joint": { "kind": "slider", "a": "gantry", "b": "base", "axis": [0, 0, -1], "min": 0, "max": 1.2, "position": 0 }
+      }
+    },
+    {
+      "id": "x_axis",
+      "components": {
+        "rig.meta.named": { "name": "x_axis", "stableId": "x_axis" },
+        "rig.sim.joint": { "kind": "slider", "a": "carriage", "b": "gantry", "axis": [1, 0, 0], "min": 0, "max": 1.4, "position": 0 }
+      }
+    },
+    {
+      "id": "z_axis",
+      "components": {
+        "rig.meta.named": { "name": "z_axis", "stableId": "z_axis" },
+        "rig.sim.joint": { "kind": "slider", "a": "spindle", "b": "carriage", "axis": [0, 1, 0], "min": -0.15, "max": 0, "position": 0 }
+      }
+    },
+    {
+      "id": "lid_hinge",
+      "components": {
+        "rig.meta.named": { "name": "lid_hinge", "stableId": "lid_hinge" },
+        "rig.sim.joint": { "kind": "hinge", "a": "lid", "b": "base", "axis": [-1, 0, 0], "anchorA": [0, 0, -0.25], "min": 0, "max": 110, "position": 0 }
+      }
+    }
+  ]
+}
