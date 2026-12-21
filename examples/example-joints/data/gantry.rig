@@ -16,7 +16,9 @@
         "rig.meta.named": { "name": "base", "stableId": "base" },
         "rig.spatial.relationship": { "parent": "world" },
         "rig.spatial.transform": { "position": [0, 0, 0] },
-        "rig.media.asset_ref": { "kind": "model", "path": "meshes/base.obj" }
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/base.obj" },
+        "rig.sim.rigidbody": { "bodyType": "static" },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.9, 0.05, 0.7] }
       }
     },
     {
@@ -25,7 +27,9 @@
         "rig.meta.named": { "name": "gantry", "stableId": "gantry" },
         "rig.spatial.relationship": { "parent": "base" },
         "rig.spatial.transform": { "position": [0, 0.3, 0.6] },
-        "rig.media.asset_ref": { "kind": "model", "path": "meshes/gantry.obj" }
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/gantry.obj" },
+        "rig.sim.rigidbody": { "bodyType": "kinematic" },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.9, 0.06, 0.06] }
       }
     },
     {
@@ -34,7 +38,9 @@
         "rig.meta.named": { "name": "carriage", "stableId": "carriage" },
         "rig.spatial.relationship": { "parent": "gantry" },
         "rig.spatial.transform": { "position": [-0.7, 0, 0.12] },
-        "rig.media.asset_ref": { "kind": "model", "path": "meshes/carriage.obj" }
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/carriage.obj" },
+        "rig.sim.rigidbody": { "bodyType": "kinematic" },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.11, 0.1, 0.09] }
       }
     },
     {
@@ -43,7 +49,9 @@
         "rig.meta.named": { "name": "spindle", "stableId": "spindle" },
         "rig.spatial.relationship": { "parent": "carriage" },
         "rig.spatial.transform": { "position": [0, -0.2, 0] },
-        "rig.media.asset_ref": { "kind": "model", "path": "meshes/spindle.obj" }
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/spindle.obj" },
+        "rig.sim.rigidbody": { "bodyType": "kinematic" },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.04, 0.15, 0.04] }
       }
     },
     {
@@ -52,7 +60,9 @@
         "rig.meta.named": { "name": "lid", "stableId": "lid" },
         "rig.spatial.relationship": { "parent": "base" },
         "rig.spatial.transform": { "position": [0, 0.06, -0.4] },
-        "rig.media.asset_ref": { "kind": "model", "path": "meshes/lid.obj" }
+        "rig.media.asset_ref": { "kind": "model", "path": "meshes/lid.obj" },
+        "rig.sim.rigidbody": { "bodyType": "kinematic" },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.45, 0.01, 0.25] }
       }
     },
     {

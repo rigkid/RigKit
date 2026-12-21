@@ -21,15 +21,15 @@ With no `--rig`, it opens `data/gantry.rig`: a base, a gantry (`y_axis`), a carr
 | `CAssetRef` model files to child meshes | **rigAssimp** `resolveModelRefs` |
 | Draw, Properties, hierarchy | **rigRender3D**, **rigImGui** |
 
-A joint whose bodies lack `CRigidbody` is driven kinematically: `position` moves body `a`'s local `CTransform`. The OXMAN CNC document from `tools/sw-mates-to-rig` opens the same way.
+A joint is solved by Jolt only when both bodies carry `rig.sim.rigidbody` and `rig.sim.collider` and one is `dynamic`. Otherwise it is kinematic: `position` moves body `a`'s local `CTransform`. So a document of `static` / `kinematic` bodies (`data/gantry.rig`, and the OXMAN CNC from `tools/sw-mates-to-rig`) is a drag-the-axis machine, and `data/pendulum.rig` (a `dynamic` bar and block) is simulated.
 
 ## Smoke
 
-`example-joints --smoke` opens `data/gantry.rig` headless and checks that each body got meshes, a slider and a hinge land where `position` says, and limits clamp. It then builds a Jolt hinge pair and slider pair in code, steps 3 seconds, and checks the bar swings down to its limit and the block stops at its travel end.
+`example-joints --smoke` opens `data/gantry.rig` headless and checks that each body got meshes, a slider and a hinge land where `position` says, limits clamp, and the kinematic bodies stay put while Jolt steps. It then opens `data/pendulum.rig`, steps 3 seconds, and checks the dynamic bar swings down to its hinge limit and the block stops at its slider travel end.
 
 ## Limits
 
-No distance, spring, or ball joints. No picking a mesh to drag it, no drag chains. `rig.sim.rigidbody` is not read from a document, so a loaded document is always kinematic; the Jolt pairs are built in code.
+No distance, spring, or ball joints. No picking a mesh to drag it, no drag chains. Only `sphere` and `box` colliders. Opening a second document replaces the first.
 
 ## Pi and rebuild
 

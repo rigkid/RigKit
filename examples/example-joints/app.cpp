@@ -27,8 +27,6 @@
 #include "CRelationship.h"
 #include "CRigidbody.h"
 #include "CSimJoint.h"
-#include "CSimShape.h"
-#include "CSimWorld.h"
 #include "CTransform.h"
 #include "rig/create.h"
 
@@ -66,6 +64,15 @@ CSimJoint* jointNamed(MEcs& ecs, const char* name) {
 		return nullptr;
 	}
 	return &ecs.getComponent<CSimJoint>(e);
+}
+
+rigkit::ecs::CRigidbody::BodyType bodyTypeOf(MEcs& ecs, const char* name) {
+	const entt::entity e = ecs.findEntity(name);
+	if (e == entt::null || !ecs.hasComponent<rigkit::ecs::CRigidbody>(e)) {
+		spdlog::error("joints smoke: no rigidbody on '{}'", name);
+		return rigkit::ecs::CRigidbody::BodyType::Dynamic;
+	}
+	return ecs.getComponent<rigkit::ecs::CRigidbody>(e).bodyType;
 }
 
 entt::entity bodyNamed(MEcs& ecs, const char* name) {
@@ -300,80 +307,44 @@ bool JointsApp::runKinematicSmoke() {
 					  hinge->position);
 		return false;
 	}
+	// The kinematic bodies share a Jolt world with colliders; stepping it must not move them.
+	const glm::vec3 spindleHeld = worldPos(*ecs, spindle);
+	for (int i = 0; i < 60; ++i) {
+		ecs->updateSystems(kDt);
+	}
+	if (!closeTo(worldPos(*ecs, spindle), spindleHeld) ||
+		bodyTypeOf(*ecs, "spindle") != rigkit::ecs::CRigidbody::BodyType::Kinematic) {
+		spdlog::error("joints smoke: kinematic spindle moved while Jolt stepped");
+		return false;
+	}
 	spdlog::info("joints smoke: kinematic sliders and hinge ok");
 	return true;
 }
 
 bool JointsApp::runJoltSmoke() {
 	auto* ecs = m_engine->getECSManager();
-	if (!ecs) {
+	if (!ecs || !openDocument("pendulum.rig")) {
 		return false;
 	}
-	using rigkit::ecs::CRigidbody;
-	using rigkit::ecs::CSimShape;
-
-	ecs->addComponent(ecs->createEntity("jolt-world"), rigkit::ecs::CSimWorld{});
-
-	auto makeBody = [&](const char* name, glm::vec3 at, glm::vec3 half, CRigidbody::BodyType type) {
-		const entt::entity e = ecs->createEntity(name);
-		CTransform xf;
-		xf.position = at;
-		ecs->addComponent(e, xf);
-		CRigidbody rb;
-		rb.bodyType = type;
-		ecs->addComponent(e, rb);
-		CSimShape shape;
-		shape.kind = CSimShape::Kind::Box;
-		shape.halfExtents = half;
-		ecs->addComponent(e, shape);
-		return e;
-	};
-
-	// Hinge pair: a static post and a bar that swings down about the post's top.
-	const entt::entity post =
-		makeBody("jolt-post", {0.f, 5.f, 0.f}, {0.1f, 0.1f, 0.1f}, CRigidbody::BodyType::Static);
-	const entt::entity bar =
-		makeBody("jolt-bar", {0.5f, 5.f, 0.f}, {0.5f, 0.05f, 0.05f}, CRigidbody::BodyType::Dynamic);
-	{
-		CSimJoint j;
-		j.kind = CSimJoint::Kind::Hinge;
-		j.a = bar;
-		j.b = post;
-		j.axis = {0.f, 0.f, 1.f};
-		j.anchor = {-0.5f, 0.f, 0.f};
-		j.hasMin = true;
-		j.min = -90.f;
-		j.hasMax = true;
-		j.max = 0.f;
-		ecs->addComponent(ecs->createEntity("jolt-hinge"), j);
+	if (bodyTypeOf(*ecs, "bar") != rigkit::ecs::CRigidbody::BodyType::Dynamic ||
+		bodyTypeOf(*ecs, "post") != rigkit::ecs::CRigidbody::BodyType::Static) {
+		spdlog::error("joints smoke: rig.sim.rigidbody bodyType did not load");
+		return false;
 	}
-
-	// Slider pair: a static rail and a block that falls to the travel stop.
-	const entt::entity rail =
-		makeBody("jolt-rail", {3.f, 5.f, 0.f}, {0.1f, 0.1f, 0.1f}, CRigidbody::BodyType::Static);
-	const entt::entity block =
-		makeBody("jolt-block", {3.f, 5.f, 0.f}, {0.1f, 0.1f, 0.1f}, CRigidbody::BodyType::Dynamic);
-	{
-		CSimJoint j;
-		j.kind = CSimJoint::Kind::Slider;
-		j.a = block;
-		j.b = rail;
-		j.axis = {0.f, 1.f, 0.f};
-		j.hasMin = true;
-		j.min = -0.5f;
-		j.hasMax = true;
-		j.max = 0.f;
-		ecs->addComponent(ecs->createEntity("jolt-slide"), j);
+	const auto* hinge = jointNamed(*ecs, "pivot");
+	const auto* slide = jointNamed(*ecs, "slide");
+	const entt::entity bar = bodyNamed(*ecs, "bar");
+	const entt::entity block = bodyNamed(*ecs, "block");
+	if (!hinge || !slide || bar == entt::null || block == entt::null) {
+		return false;
 	}
 
 	for (int i = 0; i < 180; ++i) {
 		ecs->updateSystems(kDt);
 	}
 
-	const entt::entity hingeEntity = ecs->findEntity("jolt-hinge");
-	const entt::entity slideEntity = ecs->findEntity("jolt-slide");
-	const float angle = ecs->getComponent<CSimJoint>(hingeEntity).position;
-	const float travel = ecs->getComponent<CSimJoint>(slideEntity).position;
+	const float angle = hinge->position;
+	const float travel = slide->position;
 	const glm::vec3 barAt = ecs->getComponent<CTransform>(bar).position;
 	const glm::vec3 blockAt = ecs->getComponent<CTransform>(block).position;
 	spdlog::info("joints smoke: jolt hinge {:.1f} deg, slider {:.3f}, bar y {:.3f}, block y {:.3f}",
@@ -393,7 +364,6 @@ bool JointsApp::runJoltSmoke() {
 	}
 	return true;
 }
-
 void JointsApp::updateOrbitNav() {
 	auto* ecs = m_engine ? m_engine->getECSManager() : nullptr;
 	GLFWwindow* win = m_engine ? m_engine->getWindow() : nullptr;

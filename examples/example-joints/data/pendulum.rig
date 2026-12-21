@@ -1,0 +1,56 @@
+{
+  "rig": "2.0.0",
+  "document": { "title": "Joints demo pendulum and slider (simulated)" },
+  "entities": [
+    {
+      "id": "post",
+      "components": {
+        "rig.meta.named": { "name": "post", "stableId": "post" },
+        "rig.spatial.transform": { "position": [0, 5, 0] },
+        "rig.sim.rigidbody": { "bodyType": "static" },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.1, 0.1, 0.1] }
+      }
+    },
+    {
+      "id": "bar",
+      "components": {
+        "rig.meta.named": { "name": "bar", "stableId": "bar" },
+        "rig.spatial.transform": { "position": [0.5, 5, 0] },
+        "rig.sim.rigidbody": { "bodyType": "dynamic", "mass": 1 },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.5, 0.05, 0.05] }
+      }
+    },
+    {
+      "id": "rail",
+      "components": {
+        "rig.meta.named": { "name": "rail", "stableId": "rail" },
+        "rig.spatial.transform": { "position": [3, 5, 0] },
+        "rig.sim.rigidbody": { "bodyType": "static" },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.1, 0.1, 0.1] }
+      }
+    },
+    {
+      "id": "block",
+      "components": {
+        "rig.meta.named": { "name": "block", "stableId": "block" },
+        "rig.spatial.transform": { "position": [3, 5, 0] },
+        "rig.sim.rigidbody": { "bodyType": "dynamic", "mass": 1 },
+        "rig.sim.collider": { "kind": "box", "halfExtents": [0.1, 0.1, 0.1] }
+      }
+    },
+    {
+      "id": "pivot",
+      "components": {
+        "rig.meta.named": { "name": "pivot", "stableId": "pivot" },
+        "rig.sim.joint": { "kind": "hinge", "a": "bar", "b": "post", "axis": [0, 0, 1], "anchorA": [-0.5, 0, 0], "min": -90, "max": 0, "position": 0 }
+      }
+    },
+    {
+      "id": "slide",
+      "components": {
+        "rig.meta.named": { "name": "slide", "stableId": "slide" },
+        "rig.sim.joint": { "kind": "slider", "a": "block", "b": "rail", "axis": [0, 1, 0], "min": -0.5, "max": 0, "position": 0 }
+      }
+    }
+  ]
+}
