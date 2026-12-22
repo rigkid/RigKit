@@ -121,13 +121,29 @@ def has_version(src):
     return False
 
 
+VULKAN_VERSION_RE = re.compile(r"^#version\s+4\d\d(\s+core)?\s*$")
+
+
+def is_vulkan_glsl(src):
+    """Verbatim `#version 4xx` files are Vulkan GLSL (baked by cmake/RigKitSpirv.cmake)."""
+    for line in src.splitlines():
+        s = line.strip()
+        if not s or s.startswith("//"):
+            continue
+        return bool(VULKAN_VERSION_RE.match(s))
+    return False
+
+
 def check_source(tmp_dir, label, stage, src):
     ext = ".frag" if stage == "frag" else ".vert"
     p = os.path.join(tmp_dir, "check" + ext)
     with open(p, "w", encoding="utf-8", newline="\n") as f:
         f.write(src)
+    cmd = [glslang, "-S", stage, p]
+    if is_vulkan_glsl(src):
+        cmd.insert(1, "-V")  # Vulkan semantics: push constants, locations, no loose uniforms
     res = subprocess.run(
-        [glslang, "-S", stage, p],
+        cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -165,6 +181,8 @@ with tempfile.TemporaryDirectory() as tmp_dir:
             if "common" in norm_parts:
                 continue
             for fn in sorted(filenames):
+                if fn.endswith(".spv"):
+                    continue  # baked binaries sit next to their .glsl
                 full = os.path.join(dirpath, fn)
                 rel = os.path.relpath(full, root).replace("\\", "/")
                 try:
@@ -210,5 +228,5 @@ if failed > 0:
     print(f"ERROR: check-shaders failed ({failed} failed, {passed} passed)", file=sys.stderr)
     sys.exit(1)
 
-print(f"OK: check-shaders ({passed} ES100+GL330 shader checks passed)")
+print(f"OK: check-shaders ({passed} ES100+GL330+Vulkan shader checks passed)")
 PY

@@ -61,7 +61,7 @@ CMake usually finds the SDK via `find_package(Vulkan)` when `VULKAN_SDK` is set 
 
 `packs/rigVulkan/CMakeLists.txt` calls `find_package(Vulkan)`. With `VULKAN_SDK` set (or LunarG defaults), it defines `RIGKIT_HAS_VULKAN` and links `Vulkan::Vulkan`. Optional `-DRIGVULKAN_REQUIRE_SDK=ON` fails configure if the SDK is missing.
 
-SPIR-V bake: [`cmake/RigKitSpirv.cmake`](../cmake/RigKitSpirv.cmake) (`rigkit_compile_spirv`) turns pack `.glsl` into sibling `.spv` next to the exe. `ShaderLibrary::loadPass` fills `ShaderSource::spirvVert` / `spirvFrag`. Committed `.spv` under `packs/rigVulkan/data/shaders/rigVulkan/` ship as a fallback when `glslangValidator` is missing.
+SPIR-V bake: [`cmake/RigKitSpirv.cmake`](../cmake/RigKitSpirv.cmake) (`rigkit_register_spirv` in the pack, `rigkit_bake_pack_spirv` called by `add_rigkit_application`) bakes each linked pack's Vulkan GLSL (`#version 4xx`) into `.spv` at the same path under `<exe>/data/`. Portable ES 1.00 / GL 3.30 sources are not baked. `ShaderLibrary::loadPass` fills `ShaderSource::spirvVert` / `spirvFrag`. Committed `.spv` under `packs/rigVulkan/data/shaders/rigVulkan/` ship as a fallback when `glslangValidator` is missing.
 
 `--smoke` gate (`example-vulkan`): VkDevice ready, SPIR-V load, PLY point draw via **rigSplat**, then present through **rigGL** (`downloadTarget`, then `uploadTexture`, then `blitToScreen`). Native Vulkan swapchain present is later.
 

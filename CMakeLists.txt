@@ -185,6 +185,7 @@ endif()
 add_custom_target(rigkit_library_built ALL DEPENDS rigkit rigkit_core)
 
 include(${RIGKIT_ROOT}/cmake/RigKitPacks.cmake)
+include(${RIGKIT_ROOT}/cmake/RigKitSpirv.cmake)
 
 # add_rigkit_application(SOURCE_DIR <dir>)
 # <dir> must contain app.json and *.cpp sources. Called from examples/<name>/
@@ -456,6 +457,10 @@ function(add_rigkit_application)
 			endif()
 		endif()
 	endforeach()
+
+	# Bake Vulkan GLSL that linked packs registered (rigkit_register_spirv) into .spv next to
+	# the exe. After the pack data/ deploy above, so a fresh bake wins over the committed .spv.
+	rigkit_bake_pack_spirv(${_sanitized_name} ${APP_PACK_LIBS})
 
 	if(RIGKIT_USE_ANGLE)
 		rigkit_deploy_angle_runtime(${_sanitized_name})
