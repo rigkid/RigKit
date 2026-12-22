@@ -72,7 +72,10 @@ def _skip_string(text, i):
 
 
 def _read_decl(text, i):
-    """Read one statement. Return (text, index after terminator, '{' or ';')."""
+    """Read one statement. Return (text, index after terminator, '{', ';' or '}').
+
+    A '}' terminator is not consumed: it closes a scope (an enumerator list has no ';').
+    """
     start = i
     n = len(text)
     paren = angle = bracket = 0
@@ -105,6 +108,10 @@ def _read_decl(text, i):
             return text[start:i], i, "{"
         elif ch == ";" and paren == 0 and angle == 0 and bracket == 0:
             return text[start:i], i + 1, ";"
+        elif ch == "}" and paren == 0 and bracket == 0:
+            # An enumerator list has no ; before its closing brace. Stop here and leave the
+            # brace for the caller's scope stack, or the enum swallows its own end.
+            return text[start:i], i, "}"
         i += 1
     return text[start:], n, ";"
 
