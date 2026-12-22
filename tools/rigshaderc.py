@@ -23,6 +23,12 @@ JSON lists every uniform with its std140 offset, the sampler bindings, and the a
 varying locations, so a backend can set uniforms by name. Offsets are checked against
 glslang's own reflection, so a packer bug fails the bake instead of corrupting a draw.
 
+There is no Y flip in the output. The vertex shaders keep GL clip-space math and a generated
+fullscreen vertex shader keeps `vUv` = 0 at clip y = -1, so a pass moves rows in memory order
+exactly as in GL. Which edge is v=0 is metadata on the texture, `rigkit::TextureYOrigin`
+(src/rendering/TextureYOrigin.h), not something a shader or this tool changes. Mesh UVs follow
+the RigWorks rule (bottom-left origin; a top-left host converts v' = 1 - v at import).
+
 Only the default variant is baked. `ShaderLoadOptions::extraDefines` variants are runtime
 text and have no `.spv`. Does not touch verbatim `#version` files; cmake handles those.
 Needs Python 3.8+ and glslangValidator (Vulkan SDK or PATH).
