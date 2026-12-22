@@ -67,7 +67,9 @@ ESP keeps SUDE + POD; author UI is **web** over the same document ([example-esp3
 
 `IRenderer` is the swappable Draw backend. Font packs attach through that seam (`ITextBackend`), not through `OpenGLRenderer*`. Install the backend on `IRenderer` (default no-op) or on `MRendering` so a second present does not force a font-pack rewrite. `Graphics` is the artist façade over `IRenderer`, not a second backend.
 
-The main renderer is hot-swappable. A pack, UI or key handler calls `MRendering::requestMainRenderer(type)`; the engine applies it between frames (`applyPendingRenderer`, before the clear), so a renderer is never torn down mid-frame. A failed swap keeps the old renderer. Anything holding a raw `IRenderer*` (a `Graphics`, a font pack) re-points from `MRendering::onRendererChanged`, as `rigVarFont` does for its text backend.
+Renderers are registered by string id (`RendererId`, case-insensitive), not an enum, so a pack adds one without editing the host. The host names only its own default, `kRendererOpenGL` (`"opengl"`); each pack publishes its own constant (`kRendererBlend2D`). To add a renderer: implement `IRenderer` (return your id from `getId()`), call `RendererRegistry::instance().registerFactory(id, factory)` from the pack `init`, and `unregisterFactory(id)` from `cleanup`. `availableRendererIds()` lists what is registered.
+
+The main renderer is hot-swappable. A pack, UI or key handler calls `MRendering::requestMainRenderer(id)`; the engine applies it between frames (`applyPendingRenderer`, before the clear), so a renderer is never torn down mid-frame. A failed swap keeps the old renderer. Anything holding a raw `IRenderer*` (a `Graphics`, a font pack) re-points from `MRendering::onRendererChanged`, as `rigVarFont` does for its text backend. Retained draw state (matrix stack, gradient, font, open path) is not carried across a swap.
 
 ## Unknown apps attach as data
 
