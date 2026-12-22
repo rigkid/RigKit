@@ -1,0 +1,103 @@
+{
+  "rig": "2.0.0",
+  "document": {
+    "title": "SW hinge arm (hand mates)"
+  },
+  "entities": [
+    {
+      "id": "world",
+      "components": {
+        "rig.meta.named": {
+          "name": "World",
+          "stableId": "world"
+        },
+        "rig.spatial.vertex": {},
+        "rig.spatial.frame": {
+          "space": "3d",
+          "unit": "m",
+          "handedness": "right",
+          "up": "+y",
+          "forward": "-z",
+          "frontFace": "ccw"
+        }
+      }
+    },
+    {
+      "id": "base",
+      "components": {
+        "rig.meta.named": {
+          "name": "base_link",
+          "stableId": "base"
+        },
+        "rig.spatial.relationship": {
+          "parent": "world"
+        },
+        "rig.spatial.transform": {
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rig.sim.articulation": {
+          "fixedBase": true
+        },
+        "rig.sim.rigidbody": {
+          "bodyType": "static"
+        },
+        "rig.media.asset_ref": {
+          "kind": "model",
+          "path": "meshes/base.glb"
+        }
+      }
+    },
+    {
+      "id": "arm",
+      "components": {
+        "rig.meta.named": {
+          "name": "arm_link",
+          "stableId": "arm"
+        },
+        "rig.spatial.relationship": {
+          "parent": "base"
+        },
+        "rig.spatial.transform": {
+          "position": [
+            0,
+            0.3,
+            0
+          ]
+        },
+        "rig.sim.rigidbody": {
+          "bodyType": "kinematic"
+        },
+        "rig.media.asset_ref": {
+          "kind": "model",
+          "path": "meshes/arm.glb"
+        }
+      }
+    },
+    {
+      "id": "shoulder",
+      "components": {
+        "rig.meta.named": {
+          "name": "shoulder",
+          "stableId": "shoulder"
+        },
+        "rig.sim.joint": {
+          "kind": "hinge",
+          "a": "arm",
+          "b": "base",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "min": -90,
+          "max": 90,
+          "position": 0
+        }
+      }
+    }
+  ]
+}

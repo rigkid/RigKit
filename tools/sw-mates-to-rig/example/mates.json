@@ -1,0 +1,37 @@
+{
+  "title": "SW hinge arm (hand mates)",
+  "unit": "m",
+  "up": "+y",
+  "forward": "-z",
+  "bodies": [
+    {
+      "id": "base",
+      "name": "base_link",
+      "parent": "world",
+      "position": [0, 0, 0],
+      "mesh": "meshes/base.glb",
+      "fixed": true
+    },
+    {
+      "id": "arm",
+      "name": "arm_link",
+      "parent": "base",
+      "position": [0, 0.3, 0],
+      "mesh": "meshes/arm.glb",
+      "mass": 0.8
+    }
+  ],
+  "joints": [
+    {
+      "id": "shoulder",
+      "name": "shoulder",
+      "kind": "hinge",
+      "a": "arm",
+      "b": "base",
+      "axis": [0, 1, 0],
+      "min": -90,
+      "max": 90,
+      "position": 0
+    }
+  ]
+}
