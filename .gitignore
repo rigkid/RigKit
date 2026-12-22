@@ -49,6 +49,8 @@ _deps/
 # Runtime / user state
 assets/user/workspaces/imgui.ini
 assets/user/workspaces/current.json
+# Apps run from the repo root write settings here; shipped data deploys next to the exe.
+/data/
 
 # Logs (spdlog runtime output, local debug redirects)
 *.log
