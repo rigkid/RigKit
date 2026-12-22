@@ -90,6 +90,14 @@ class ProgramTest(unittest.TestCase):
         self.assertFalse(p.frag.fullscreen)  # the vertex shader passes no vUv: drawn raw
         self.assertEqual(p.attribs, [{"name": "aPos", "type": "vec2", "location": 0}])
 
+    def test_vertex_clip_z_is_remapped_to_vulkan_range(self):
+        vert = stage("vert", "RIG_IN vec2 aPos;\nuniform mat4 uMvp;\nvoid main() { gl_Position = uMvp * vec4(aPos, 0.0, 1.0); }\n")
+        p = rs.Program("x/p", stage("frag", "void main() {}\n"), vert)
+        text = p.source(p.vert)
+        self.assertIn("void rigUserMain()", text)
+        self.assertIn("gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;", text)
+        self.assertNotIn("rigUserMain", rs._FULLSCREEN_VERT)
+
     def test_same_uniform_with_two_types_is_refused(self):
         vert = stage("vert", "uniform float uT;\nvoid main() {}\n")
         frag = stage("frag", "uniform int uT;\nvoid main() {}\n")

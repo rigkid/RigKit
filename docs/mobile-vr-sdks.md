@@ -63,7 +63,7 @@ CMake usually finds the SDK via `find_package(Vulkan)` when `VULKAN_SDK` is set 
 
 SPIR-V bake: [`cmake/RigKitSpirv.cmake`](../cmake/RigKitSpirv.cmake) (`rigkit_register_spirv` in the pack, `rigkit_bake_pack_spirv` called by `add_rigkit_application`) bakes each linked pack's Vulkan GLSL (`#version 4xx`) into `.spv` at the same path under `<exe>/data/`. Portable ES 1.00 / GL 3.30 sources are translated and baked by [`tools/rigshaderc.py`](../tools/rigshaderc.py) into `<id>.vert.spv`, `<id>.frag.spv` and a `<id>.vk.json` layout manifest (uniform offsets, sampler bindings, attribute locations). `ShaderLibrary::loadPass` fills `ShaderSource::spirvVert` / `spirvFrag`. Committed `.spv` under `packs/rigVulkan/data/shaders/rigVulkan/` ship as a fallback when `glslangValidator` is missing.
 
-`--smoke` gate (`example-vulkan`): VkDevice ready, SPIR-V load, PLY point draw via **rigSplat**, then present through **rigGL** (`downloadTarget`, then `uploadTexture`, then `blitToScreen`). Native Vulkan swapchain present is later.
+`--smoke` gate (`example-vulkan`): VkDevice ready, baked-pass checks with pixel readback (`rigGL/blit`, `rigVulkan/point` as geometry pass and retained draw), a swapchain `blitToScreen` on a hidden window, then the app frame presented through **rigGL** (`downloadTarget`, then `uploadTexture`, then `blitToScreen`).
 
 ```bash
 # Windows example — adjust the version folder to your install

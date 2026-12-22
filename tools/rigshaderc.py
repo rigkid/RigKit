@@ -25,7 +25,9 @@ glslang's own reflection, so a packer bug fails the bake instead of corrupting a
 
 There is no Y flip in the output. The vertex shaders keep GL clip-space math and a generated
 fullscreen vertex shader keeps `vUv` = 0 at clip y = -1, so a pass moves rows in memory order
-exactly as in GL. Which edge is v=0 is metadata on the texture, `rigkit::TextureYOrigin`
+exactly as in GL (a leaf keeps the viewport positive and flips triangle winding instead). User
+vertex shaders get a wrapper that remaps clip z from GL's [-w, w] to Vulkan's [0, w]. Which edge
+is v=0 is metadata on the texture, `rigkit::TextureYOrigin`
 (src/rendering/TextureYOrigin.h), not something a shader or this tool changes. Mesh UVs follow
 the RigWorks rule (bottom-left origin; a top-left host converts v' = 1 - v at import).
 
@@ -354,6 +356,17 @@ class Program:
                 text += line + "\n"
         text = re.sub(r"\bgl_VertexID\b", "gl_VertexIndex", text)
         text = re.sub(r"\bgl_InstanceID\b", "gl_InstanceIndex", text)
+        if stage.kind == "vert":
+            # GL clips z to [-w, w], Vulkan to [0, w]. Remap after the user's main so GL-style
+            # projection matrices keep working and depth ordering is unchanged.
+            text, renamed = re.subn(r"\bvoid\s+main\s*\(\s*\)", "void rigUserMain()", text, count=1)
+            if renamed:
+                text += (
+                    "\nvoid main() {\n"
+                    "\trigUserMain();\n"
+                    "\tgl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;\n"
+                    "}\n"
+                )
         return text
 
     def manifest(self):
