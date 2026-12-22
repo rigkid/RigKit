@@ -426,6 +426,13 @@ void RigKitEngine::run() {
 		glfwPollEvents();
 		m_app->rigUpdate(m_deltaTime);
 
+		// Hot-swap the main renderer between frames: never inside beginFrame/endFrame.
+		if (m_renderingManager && m_renderingManager->hasPendingRenderer()) {
+			int designW = 0, designH = 0, fbW = 0, fbH = 0;
+			getPresentSize(designW, designH, fbW, fbH);
+			m_renderingManager->applyPendingRenderer(designW, designH, fbW, fbH);
+		}
+
 		// Clear through the main present path (not a raw GL call beside IRenderer).
 		if (m_renderingManager) {
 			if (auto main = m_renderingManager->getMainRenderer()) {

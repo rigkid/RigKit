@@ -67,6 +67,8 @@ ESP keeps SUDE + POD; author UI is **web** over the same document ([example-esp3
 
 `IRenderer` is the swappable Draw backend. Font packs attach through that seam (`ITextBackend`), not through `OpenGLRenderer*`. Install the backend on `IRenderer` (default no-op) or on `MRendering` so a second present does not force a font-pack rewrite. `Graphics` is the artist façade over `IRenderer`, not a second backend.
 
+The main renderer is hot-swappable. A pack, UI or key handler calls `MRendering::requestMainRenderer(type)`; the engine applies it between frames (`applyPendingRenderer`, before the clear), so a renderer is never torn down mid-frame. A failed swap keeps the old renderer. Anything holding a raw `IRenderer*` (a `Graphics`, a font pack) re-points from `MRendering::onRendererChanged`, as `rigVarFont` does for its text backend.
+
 ## Unknown apps attach as data
 
 A later tool is a document plus a pack, not a new host interface.
