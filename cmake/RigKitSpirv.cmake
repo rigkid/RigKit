@@ -9,10 +9,14 @@
 # the `.spv` next to the exe at the same path as the pack's `data/` tree. `ShaderLibrary` loads
 # `<id>.vert.spv` / `<id>.frag.spv` into ShaderSource::spirvVert / spirvFrag.
 #
-# Which files count: a `*.vert.glsl` / `*.frag.glsl` whose first code line is `#version 4xx`
-# (Vulkan GLSL: `layout(location=..)`, push constants, no loose uniforms). Portable files
-# without `#version` are the ES 1.00 / GL 3.30 sources for rigGL and are never baked here;
-# they have no Vulkan descriptor layout yet.
+# Two kinds of source are baked:
+#   * Vulkan GLSL: a `*.vert.glsl` / `*.frag.glsl` whose first code line is `#version 4xx`
+#     (`layout(location=..)`, push constants, no loose uniforms). Compiled as written.
+#   * Portable GLSL: the ES 1.00 / GL 3.30 sources of rigGL (no `#version`, `RIG_IN` prelude).
+#     `tools/rigshaderc.py` rewrites each program to Vulkan (one std140 uniform block, numbered
+#     bindings and locations), compiles it, and writes `<id>.vert.spv`, `<id>.frag.spv` and a
+#     `<id>.vk.json` layout manifest. Done for every app that links a pack registered with
+#     PORTABLE (rigVulkan), over all linked packs.
 #
 # Without glslangValidator the bake is skipped and the `.spv` committed next to the `.glsl`
 # in the pack's data/ is deployed as before.
@@ -41,16 +45,21 @@ function(rigkit_spirv_is_vulkan_glsl file out_var)
 	endforeach()
 endfunction()
 
-# rigkit_register_spirv(<pack_target> SHADER_DIR <abs dir> [DATA_ROOT <abs dir>])
+# rigkit_register_spirv(<pack_target> SHADER_DIR <abs dir> [DATA_ROOT <abs dir>] [PORTABLE])
 #
-# Mark the Vulkan GLSL under SHADER_DIR for the app-side bake. DATA_ROOT is the pack's data/
+# Mark the Vulkan GLSL under SHADER_DIR for the app-side bake. PORTABLE says this pack is a
+# SPIR-V consumer (rigVulkan): every app that links it also gets the portable shaders of all
+# its linked packs baked for Vulkan by tools/rigshaderc.py. DATA_ROOT is the pack's data/
 # folder (default: the parent of the `shaders` directory that contains SHADER_DIR). Call from
 # the pack's CMakeLists after the target exists. Does nothing when no file qualifies.
 function(rigkit_register_spirv pack_target)
-	cmake_parse_arguments(RS "" "SHADER_DIR;DATA_ROOT" "" ${ARGN})
+	cmake_parse_arguments(RS "PORTABLE" "SHADER_DIR;DATA_ROOT" "" ${ARGN})
 	if(NOT TARGET ${pack_target} OR NOT RS_SHADER_DIR)
 		message(WARNING "[RigKitSpirv] rigkit_register_spirv needs a target and SHADER_DIR")
 		return()
+	endif()
+	if(RS_PORTABLE)
+		set_property(TARGET ${pack_target} PROPERTY RIGKIT_SPIRV_PORTABLE TRUE)
 	endif()
 	if(NOT RS_DATA_ROOT)
 		set(_probe "${RS_SHADER_DIR}")
@@ -191,6 +200,7 @@ endfunction()
 # Bake what each pack registered with rigkit_register_spirv. Called by add_rigkit_application
 # after the pack data/ folders are deployed, so a fresh bake replaces the committed `.spv`.
 function(rigkit_bake_pack_spirv app_target)
+	set(_wants_portable FALSE)
 	foreach(_pack IN LISTS ARGN)
 		if(NOT TARGET ${_pack})
 			continue()
@@ -200,5 +210,78 @@ function(rigkit_bake_pack_spirv app_target)
 		if(_shaders AND _root)
 			rigkit_compile_spirv(${app_target} SHADERS ${_shaders} ROOT "${_root}")
 		endif()
+		get_target_property(_portable ${_pack} RIGKIT_SPIRV_PORTABLE)
+		if(_portable)
+			set(_wants_portable TRUE)
+		endif()
 	endforeach()
+	if(_wants_portable)
+		rigkit_bake_portable_spirv(${app_target} ${ARGN})
+	endif()
+endfunction()
+
+# rigkit_bake_portable_spirv(<app_target> <pack targets...>)
+#
+# Run tools/rigshaderc.py over the data/shaders of each pack and deploy the result under
+# <exe>/data. One build step per pack; it reruns when any of that pack's .glsl changes.
+function(rigkit_bake_portable_spirv app_target)
+	find_package(Python3 QUIET COMPONENTS Interpreter)
+	find_program(_glslang NAMES glslangValidator
+		HINTS "$ENV{VULKAN_SDK}/Bin" "$ENV{VULKAN_SDK}/bin" "C:/VulkanSDK/*/Bin")
+	if(NOT Python3_Interpreter_FOUND OR NOT _glslang)
+		message(STATUS "[RigKitSpirv] Python 3 or glslangValidator missing - portable shaders not baked for ${app_target}")
+		return()
+	endif()
+	if(NOT DEFINED RIGKIT_ROOT)
+		return()
+	endif()
+
+	set(_tool "${RIGKIT_ROOT}/tools/rigshaderc.py")
+	set(_include_args "")
+	foreach(_pack IN LISTS ARGN)
+		if(EXISTS "${RIGKIT_ROOT}/packs/${_pack}/data/shaders")
+			list(APPEND _include_args --include-root "${RIGKIT_ROOT}/packs/${_pack}/data/shaders")
+		endif()
+	endforeach()
+
+	set(_stamps "")
+	set(_deploy "")
+	foreach(_pack IN LISTS ARGN)
+		set(_data "${RIGKIT_ROOT}/packs/${_pack}/data")
+		if(NOT EXISTS "${_data}/shaders")
+			continue()
+		endif()
+		file(GLOB_RECURSE _glsl CONFIGURE_DEPENDS "${_data}/shaders/*.glsl")
+		if(NOT _glsl)
+			continue()
+		endif()
+		set(_out "${CMAKE_BINARY_DIR}/spirv/${app_target}/portable/${_pack}")
+		set(_stamp "${_out}/bake.stamp")
+		add_custom_command(
+			OUTPUT "${_stamp}"
+			COMMAND ${CMAKE_COMMAND} -E make_directory "${_out}/data"
+			COMMAND "${Python3_EXECUTABLE}" "${_tool}" bake
+				--data-root "${_data}" ${_include_args}
+				--glslang "${_glslang}"
+				--out "${_out}/data" --stamp "${_stamp}"
+			DEPENDS ${_glsl} "${_tool}"
+			COMMENT "[RigKitSpirv] ${_pack}: portable GLSL -> Vulkan SPIR-V"
+			VERBATIM
+		)
+		list(APPEND _stamps "${_stamp}")
+		list(APPEND _deploy
+			COMMAND ${CMAKE_COMMAND} -E copy_directory "${_out}/data"
+				"$<TARGET_FILE_DIR:${app_target}>/data")
+	endforeach()
+	if(NOT _stamps)
+		return()
+	endif()
+
+	add_custom_target(${app_target}_spirv_portable DEPENDS ${_stamps})
+	add_dependencies(${app_target} ${app_target}_spirv_portable)
+	add_custom_command(TARGET ${app_target} POST_BUILD
+		${_deploy}
+		COMMENT "[RigKitSpirv] deploy portable .spv and .vk.json next to ${app_target}"
+		VERBATIM
+	)
 endfunction()

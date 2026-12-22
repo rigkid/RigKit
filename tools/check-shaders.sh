@@ -29,8 +29,6 @@ import tempfile
 root = sys.argv[1]
 glslang = "glslangValidator"
 
-INCLUDE_RE = re.compile(r'^\s*#include\s+"([^"]+)"\s*$')
-
 FULLSCREEN_FRAG_ES = (
     "#version 100\n"
     "#define RIG_GLES 1\n"
@@ -91,47 +89,9 @@ RAW_VERT_GL = (
 )
 
 
-def expand_includes(path, search_roots, depth=0):
-    if depth > 16:
-        raise RuntimeError(f"include depth exceeded: {path}")
-    with open(path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
-    out = []
-    cur_dir = os.path.dirname(path)
-    for line in lines:
-        m = INCLUDE_RE.match(line)
-        if not m:
-            out.append(line)
-            continue
-        inc = m.group(1)
-        candidates = [os.path.join(cur_dir, inc)] + [os.path.join(r, inc) for r in search_roots]
-        target = next((c for c in candidates if os.path.isfile(c)), None)
-        if target is None:
-            raise RuntimeError(f"missing #include \"{inc}\" in {path}")
-        out.append(expand_includes(target, search_roots, depth + 1))
-    return "".join(out)
-
-
-def has_version(src):
-    for line in src.splitlines():
-        s = line.strip()
-        if not s or s.startswith("//"):
-            continue
-        return s.startswith("#version")
-    return False
-
-
-VULKAN_VERSION_RE = re.compile(r"^#version\s+4\d\d(\s+core)?\s*$")
-
-
-def is_vulkan_glsl(src):
-    """Verbatim `#version 4xx` files are Vulkan GLSL (baked by cmake/RigKitSpirv.cmake)."""
-    for line in src.splitlines():
-        s = line.strip()
-        if not s or s.startswith("//"):
-            continue
-        return bool(VULKAN_VERSION_RE.match(s))
-    return False
+# Include expansion and the #version tests are shared with the SPIR-V bake (tools/rigshaderc.py).
+sys.path.insert(0, os.path.join(root, "tools"))
+from rigshaderc import expand_includes, has_version, is_vulkan_glsl  # noqa: E402
 
 
 def check_source(tmp_dir, label, stage, src):
@@ -224,9 +184,30 @@ with tempfile.TemporaryDirectory() as tmp_dir:
                     passed += int(ok)
                     failed += int(not ok)
 
+# Portable shaders must also translate to Vulkan GLSL (tools/rigshaderc.py): every program
+# compiles with glslang -V, validates with spirv-val when present, and its std140 layout
+# matches glslang's reflection.
+vulkan_programs = 0
+include_args = [arg for sr in shader_roots for arg in ("--include-root", sr)]
+for sr in shader_roots:
+    res = subprocess.run(
+        [sys.executable, os.path.join(root, "tools", "rigshaderc.py"), "check",
+         "--data-root", os.path.dirname(sr)] + include_args,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    if res.returncode != 0:
+        print(res.stderr.strip(), file=sys.stderr)
+        failed += max(1, res.stderr.count("FAIL ["))
+    m = re.search(r"checked (\d+) program", res.stdout)
+    vulkan_programs += int(m.group(1)) if m else 0
+
 if failed > 0:
     print(f"ERROR: check-shaders failed ({failed} failed, {passed} passed)", file=sys.stderr)
     sys.exit(1)
 
-print(f"OK: check-shaders ({passed} ES100+GL330+Vulkan shader checks passed)")
+print(f"OK: check-shaders ({passed} ES100+GL330 checks, {vulkan_programs} Vulkan programs baked)")
 PY
+
+python3 "$ROOT/tools/test_rigshaderc.py" 2>&1 | tail -n 3
