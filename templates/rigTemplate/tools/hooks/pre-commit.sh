@@ -2,7 +2,8 @@
 #
 # Pack pre-commit: clang-format (SortIncludes) + newline at EOF on staged files.
 # Skips third_party/ and build/. Warns and skips formatting when clang-format is
-# not on PATH.
+# not on PATH. A file with no .clang-format above it is left as written (no LLVM
+# default restyle of a standalone clone).
 # Install from the pack or from the RigKit host:
 #   ./tools/install-hooks.sh
 #
@@ -36,7 +37,7 @@ if [ -n "$has_fmt" ]; then
 		echo "$file" | grep -qE '(^|/)(third_party|build)/' && continue
 		case "$file" in
 			*.c|*.cpp|*.h|*.hpp)
-				clang-format -i "$file"
+				clang-format -i --fallback-style=none "$file"
 				if ! git diff --quiet "$file"; then
 					git add "$file"
 					fmt_changed=1

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install git hooks for this clone.
-# From the RigKit host: host hook + every packs/<name> that is its own git repo.
+# From the RigKit host: host hook + every packs/<name> that is its own git repo (all get
+# tools/hooks/pack-pre-commit.sh, so one hook version covers every pack).
 # From a pack: that pack only (uses tools/hooks/pre-commit.sh if present).
 # Usage: ./tools/install-hooks.sh
 set -euo pipefail
@@ -62,10 +63,9 @@ for pack_json in "$REPO_ROOT"/packs/*/pack.json; do
 		skipped=$((skipped + 1))
 		continue
 	fi
+	# One source of truth: the host's pack hook, not a pack-local copy that may be stale or
+	# carry CRLF from a Windows checkout.
 	src="$PACK_HOOK"
-	if [[ -f "$pack_dir/tools/hooks/pre-commit.sh" ]]; then
-		src="$pack_dir/tools/hooks/pre-commit.sh"
-	fi
 	install_hook "$pack_dir" "$src"
 	installed=$((installed + 1))
 done
