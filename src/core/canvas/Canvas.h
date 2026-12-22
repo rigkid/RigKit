@@ -37,6 +37,14 @@ class Canvas : public ISettings {
 	~Canvas();
 
 	void resize(int width, int height);
+	/**
+	 * @brief Change FBO MSAA after construction; same values as `CanvasSettings::samples`.
+	 * @details Rebuilds the framebuffer and clears it when the value changes, so the
+	 * caller redraws. Does nothing when unchanged. -1 inherits `window().samples`.
+	 */
+	void setSamples(int samples);
+	/** @brief Requested MSAA as set (-1 inherit, 0 off); the GPU may clamp it. */
+	int samples() const { return m_settings.samples; }
 	void clear();
 	void clear(float r, float g, float b, float a = 1.0f);
 

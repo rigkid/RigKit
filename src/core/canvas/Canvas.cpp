@@ -69,6 +69,14 @@ void Canvas::resize(int width, int height) {
 	clear(1.0f, 1.0f, 1.0f, 1.0f);
 }
 
+void Canvas::setSamples(int samples) {
+	if (samples == m_settings.samples) {
+		return;
+	}
+	m_settings.samples = samples;
+	resize(m_width, m_height);
+}
+
 void Canvas::clear() {
 	clear(1.0f, 1.0f, 1.0f, 1.0f);
 }
