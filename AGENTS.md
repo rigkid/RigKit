@@ -205,5 +205,6 @@ If you are an agent whose tool needs its own project-level rule or skill folder 
 | [rigkit-deslop](skills/rigkit-deslop/SKILL.md) | `deslop` / clean AI or migration leftovers; finish vs delete |
 | [rigkit-comments](skills/rigkit-comments/SKILL.md) | Usage first, clear limits, Doxygen; first-party docs (next-year rule; no archaeology) |
 | [rigkit-git-safety](skills/rigkit-git-safety/SKILL.md) | Secrets/PII/copyright checklist before staging, committing, or pushing |
+| [rigkit-patent-flag](skills/rigkit-patent-flag/SKILL.md) | Agent judgment, not a gate: flag our own potentially patentable solutions to the user before they go public |
 
 [`skills/`](skills/) is the one tracked source - same `SKILL.md` convention RigWorks uses and other AI coding tools already read, so pointing a new tool straight at `skills/` (or a custom path setting) needs no setup here. Tools that only auto-discover their own hidden folder (Cursor's `.cursor/skills/`, Claude Code's `.claude/skills/`) need a thin local pointer per skill there - gitignored, not part of this repo; see [Tool-specific folders are local, not shared](#tool-specific-folders-are-local-not-shared).
