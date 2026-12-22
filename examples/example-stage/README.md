@@ -10,7 +10,7 @@ A lit stage: a checkered ground, a double-sided PBR cloth, an orange metal ball 
 
 `--present` opens the window for a few frames and exits non-zero if the surface shader fails to compile or an albedo / HDRI path is missing.
 
-`CSimShape::Box` is reserved in **rigJolt** and is not spawned.
+**rigJolt** builds `CSimShape::Box` too; this example only spawns spheres. For jointed bodies see `examples/example-joints`.
 
 ## Open a Rig document (Blender phase 1)
 

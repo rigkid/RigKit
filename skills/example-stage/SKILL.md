@@ -14,7 +14,7 @@ Read [examples/example-stage/AGENTS.md](../../examples/example-stage/AGENTS.md) 
 Stage is `examples/example-stage`. Compose packs. Do not add a second ECS, renderer, or physics world in the example.
 
 - Present: **rigRender3D** Lambert (smooth or banded). No PBR, IBL, SSAO, shadow maps, or HDR tonemap in this example.
-- Sim: **rigSimComponent** + **rigPhysics** + **rigJolt**. Spheres, planes, cloth. No boxes (`CSimShape::Box` is reserved).
+- Sim: **rigSimComponent** + **rigPhysics** + **rigJolt**. Spheres, planes, cloth. The prefab recipe is a sphere (**rigJolt** also builds `CSimShape::Box`).
 - Import: **rigAssimp**. Gizmo: **rigMeshEdit** (editor target only).
 - Scripts: **rigPython**, `stage` module, `data/play.py` `update(dt)`.
 - App data: `CStagePrefab`, `CStageScript` only.

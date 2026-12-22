@@ -123,6 +123,17 @@ python tools/rigpack.py status examples/oscHost/app.json --strict   # non-zero i
 python tools/rigpack.py status --build examples/svgEditor/build     # RIGKIT_DIR drift for a build tree
 ```
 
+**Clone every catalog pack** (public + private under `packs/`; skips trees that already exist; never touches dirty checkouts):
+
+```bash
+./tools/fetch-all-packs.sh                 # from docs/packs_catalog.md
+./tools/fetch-all-packs.sh --pull          # also ff-only pull clean existing clones
+./tools/fetch-all-packs.sh --public-only   # docs/api/pack-remotes.txt only (same set as docs CI)
+./tools/fetch-all-packs.sh --clone-host ~/src   # clone RigKit + submodules there, then packs
+```
+
+Private remotes need `RIGKIT_CI_TOKEN` or `GITHUB_TOKEN` (same as pack CI). Docs aggregate CI still uses [`tools/fetch-packs-for-docs.sh`](../tools/fetch-packs-for-docs.sh) and public remotes only.
+
 In-tree examples configure with `RIGKIT_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../..` so they always build against this checkout. Sibling product apps should point at the same tree (e.g. `../RigKit`) and run rigpack from that RigKit checkout (`--rigkit` defaults to the tool's own repo).
 
 ## Dual-target packs (Desktop + Pi + ESP32)

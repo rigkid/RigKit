@@ -130,7 +130,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.sensor.lidar` | **rigSensorComponent** - `CSensorLidar` | Lidar scan pattern. Cloud stays host cache. |
 | `rig.sensor.imu` | **rigSensorComponent** - `CSensorImu` | Inertial sample. |
 | `rig.sensor.gnss` | **rigSensorComponent** - `CSensorGnss` | GNSS fix. |
-| `rig.sim.rigidbody` | **rigSimComponent** - `CRigidbody` | `velocity` / `mass` / `drag` / `gravity`. `hasGravity` false omits `gravity` (scene ambient). |
+| `rig.sim.rigidbody` | **rigSimComponent** - `CRigidbody`; codec in **rigPhysics** | `bodyType` (`static` / `dynamic` / `kinematic`) / `velocity` / `mass` / `drag` / `gravity`. `hasGravity` false omits `gravity` (scene ambient). `angularVelocityDegrees`, `inertia`, `angularDrag`, `gravityScale`, `lockRotation`, `canSleep`, `continuous`, and `centerOfMass` are not read. |
 | `rig.sim.particle_emitter` | **rigSimComponent** - `CParticleEmitter`; sim/present **rigParticles** | `rate` / `lifetime` / `maxParticles` / optional `gravity` (`hasGravity` false omits) / `damping` / `startRgba` / `endRgba` / `shape` / `shapeSize` / optional `seed` (`hasSeed` false omits). Host authoring fields travel as `x.rigkit.sim.particle_emitter_ext`. Live particles stay runtime-only on `registry().ctx()`. |
 | `rig.print.material` | **rigPrintComponent** - `CPrintMaterial` | `densityKgM3` and optional barrel zones / grade MVS. |
 | `rig.print.process` | **rigPrintComponent** - `CPrintProcess` | Layer height, line width, speeds, `adaptiveLayers`. |
@@ -207,8 +207,8 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.audio.voice` | One playing asset. No POD yet. |
 | `rig.synth.*` | Oscillator / filter / amplifier / envelope. No POD pack yet; schemas live under RigWorks `synth/`. |
 | `rig.modular.*` | Case / module / port / power / rail. No POD pack yet; schemas live under RigWorks `modular/`. |
-| `rig.sim.collider` | Contact shape. No POD yet. `CSimShape` is the host solver shape. |
-| `rig.sim.joint` | No POD yet. |
+| `rig.sim.collider` | **rigSimComponent** - `CSimShape`; codec in **rigPhysics**. Close: `sphere` / `box` with `radius` / `halfExtents` / `friction` / `restitution`. `capsule` and `mesh` are skipped with a warning; `offset`, `sensor`, `density`, `layer`, `mask`, and combine modes are not read. |
+| `rig.sim.joint` | **rigSimComponent** - `CSimJoint`; codec in **rigPhysics**. Close: `fixed` / `hinge` / `slider` with `a` / `b` / `axis` / `anchorA` / `min` / `max` / `position` / `collideConnected`. `ball` / `distance` / `spring`, `anchorB`, mimic, motors, and `velocity` are not read; the codec skips such a joint with a warning. Solved by **rigJolt** when both bodies carry `CRigidbody` and `CSimShape` and one is `dynamic`; otherwise **rigPhysics** `SJointKinematics` drives the child from `position`. |
 | `rig.sim.character` | No POD yet. |
 | `rig.sim.navmesh` | No POD yet. |
 | `rig.sim.agent` | No POD yet. |
@@ -240,7 +240,7 @@ Every id in the vendored catalog ([schemas/README.md](RigWorks/schemas/README.md
 | `rig.sim.actuator` | No POD yet. |
 | `rig.sim.episode` | No POD yet. |
 | `rig.sim.world` | No POD yet. |
-| `rig.sim.articulation` | No POD yet. |
+| `rig.sim.articulation` | No POD. Put `bodyType` `static` on the root link instead of `fixedBase`. |
 | `rig.sim.domain` | No POD yet. |
 
 ## UI

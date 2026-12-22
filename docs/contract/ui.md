@@ -73,6 +73,7 @@ Findable host / pack window entry points (open the file, do not invent a paralle
 |-------|-----------------|------|
 | Toolbar | `GuiShell::commands().registerToolAction` / `Mui::registerToolAction` | `Mui` tool rail (`panel::kToolbar`) |
 | Shared slot windows | `Mui::registerPanelSlot(panel::kLayers / kProperties / kColor / kBrushes, ...)` | `PanelIds.h` (`rigGui`), `SlotPanel.*` |
+| Resources window | `Mui::registerPanelSlot(panel::kResources, ...)` plus `ResourcesWindow::registerAction` for its menus | `ResourceModel.h` (`rigGui`), `ResourceTable.*`, `ResourcesWindow.*` |
 | Camera View | `registerCameraViewMenu` / `openCameraView` | `CameraViewWindow.*` |
 | Ortho views | existing helpers | `OrthoViewWindow.*` |
 | Host Layers | `Mui::addHostPanel(HostPanel::Layers)` (fallback ECS slot on `panel::kLayers`) | `LayersWindow.*` |
@@ -86,7 +87,7 @@ Domain Layers panels (`VectorLayersPanel`, `PlotterLayersPanel`, `PixelLayersPan
 
 ImGui dock panels in **rigImGui** use canonical IDs from `packs/rigGui/src/PanelIds.h` so display titles can change without breaking saved layouts and packs do not collide:
 
-- **Shared host slot docks** - `panel::kLayers` (`"Layers"`), `panel::kProperties` (`"Properties"`), and `Title###host.<role>` (`panel::kToolbar`, `panel::kBrushes`, `panel::kBrushSettings`, `panel::kColor`, `panel::kLibrary`, `panel::kTools`). Packs register content into them with `Mui::registerPanelSlot(windowName, PanelSlot{...})`; slots carry an optional `contextDomain` matched against `GuiShell::activeContext()`, and host fallback slots (`isFallback = true`) automatically step aside when a domain slot is active.
+- **Shared host slot docks** - `panel::kLayers` (`"Layers"`), `panel::kProperties` (`"Properties"`), and `Title###host.<role>` (`panel::kToolbar`, `panel::kBrushes`, `panel::kBrushSettings`, `panel::kColor`, `panel::kLibrary`, `panel::kResources`, `panel::kTools`). Packs register content into them with `Mui::registerPanelSlot(windowName, PanelSlot{...})`; slots carry an optional `contextDomain` matched against `GuiShell::activeContext()`, and host fallback slots (`isFallback = true`) automatically step aside when a domain slot is active. `panel::kResources` is the Resources window: it lists the document's assets (`CAssetRef` rows, snippets, live inputs) with a status LED; the app builds `ResourceRowDesc` rows and registers its menu entries with `ResourcesWindow::registerAction`, and the row context menu reuses the window's Resource menu.
 - **`Title###doc.<id>`** - open document tabs (`panel::kDocIdPrefix`), listed under View > Windows > Documents. Focusing a document tab calls `Mui::setActiveContext(domain, docId)`.
 - **`Title###<pack>.<panel>`** - domain-only panels owned by one pack (for example `Adjustments###pixelplotter.adjustments`).
 

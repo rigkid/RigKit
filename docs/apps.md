@@ -37,6 +37,7 @@ Examples already in this tree keep the id they have: `minimal`, `oscHost`, `glEd
 | `example-pixelEditor` | Pixel layers, paint, Rig brush packs, PSD IO (`--smoke`) |
 | `example-studio` | Vector + Pixel packs; App > Workspace switches chrome (`--smoke`) |
 | `example-stage` | Stage - 3D scene, materials, Jolt spheres/cloth, glTF prop, Python `stage` API. Editor target plus `example-stage-play` (`--smoke`, `--present`, doctest) |
+| `example-joints` | Open a `.rig` with `rig.sim.joint` entities and drag the axes (kinematic sliders/hinges, Jolt rigid pairs, `--rig=<file>`, `--smoke`) |
 | `example-party` | Third-person party floor: 3D cursor, presents, pull-string poppers, Windows > Models (`--smoke`) |
 | `example-balloonParticles` | Grid floor, orbit camera, yellow crosshair pointer, hold-to-spawn 3D balloons with rope physics and a soft pop per balloon (`--smoke`) |
 

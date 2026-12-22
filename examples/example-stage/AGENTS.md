@@ -33,7 +33,7 @@ Replace `data/env/sky.hdr` with a Poly Haven `.hdr` to change the irradiance. Th
 
 There is no float framebuffer. Point lights are not shadowed. Specular from the HDR is the L2 lobe, not a prefiltered cubemap. Do not add a second present in this example. SSAO is an extra geometry pass plus a half-res fullscreen pass; this scene is small enough for the Pi floor, and a heavy scene should say so.
 
-`CSimShape::Kind::Box` is reserved. **rigJolt** logs and does not build it. Do not spawn boxes.
+**rigJolt** builds `CSimShape::Kind::Box`, but the Stage prefab is a sphere; spawn only what `CStagePrefab` describes.
 
 ## Pose
 
