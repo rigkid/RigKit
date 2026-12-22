@@ -41,9 +41,12 @@ class MRendering : public ISettings {
 	 * @details Safe to call from UI, input or a pack mid-frame: the swap happens in
 	 * `applyPendingRenderer`, which the engine runs before the frame is cleared, so a
 	 * renderer is never torn down between its `beginFrame` and `endFrame`.
-	 * @return false when @p type has no registered factory (nothing is queued).
+	 * @return false when @p id has no registered factory (nothing is queued).
 	 */
-	bool requestMainRenderer(RendererType type);
+	bool requestMainRenderer(const RendererId& id);
+
+	/** @brief True when @p id (any case) is the current main renderer. */
+	bool isMainRenderer(const RendererId& id) const;
 
 	/** @brief True when a requested swap has not been applied yet. */
 	bool hasPendingRenderer() const { return m_hasPending; }
@@ -58,14 +61,14 @@ class MRendering : public ISettings {
 
 	/**
 	 * @brief Replace the main renderer now, keeping the current one when the new one fails.
-	 * @details Creates @p type from `RendererRegistry`, initializes it at the present
+	 * @details Creates @p id from `RendererRegistry`, initializes it at the present
 	 * size, carries the text backend over, publishes it, notifies `onRendererChanged`
 	 * listeners, then shuts the old renderer down. Retained drawing state (matrix stack,
 	 * gradient, font, open path) is not carried: it is per frame, and a frame never
-	 * spans a swap. A no-op returning true when @p type is already the main renderer.
+	 * spans a swap. A no-op returning true when @p id is already the main renderer.
 	 * @return false when the factory is missing or the new renderer fails to initialize.
 	 */
-	bool switchMainRenderer(RendererType type, int designW, int designH, int fbW, int fbH);
+	bool switchMainRenderer(const RendererId& id, int designW, int designH, int fbW, int fbH);
 
 	void cleanup();
 
@@ -77,10 +80,10 @@ class MRendering : public ISettings {
 	std::vector<std::pair<int, RendererChanged>> m_listeners;
 	int m_nextToken = 1;
 	bool m_hasPending = false;
-	RendererType m_pending = RendererType::OpenGL;
+	RendererId m_pending;
 };
 
-RendererType getRendererTypeFromString(const std::string& name);
-std::vector<std::string> getAvailableRendererNames();
+/** @brief Ids of every registered renderer, sorted (`"blend2d"`, `"opengl"`, ...). */
+std::vector<RendererId> availableRendererIds();
 
 } // namespace rigkit

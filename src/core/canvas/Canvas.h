@@ -58,9 +58,9 @@ class Canvas : public ISettings {
 
 	RigKitEngine* getEngine() const { return m_engine; }
 
-	void switchRenderer(RendererType type);
+	void switchRenderer(const RendererId& id);
 	void setRenderer(std::shared_ptr<IRenderer> renderer);
-	RendererType getRendererType() const;
+	RendererId getRendererId() const;
 
 	int getWidth() const { return m_width; }
 	int getHeight() const { return m_height; }

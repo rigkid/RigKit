@@ -228,10 +228,10 @@ void Canvas::initFramebuffer() {
 	glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(prevFbo));
 }
 
-void Canvas::switchRenderer(RendererType type) {
-	auto renderer = createRenderer(type);
+void Canvas::switchRenderer(const RendererId& id) {
+	auto renderer = createRenderer(id);
 	if (!renderer) {
-		spdlog::error("switchRenderer: no factory for renderer type {}", static_cast<int>(type));
+		spdlog::error("switchRenderer: no factory for renderer \"{}\"", id);
 		return;
 	}
 	setRenderer(std::move(renderer));
@@ -250,11 +250,11 @@ void Canvas::setRenderer(std::shared_ptr<IRenderer> renderer) {
 	spdlog::info("Set canvas renderer to: {}", m_ownedRenderer->getName());
 }
 
-RendererType Canvas::getRendererType() const {
+RendererId Canvas::getRendererId() const {
 	if (m_graphics && m_graphics->getRenderer()) {
-		return m_graphics->getRenderer()->getType();
+		return m_graphics->getRenderer()->getId();
 	}
-	return RendererType::OpenGL; // Host default
+	return kRendererOpenGL; // Host default
 }
 
 json Canvas::getSettings() const {

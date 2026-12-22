@@ -42,13 +42,17 @@ void MRendering::removeRendererChanged(int token) {
 					  m_listeners.end());
 }
 
-bool MRendering::requestMainRenderer(RendererType type) {
-	if (!RendererRegistry::instance().has(type)) {
-		spdlog::warn("[MRendering] renderer type {} is not registered; swap not queued",
-					 static_cast<int>(type));
+bool MRendering::isMainRenderer(const RendererId& id) const {
+	return m_mainRenderer &&
+		   normalizeRendererId(m_mainRenderer->getId()) == normalizeRendererId(id);
+}
+
+bool MRendering::requestMainRenderer(const RendererId& id) {
+	if (!RendererRegistry::instance().has(id)) {
+		spdlog::warn("[MRendering] renderer \"{}\" is not registered; swap not queued", id);
 		return false;
 	}
-	m_pending = type;
+	m_pending = normalizeRendererId(id);
 	m_hasPending = true;
 	return true;
 }
@@ -58,19 +62,20 @@ bool MRendering::applyPendingRenderer(int designW, int designH, int fbW, int fbH
 		return false;
 	}
 	m_hasPending = false;
-	if (m_mainRenderer && m_mainRenderer->getType() == m_pending) {
+	if (isMainRenderer(m_pending)) {
 		return false;
 	}
 	return switchMainRenderer(m_pending, designW, designH, fbW, fbH);
 }
 
-bool MRendering::switchMainRenderer(RendererType type, int designW, int designH, int fbW, int fbH) {
-	if (m_mainRenderer && m_mainRenderer->getType() == type) {
+bool MRendering::switchMainRenderer(const RendererId& id, int designW, int designH, int fbW,
+									int fbH) {
+	if (isMainRenderer(id)) {
 		return true;
 	}
-	auto next = createRenderer(type);
+	auto next = createRenderer(id);
 	if (!next) {
-		spdlog::error("[MRendering] no factory for renderer type {}", static_cast<int>(type));
+		spdlog::error("[MRendering] no factory for renderer \"{}\"", id);
 		return false;
 	}
 	if (!next->initialize(designW, designH)) {
@@ -104,7 +109,7 @@ rigkit::json MRendering::getSettings() const {
 	// Main renderer type only - not ECS scene or Graphics wrappers.
 	rigkit::json j;
 	if (m_mainRenderer) {
-		j["mainType"] = static_cast<int>(m_mainRenderer->getType());
+		j["mainRenderer"] = m_mainRenderer->getId();
 	}
 	return j;
 }
@@ -115,32 +120,12 @@ void MRendering::setSettings(const rigkit::json& settings) {
 	// this blob. Association metadata for deleted entity maps is ignored.
 }
 
-std::shared_ptr<IRenderer> createRenderer(RendererType type) {
-	return RendererRegistry::instance().create(type);
+std::shared_ptr<IRenderer> createRenderer(const RendererId& id) {
+	return RendererRegistry::instance().create(id);
 }
 
-RendererType getRendererTypeFromString(const std::string& name) {
-	if (name == "opengl" || name == "OpenGL") {
-		return RendererType::OpenGL;
-	} else if (name == "blend2d" || name == "Blend2D") {
-		return RendererType::Blend2D;
-	}
-	return RendererType::OpenGL;
-}
-
-std::vector<std::string> getAvailableRendererNames() {
-	std::vector<std::string> names;
-	for (RendererType type : RendererRegistry::instance().registeredTypes()) {
-		switch (type) {
-		case RendererType::OpenGL:
-			names.emplace_back("OpenGL");
-			break;
-		case RendererType::Blend2D:
-			names.emplace_back("Blend2D");
-			break;
-		}
-	}
-	return names;
+std::vector<RendererId> availableRendererIds() {
+	return RendererRegistry::instance().ids();
 }
 
 } // namespace rigkit

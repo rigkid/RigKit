@@ -9,7 +9,26 @@
 
 namespace rigkit {
 
-enum class RendererType { OpenGL, Blend2D };
+/**
+ * @brief Stable lowercase id a renderer registers under (`"opengl"`, `"blend2d"`, ...).
+ * @details A string, not an enum, so a pack adds a renderer without editing the host.
+ * Ids are compared case-insensitively through `normalizeRendererId`. Each pack
+ * publishes its own id constant; the host only names its own default.
+ */
+using RendererId = std::string;
+
+/** @brief Id of the host default renderer (`OpenGLRenderer`). */
+inline const RendererId kRendererOpenGL = "opengl";
+
+/** @brief Canonical form of @p id: ASCII lowercase. Empty stays empty. */
+inline RendererId normalizeRendererId(RendererId id) {
+	for (char& c : id) {
+		if (c >= 'A' && c <= 'Z') {
+			c = static_cast<char>(c - 'A' + 'a');
+		}
+	}
+	return id;
+}
 
 enum class GradientType { Linear, Radial, Conic };
 
@@ -145,7 +164,8 @@ class IRenderer {
 	virtual bool saveToFile(const std::string& filename) = 0;
 	virtual bool saveToMemory(std::vector<uint8_t>& data) = 0;
 
-	virtual RendererType getType() const = 0;
+	/** @brief Registry id this renderer was created under (see `RendererId`). */
+	virtual RendererId getId() const = 0;
 	virtual std::string getName() const = 0;
 	virtual bool isInitialized() const = 0;
 	virtual int getWidth() const = 0;
@@ -176,8 +196,8 @@ class IRenderer {
 };
 
 /**
- * @brief Create a renderer via RendererRegistry (nullptr if type unregistered).
+ * @brief Create a renderer via RendererRegistry (nullptr if the id is unregistered).
  */
-std::shared_ptr<IRenderer> createRenderer(RendererType type);
+std::shared_ptr<IRenderer> createRenderer(const RendererId& id);
 
 } // namespace rigkit

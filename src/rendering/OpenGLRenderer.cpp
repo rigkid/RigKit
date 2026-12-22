@@ -24,7 +24,7 @@ namespace {
 
 struct OpenGLRendererRegistrar {
 	OpenGLRendererRegistrar() {
-		RendererRegistry::instance().registerFactory(RendererType::OpenGL, []() {
+		RendererRegistry::instance().registerFactory(kRendererOpenGL, []() {
 			return std::shared_ptr<IRenderer>(std::make_shared<OpenGLRenderer>());
 		});
 	}

@@ -81,7 +81,7 @@ class OpenGLRenderer : public IRenderer {
 	bool saveToFile(const std::string& filename) override;
 	bool saveToMemory(std::vector<uint8_t>& data) override;
 
-	RendererType getType() const override { return RendererType::OpenGL; }
+	RendererId getId() const override { return kRendererOpenGL; }
 	std::string getName() const override { return "OpenGL"; }
 	bool isInitialized() const override { return m_initialized; }
 	int getWidth() const override { return m_width; }
