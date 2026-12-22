@@ -200,3 +200,4 @@ Rule for extracting anything above into a shared pack: a **second** leaf needs t
 - No Colibri rewrite onto ECS session POD.
 - No `rig.onnx.*` schema and no generic tensor-IR / `rigTokenizer` / `rigTransformer` / `rigEmbeddings` pack. **rigOnnx** is an opt-in CODE/IO leaf over `rig::pixel::Raster` and `rigVisionComponent` - not a portable graph grammar.
 - No frame pixels, masks, or unbounded result vectors in POD or `.rig` documents.
+- **rigMcp** is not an AI lane. It lets an outside agent (Cursor, Claude) call tools in the running app, so the app is the MCP server, the reverse of **rigAcp** (app as client). It carries no model and no inference. It shares the generic ECS tool bodies with **rigLlm** through core `ecs/EcsToolOps`; both packs keep their own tool wire formats.
