@@ -40,7 +40,7 @@ void KicadSchApp::parseCommandLineArgs(const rigkit::CommandLineArgs& args) {
 void KicadSchApp::setup() {
 	m_engine->setClearColor(0.75f, 0.75f, 0.78f, 1.f);
 	if (m_path.empty()) {
-		m_path = AppPaths::joinPath(AppPaths::getDataDir(), "led.kicad_sch");
+		m_path = rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "led.kicad_sch");
 	}
 	const bool loaded = m_doc->load(m_path);
 	if (!loaded) {

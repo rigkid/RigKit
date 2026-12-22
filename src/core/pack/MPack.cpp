@@ -60,19 +60,19 @@ std::string findPackManifestPath(const std::string& name) {
 	}
 
 	// Shipped next to the exe: <exeDir>/data/packs/<name>/pack.json
-	const fs::path deployed =
-		AppPaths::toPath(AppPaths::getDataDir()) / "packs" / AppPaths::toPath(name) / "pack.json";
+	const fs::path deployed = rigkit::appPaths::toPath(rigkit::appPaths::getDataDir()) / "packs" /
+							  rigkit::appPaths::toPath(name) / "pack.json";
 	std::error_code ec;
 	if (fs::is_regular_file(deployed, ec)) {
-		return AppPaths::fromPath(deployed.lexically_normal());
+		return rigkit::appPaths::fromPath(deployed.lexically_normal());
 	}
 
 	// Dev / smoke: walk up from the exe looking for packs/<name>/pack.json
-	fs::path dir = AppPaths::toPath(AppPaths::getExecutableDir());
+	fs::path dir = rigkit::appPaths::toPath(rigkit::appPaths::getExecutableDir());
 	for (int i = 0; i < 8 && !dir.empty(); ++i) {
-		const fs::path candidate = dir / "packs" / AppPaths::toPath(name) / "pack.json";
+		const fs::path candidate = dir / "packs" / rigkit::appPaths::toPath(name) / "pack.json";
 		if (fs::is_regular_file(candidate, ec)) {
-			return AppPaths::fromPath(candidate.lexically_normal());
+			return rigkit::appPaths::fromPath(candidate.lexically_normal());
 		}
 		const fs::path parent = dir.parent_path();
 		if (parent == dir) {
@@ -89,7 +89,7 @@ void applyPackManifestFile(rigkit::IPack& pack) {
 		return;
 	}
 	try {
-		std::ifstream f(AppPaths::toPath(path));
+		std::ifstream f(rigkit::appPaths::toPath(path));
 		if (!f.is_open()) {
 			return;
 		}
@@ -229,7 +229,7 @@ void rigkit::MPack::scanPackDirectory(const std::string& directory) {
 	spdlog::info("Scanning pack directory: {}", directory);
 
 	namespace fs = std::filesystem;
-	const fs::path dirPath = AppPaths::toPath(directory);
+	const fs::path dirPath = rigkit::appPaths::toPath(directory);
 	std::error_code ec;
 	if (!fs::exists(dirPath, ec)) {
 		spdlog::warn("Pack directory does not exist: {}", directory);
@@ -244,7 +244,7 @@ void rigkit::MPack::scanPackDirectory(const std::string& directory) {
 		if (entry.is_directory(entryEc)) {
 			const fs::path manifestPath = entry.path() / "pack.json";
 			if (fs::exists(manifestPath, entryEc)) {
-				const std::string manifestStr = AppPaths::fromPath(manifestPath);
+				const std::string manifestStr = rigkit::appPaths::fromPath(manifestPath);
 				spdlog::info("Found pack manifest: {}", manifestStr);
 				loadFromManifest(manifestStr);
 			}
@@ -256,13 +256,13 @@ bool rigkit::MPack::loadPack(const std::string& path) {
 	spdlog::info("Loading pack from path: {}", path);
 
 	namespace fs = std::filesystem;
-	const fs::path packPath = AppPaths::toPath(path);
+	const fs::path packPath = rigkit::appPaths::toPath(path);
 	std::error_code ec;
 
 	// Try to load from manifest first
 	const fs::path manifestPath = packPath / "pack.json";
 	if (fs::exists(manifestPath, ec)) {
-		return loadFromManifest(AppPaths::fromPath(manifestPath));
+		return loadFromManifest(rigkit::appPaths::fromPath(manifestPath));
 	}
 
 	// Single-file / DLL packs are not a host path - packs load via pack.json + static link.
@@ -298,7 +298,7 @@ bool rigkit::MPack::loadFromManifest(const std::string& path) {
 	spdlog::info("Loading pack from manifest: {}", path);
 
 	try {
-		std::ifstream f(AppPaths::toPath(path));
+		std::ifstream f(rigkit::appPaths::toPath(path));
 		if (!f.is_open()) {
 			spdlog::error("Could not open manifest file: {}", path);
 			return false;

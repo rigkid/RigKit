@@ -73,7 +73,7 @@ There is no Export menu. Shipping a game is: put the play in `data/play.py`, bui
 ## Making a game from here
 
 1. Change `CStagePrefab` fields or add another recipe entity in `addFeatureActors` if the game needs a new ball recipe.
-2. Put static meshes in `data/meshes` and load them with `addProp` / `rig::assimp::makeMeshFromFile`.
+2. Put static meshes in `data/meshes` and load them with `addProp` / `rigkit::assimp::makeMeshFromFile`.
 3. Move markers, cameras, and static props from `update(dt)`. Spawn and destroy bodies there. Do not `set_position` a live sphere.
 4. Run `example-stage-tests` and `example-stage --smoke`.
 5. Run `example-stage` to place the selected mesh with the gizmo. Run `example-stage-play` to confirm the editor is gone.

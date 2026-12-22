@@ -411,8 +411,8 @@ bool planeHit(const glm::vec3& orig, const glm::vec3& dir, float y, glm::vec3& o
 }
 
 void buildScene(rigkit::MEcs& ecs) {
-	rig::sim::makeWorld(ecs, {0.f, -2.4f, 0.f}, 4, "sim-world");
-	rig::sim::makeWind(ecs, {0.35f, 0.f, 0.12f}, 1.1f, "balloon-wind");
+	rigkit::sim::makeWorld(ecs, {0.f, -2.4f, 0.f}, 4, "sim-world");
+	rigkit::sim::makeWind(ecs, {0.35f, 0.f, 0.12f}, 1.1f, "balloon-wind");
 
 	auto world = ecs.createEntity("balloon-world");
 	ecs.addComponent(world, CBalloonWorld{});

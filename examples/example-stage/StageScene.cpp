@@ -40,9 +40,9 @@ entt::entity addImage(rigkit::MEcs& ecs, const std::string& name, const std::str
 }
 
 void addFeatureActors(rigkit::MEcs& ecs) {
-	rig::sim::makeWorld(ecs, {0.f, -9.81f, 0.f}, 4, "stage-world");
+	rigkit::sim::makeWorld(ecs, {0.f, -9.81f, 0.f}, 4, "stage-world");
 	auto ground =
-		rig::sim::makePlane(ecs, {0.f, 1.f, 0.f}, 0.f, rig::sim::planeFill(), "stage-ground");
+		rigkit::sim::makePlane(ecs, {0.f, 1.f, 0.f}, 0.f, rigkit::sim::planeFill(), "stage-ground");
 	rigkit::ecs::CRenderMaterial groundMat;
 	groundMat.albedoR = 0.85f;
 	groundMat.albedoG = 0.82f;
@@ -53,12 +53,12 @@ void addFeatureActors(rigkit::MEcs& ecs) {
 	ecs.addComponent(ground, groundMat);
 	auto& groundMesh = ecs.getComponent<rigkit::ecs::CMesh>(ground);
 	groundMesh.texcoords = {{0.f, 0.f}, {6.f, 0.f}, {0.f, 6.f}, {6.f, 6.f}};
-	rig::sim::makeWind(ecs, {1.f, 0.f, 0.2f}, 1.5f, "stage-wind");
-	auto cloth = rig::sim::makeCloth(ecs, 8, 5, 0.18f, {-0.7f, 2.4f, -0.4f},
-									 rigkit::ecs::CSimCloth::Pin::TopCorners, rig::sim::clothFill(),
-									 "stage-cloth");
+	rigkit::sim::makeWind(ecs, {1.f, 0.f, 0.2f}, 1.5f, "stage-wind");
+	auto cloth = rigkit::sim::makeCloth(ecs, 8, 5, 0.18f, {-0.7f, 2.4f, -0.4f},
+										rigkit::ecs::CSimCloth::Pin::TopCorners,
+										rigkit::sim::clothFill(), "stage-cloth");
 	rigkit::ecs::CRenderMaterial clothMat;
-	const auto clothStyle = rig::sim::clothFill();
+	const auto clothStyle = rigkit::sim::clothFill();
 	clothMat.albedoR = clothStyle.fillR;
 	clothMat.albedoG = clothStyle.fillG;
 	clothMat.albedoB = clothStyle.fillB;
@@ -71,7 +71,7 @@ void addFeatureActors(rigkit::MEcs& ecs) {
 	ball.setFillColor(0.95f, 0.45f, 0.18f);
 	ball.hasStroke = false;
 	auto ballEntity =
-		rig::sim::makeSphere(ecs, {0.f, 2.6f, 0.6f}, 0.35f, 1.f, {0.4f, 0.f, 0.f}, ball, "ball");
+		rigkit::sim::makeSphere(ecs, {0.f, 2.6f, 0.6f}, 0.35f, 1.f, {0.4f, 0.f, 0.f}, ball, "ball");
 	rigkit::ecs::CRenderMaterial ballMat;
 	ballMat.albedoR = 0.95f;
 	ballMat.albedoG = 0.45f;
@@ -196,7 +196,7 @@ entt::entity spawn(rigkit::MEcs& ecs, const std::string& prefab, glm::vec3 at, g
 		name = spec.name + "-" + std::to_string(n++);
 	} while (ecs.findEntity(name) != entt::null);
 
-	auto spawned = rig::sim::makeSphere(ecs, at, spec.radius, spec.mass, velocity, style, name);
+	auto spawned = rigkit::sim::makeSphere(ecs, at, spec.radius, spec.mass, velocity, style, name);
 	rigkit::ecs::CRenderMaterial material;
 	material.albedoR = spec.colorR;
 	material.albedoG = spec.colorG;

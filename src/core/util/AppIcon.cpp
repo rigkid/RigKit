@@ -9,7 +9,8 @@
 #include <iterator>
 #include <utility>
 
-namespace AppIcon {
+namespace rigkit {
+namespace appIcon {
 namespace {
 
 uint16_t readU16(const unsigned char* p) {
@@ -230,7 +231,7 @@ IconImage renderIdenticon(const bool cells[5][5], const unsigned char bg[3],
 
 std::vector<IconImage> loadIco(const std::string& path) {
 	std::vector<IconImage> icons;
-	std::ifstream in(AppPaths::toPath(path), std::ios::binary);
+	std::ifstream in(appPaths::toPath(path), std::ios::binary);
 	if (!in) {
 		return icons;
 	}
@@ -345,7 +346,7 @@ bool writeIco(const std::string& path, const std::vector<IconImage>& icons) {
 		file.insert(file.end(), entry.begin(), entry.end());
 	}
 
-	std::ofstream out(AppPaths::toPath(path), std::ios::binary);
+	std::ofstream out(appPaths::toPath(path), std::ios::binary);
 	if (!out) {
 		return false;
 	}
@@ -387,4 +388,5 @@ std::vector<IconImage> makeDefaultIcon(const std::string& appName) {
 	return icons;
 }
 
-} // namespace AppIcon
+} // namespace appIcon
+} // namespace rigkit

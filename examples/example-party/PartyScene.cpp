@@ -387,17 +387,17 @@ entt::entity spawnLoaded(rigkit::MEcs& ecs, const std::string& path, const glm::
 						 const std::string& name, std::string* error) {
 	entt::entity entity = entt::null;
 	std::string loadError;
-	if (rig::assimp::isSupportedPath(path)) {
-		rig::assimp::IoResult io;
-		entity = rig::assimp::makeMeshFromFile(ecs, path, {}, name, &io);
+	if (rigkit::assimp::isSupportedPath(path)) {
+		rigkit::assimp::IoResult io;
+		entity = rigkit::assimp::makeMeshFromFile(ecs, path, {}, name, &io);
 		if (!io.ok) {
 			loadError = io.error;
 			entity = entt::null;
 		}
 	}
 	if (entity == entt::null) {
-		rig::obj::IoResult io;
-		entity = rig::obj::makeMeshFromFile(ecs, path, {}, name, &io);
+		rigkit::obj::IoResult io;
+		entity = rigkit::obj::makeMeshFromFile(ecs, path, {}, name, &io);
 		if (!io.ok) {
 			loadError = io.error.empty() ? loadError : io.error;
 			entity = entt::null;
@@ -452,9 +452,9 @@ std::string nextSpawnName(rigkit::MEcs& ecs, const char* prefix) {
 }
 
 void buildScene(rigkit::MEcs& ecs) {
-	rig::sim::makeWorld(ecs, {0.f, -9.81f, 0.f}, 4, "party-world");
-	auto floor = rig::sim::makePlane(ecs, {0.f, 1.f, 0.f}, 0.f, rig::fill(0.06f, 0.06f, 0.07f),
-									 "party-floor");
+	rigkit::sim::makeWorld(ecs, {0.f, -9.81f, 0.f}, 4, "party-world");
+	auto floor = rigkit::sim::makePlane(ecs, {0.f, 1.f, 0.f}, 0.f, rig::fill(0.06f, 0.06f, 0.07f),
+										"party-floor");
 	(void)floor;
 
 	spawnWalker(ecs, {0.f, 0.f, 0.f}, "walker", CPartyWalker::Pad::Primary);

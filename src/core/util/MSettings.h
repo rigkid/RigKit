@@ -19,7 +19,7 @@ struct PrefSectionView {
 };
 
 /**
- * @brief User preference registry + persistence to AppPaths::getUserSettingsFile().
+ * @brief User preference registry + persistence to appPaths::getUserSettingsFile().
  * @details Packs register POD structs with GetProperties(); values load from
  *          `<userData>/user/rigkit_settings.json` on register and save on request / exit.
  */

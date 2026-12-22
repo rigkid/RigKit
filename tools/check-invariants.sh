@@ -570,19 +570,19 @@ if [[ -d packs ]]; then
 		echo "$non_ui_imgui_hits" >&2
 	fi
 
-	# Gate E: no filesystem / fstream / AppPaths inside *Component data packs (zero allowlist).
+	# Gate E: no filesystem / fstream / appPaths inside *Component data packs (zero allowlist).
 	comp_io_hits=""
 	for pj in packs/*Component/pack.json; do
 		[[ -f "$pj" ]] || continue
 		pdir="$(dirname "$pj")"
 		[[ -d "$pdir/src" ]] || continue
-		hits="$(search '(^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](filesystem|fstream|[^>"]*AppPaths\.h)[>"]|\bAppPaths::)' "$pdir/src" || true)"
+		hits="$(search '(^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](filesystem|fstream|[^>"]*AppPaths\.h)[>"]|\bappPaths::)' "$pdir/src" || true)"
 		if [[ -n "$hits" ]]; then
 			comp_io_hits="${comp_io_hits}${hits}"$'\n'
 		fi
 	done
 	if [[ -n "$comp_io_hits" ]]; then
-		hit "filesystem / fstream / AppPaths inside *Component data pack — move disk I/O to a CODE pack"
+		hit "filesystem / fstream / appPaths inside *Component data pack — move disk I/O to a CODE pack"
 		echo "$comp_io_hits" >&2
 	fi
 
@@ -791,6 +791,17 @@ PY
 			echo "$inline_shader_hits" >&2
 		fi
 	fi
+
+	# Gate K: namespaces follow docs/namespaces.md.
+	# rig:: is the flat artist surface; host and packs live in rigkit::<domain>;
+	# lowercase/camelCase segments; internals spelled `detail`; no global namespaces.
+	if [[ -n "$SH_PY" ]]; then
+		ns_hits="$("$SH_PY" tools/check_namespaces.py || true)"
+		if [[ -n "$ns_hits" ]]; then
+			hit "namespace outside docs/namespaces.md (rig:: is flat; use rigkit::<domain>, camelCase, detail)"
+			echo "$ns_hits" >&2
+		fi
+	fi
 fi
 
 # --- Host path & locale safety (src/) ------------------------------------------
@@ -803,7 +814,7 @@ if [[ -n "$locale_hits" ]]; then
 fi
 fs_throw_hits="$(search '(std::filesystem|fs)::(canonical[[:space:]]*\(|current_path[[:space:]]*\([[:space:]]*\))' src || true)"
 if [[ -n "$fs_throw_hits" ]]; then
-	hit "throwing fs::canonical() or no-arg fs::current_path() in src/ — use AppPaths / std::error_code"
+	hit "throwing fs::canonical() or no-arg fs::current_path() in src/ — use appPaths / std::error_code"
 	echo "$fs_throw_hits" >&2
 fi
 

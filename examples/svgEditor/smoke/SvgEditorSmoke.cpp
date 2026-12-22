@@ -132,11 +132,12 @@ bool SvgEditorApp::runSmoke() {
 			spdlog::error("svgEditor smoke: document commands missing");
 			return false;
 		}
-		const std::string demoPath = AppPaths::joinPath(AppPaths::getDataDir(), "demo.svg");
-		const std::string fixture =
-			AppPaths::joinPath(AppPaths::getDataDir(), "fixtures/roundtrip-fills.svg");
+		const std::string demoPath =
+			rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "demo.svg");
+		const std::string fixture = rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(),
+															   "fixtures/roundtrip-fills.svg");
 		const std::string dxfPath =
-			AppPaths::joinPath(AppPaths::getDataDir(), "fixtures/sample.dxf");
+			rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "fixtures/sample.dxf");
 		doc.closeSession();
 		cmd->acceptDrop({demoPath});
 		if (!cmd->sessionOpen()) {
@@ -217,9 +218,10 @@ bool SvgEditorApp::runSmoke() {
 		}
 	}
 
-	const std::string exportDir = AppPaths::joinPath(AppPaths::getDataDir(), "export");
+	const std::string exportDir =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "export");
 	std::filesystem::create_directories(exportDir);
-	const std::string rigPath = AppPaths::joinPath(exportDir, "smoke.rig");
+	const std::string rigPath = rigkit::appPaths::joinPath(exportDir, "smoke.rig");
 	doc.ensureProjectEnvelope(rigPath);
 	if (!doc.saveProject(*m_document, rigPath) || !doc.loadProject(*m_document, rigPath)) {
 		spdlog::error("svgEditor smoke: .rig round-trip failed");
@@ -227,7 +229,7 @@ bool SvgEditorApp::runSmoke() {
 	}
 
 	const std::string fixture =
-		AppPaths::joinPath(AppPaths::getDataDir(), "fixtures/roundtrip-fills.svg");
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "fixtures/roundtrip-fills.svg");
 	if (std::filesystem::exists(fixture)) {
 		if (!doc.importFile(fixture)) {
 			spdlog::error("svgEditor smoke: fixture import failed");
@@ -240,7 +242,7 @@ bool SvgEditorApp::runSmoke() {
 			spdlog::error("svgEditor smoke: paint failed");
 			return false;
 		}
-		const std::string svgOut = AppPaths::joinPath(exportDir, "smoke-roundtrip.svg");
+		const std::string svgOut = rigkit::appPaths::joinPath(exportDir, "smoke-roundtrip.svg");
 		if (!doc.exportFile(svgOut, {.authoredPaint = true}) || !doc.importFile(svgOut)) {
 			spdlog::error("svgEditor smoke: SVG round-trip failed");
 			return false;
@@ -261,7 +263,8 @@ bool SvgEditorApp::runSmoke() {
 	if (!bag) {
 		return false;
 	}
-	const std::string font = AppPaths::joinPath(AppPaths::getFontsDir(), "Roboto-Regular.ttf");
+	const std::string font =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getFontsDir(), "Roboto-Regular.ttf");
 	if (std::filesystem::exists(font)) {
 		auto* texts = doc.editableTexts();
 		if (!texts) {

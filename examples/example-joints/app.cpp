@@ -144,8 +144,8 @@ bool JointsApp::openDocument(const std::string& path) {
 	}
 	fs::path file(path.empty() ? "gantry.rig" : path);
 	if (!file.is_absolute() && !fs::exists(file)) {
-		const fs::path inData = fs::path(AppPaths::getDataDir()) / file;
-		const fs::path besideExe = fs::path(AppPaths::getExecutableDir()) / file;
+		const fs::path inData = fs::path(rigkit::appPaths::getDataDir()) / file;
+		const fs::path besideExe = fs::path(rigkit::appPaths::getExecutableDir()) / file;
 		file = fs::exists(inData) ? inData : besideExe;
 	}
 	rigkit::project::releasePackage(m_package);
@@ -167,7 +167,7 @@ bool JointsApp::openDocument(const std::string& path) {
 		ref.path = rigkit::project::resolvePacketAssetPath(m_package.packetRoot, ref.path);
 	}
 	std::vector<std::string> errors;
-	const int attached = rig::assimp::resolveModelRefs(*ecs, {}, &errors);
+	const int attached = rigkit::assimp::resolveModelRefs(*ecs, {}, &errors);
 	for (const auto& line : errors) {
 		spdlog::warn("joints open: {}", line);
 	}

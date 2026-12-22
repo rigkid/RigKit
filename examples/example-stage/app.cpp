@@ -289,7 +289,7 @@ bool StageApp::openDocument(const std::string& path) {
 		ref.path = rigkit::project::resolvePacketAssetPath(m_package.packetRoot, ref.path);
 		std::error_code ec;
 		if (!ref.path.empty() && !std::filesystem::exists(ref.path, ec)) {
-			const auto underData = std::filesystem::path(AppPaths::getDataDir()) / ref.path;
+			const auto underData = std::filesystem::path(rigkit::appPaths::getDataDir()) / ref.path;
 			if (std::filesystem::exists(underData, ec)) {
 				ref.path = underData.string();
 			}
@@ -511,8 +511,8 @@ bool StageApp::runOpenSmoke() {
 
 	// Phase 2: textured package also round-trips through a temp .rigz.
 	if (m_openPath.find("textured") != std::string::npos && !m_package.temporary) {
-		const std::string dest =
-			AppPaths::joinPath(AppPaths::getExecutableDir(), "data/scenes/textured-smoke.rigz");
+		const std::string dest = rigkit::appPaths::joinPath(rigkit::appPaths::getExecutableDir(),
+															"data/scenes/textured-smoke.rigz");
 		std::string err;
 		if (!rigkit::project::writeRigz(dest, m_package.rigPath, m_package.packetRoot, &err)) {
 			spdlog::error("stage open smoke: writeRigz failed ({})", err);
@@ -598,9 +598,10 @@ void StageApp::setup() {
 		namespace fs = std::filesystem;
 		fs::path path(m_openPath);
 		if (!path.is_absolute()) {
-			const fs::path besideExe = fs::path(AppPaths::getExecutableDir()) / m_openPath;
-			const fs::path inData = fs::path(AppPaths::getDataDir()) / m_openPath;
-			const fs::path inScenes = fs::path(AppPaths::getDataDir()) / "scenes" / path.filename();
+			const fs::path besideExe = fs::path(rigkit::appPaths::getExecutableDir()) / m_openPath;
+			const fs::path inData = fs::path(rigkit::appPaths::getDataDir()) / m_openPath;
+			const fs::path inScenes =
+				fs::path(rigkit::appPaths::getDataDir()) / "scenes" / path.filename();
 			if (fs::exists(besideExe)) {
 				path = besideExe;
 			} else if (fs::exists(inData)) {
@@ -633,14 +634,15 @@ void StageApp::setup() {
 	stage::addFeatureActors(*ecs);
 
 	std::string propError;
-	const std::string propPath = AppPaths::joinPath(AppPaths::getDataDir(), "meshes/prop.gltf");
+	const std::string propPath =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "meshes/prop.gltf");
 	const bool propOk = stage::addProp(*ecs, propPath, &propError);
 	if (!propOk) {
 		spdlog::error("Stage prop: {}", propError);
 	}
 	std::string multiError;
 	const std::string multiPath =
-		AppPaths::joinPath(AppPaths::getDataDir(), "meshes/prop-multi.gltf");
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "meshes/prop-multi.gltf");
 	const bool multiOk = stage::addMultiProp(*ecs, multiPath, &multiError);
 	if (!multiOk) {
 		spdlog::error("Stage multi prop: {}", multiError);
@@ -692,7 +694,7 @@ void StageApp::updateOrbitNav() {
 	bool gizmoBusy = false;
 #if STAGE_WITH_EDITOR
 	if (ui) {
-		gizmoBusy = rig::meshEdit::isOverOrUsing();
+		gizmoBusy = rigkit::meshEdit::isOverOrUsing();
 	}
 #endif
 	const bool uiBlocks = (ui && ui->wantCaptureMouse()) || gizmoBusy;
@@ -752,9 +754,9 @@ void StageApp::updateOrbitNav() {
 	if (leftRelease && m_pickArmed) {
 		m_pickArmed = false;
 		if (!uiBlocks && overBed && bedW > 1.f && bedH > 1.f) {
-			rig::meshEdit::PickHit hit;
-			if (rig::meshEdit::pickObject(*ecs, static_cast<int>(bedW), static_cast<int>(bedH),
-										  pickLocalX, pickLocalY, hit)) {
+			rigkit::meshEdit::PickHit hit;
+			if (rigkit::meshEdit::pickObject(*ecs, static_cast<int>(bedW), static_cast<int>(bedH),
+											 pickLocalX, pickLocalY, hit)) {
 				rigkit::selectEntityOnly(*ecs, hit.entity);
 				if (ecs->hasComponent<rigkit::ecs::CFaceSelection>(hit.entity)) {
 					ecs->getComponent<rigkit::ecs::CFaceSelection>(hit.entity).clear();

@@ -179,6 +179,6 @@ Brush packs are a folder with `brushes.json` plus optional tip PNGs.
 1. **Author API** - `IApp`, entity creators (`makeRect` / `makeMesh*` / `makeUi*`), optional `rig::` sketch helpers
 2. **Data** - `rigComponent` PODs (`CShape`, `CMesh`, `CSelection`, `CUi*`, ...) + catalog
 3. **Fulfillment** - `rigSystems` Draw systems + host OpenGL `IRenderer`; **rigImGui** presents `CUi*`
-4. **Host** - `RigKitEngine`, `AppPaths` (`<exeDir>/data`)
+4. **Host** - `RigKitEngine`, `rigkit::appPaths` (`<exeDir>/data`)
 
 Agents changing APIs start at layer 1 and push weight down - never force artists to start at layer 3. New host `I*` and panel surfaces: [contract/seams.md](contract/seams.md).

@@ -32,14 +32,14 @@
 #include "DocumentEnvelope.h"
 #include "rig/create.h"
 
-#include <GLFW/glfw3.h>
 #include <imgui.h>
-#include <imgui_internal.h>
+#include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <imgui_internal.h>
 #include <iostream>
 #include <iterator>
 #include <map>
@@ -296,7 +296,7 @@ fs::path findPacksDir(const std::string& explicitDir) {
 	}
 	// Walk upward from the executable directory and cwd looking for `packs/rigComponent/pack.json`.
 	const std::vector<fs::path> seeds = {
-		fs::path(AppPaths::getExecutableDir()),
+		fs::path(rigkit::appPaths::getExecutableDir()),
 		fs::current_path(),
 	};
 	for (const auto& seed : seeds) {
@@ -1105,8 +1105,7 @@ float buildScrollScene(MEcs& ecs, const std::map<std::string, PackInfo>& packMap
 	std::vector<const PackInfo*> standalone;
 	for (const auto& [name, info] : packMap) {
 		const bool hasHard = !info.deps.empty() || !info.dependents.empty();
-		const bool hasOpt =
-			showOptional && (!info.optDeps.empty() || !info.optDependents.empty());
+		const bool hasOpt = showOptional && (!info.optDeps.empty() || !info.optDependents.empty());
 		if (hasHard || hasOpt) {
 			connected.push_back(&info);
 		} else {
@@ -1174,9 +1173,8 @@ float buildScrollScene(MEcs& ecs, const std::map<std::string, PackInfo>& packMap
 	sOpts.maxRowWidth = kScrollContentW;
 
 	const auto laid = rigkit::graph::layoutDag(scrollIn, sOpts);
-	const float scale = (laid.width > kScrollContentW && laid.width > 0.f)
-							? (kScrollContentW / laid.width)
-							: 1.f;
+	const float scale =
+		(laid.width > kScrollContentW && laid.width > 0.f) ? (kScrollContentW / laid.width) : 1.f;
 	const float treeW = laid.width * scale;
 	const float treeH = laid.height * scale;
 
@@ -1737,19 +1735,20 @@ void PackTreeApp::parseCommandLineArgs(const rigkit::CommandLineArgs& args) {
 		m_outDir = *v;
 	}
 	if (args.hasFlag("help") || args.hasFlag("h")) {
-		std::cout << "example-packTree - RigKit pack map viewer & .rig + PDF generator\n\n"
-				  << "Default mode opens the multi-page rigImGui viewer (Book pages + Scroll sheet).\n\n"
-				  << "  --cli / --export-only  Generate PDFs + .rig files without UI and exit\n"
-				  << "  --smoke-pack-tree      Generate files, validate output, and exit\n"
-				  << "  --smoke-ui             Render pages in rigImGui for 3 frames and exit\n"
-				  << "  --book                 Start viewer on A4 book pages (default)\n"
-				  << "  --scroll               Start viewer on the single vertical scroll sheet\n"
-				  << "  --all-edges            Keep transitively redundant pack.json shortcut edges\n"
-				  << "  --no-optional          Hide dashed optional CMake (if(TARGET ...)) edges\n"
-				  << "  --optional             Show dashed optional CMake edges (default)\n"
-				  << "  --packs-dir <dir>      Directory containing <pack>/pack.json folders\n"
-				  << "  --out <dir>            Copy generated PDFs and .rig files here too\n"
-				  << "  --help\n";
+		std::cout
+			<< "example-packTree - RigKit pack map viewer & .rig + PDF generator\n\n"
+			<< "Default mode opens the multi-page rigImGui viewer (Book pages + Scroll sheet).\n\n"
+			<< "  --cli / --export-only  Generate PDFs + .rig files without UI and exit\n"
+			<< "  --smoke-pack-tree      Generate files, validate output, and exit\n"
+			<< "  --smoke-ui             Render pages in rigImGui for 3 frames and exit\n"
+			<< "  --book                 Start viewer on A4 book pages (default)\n"
+			<< "  --scroll               Start viewer on the single vertical scroll sheet\n"
+			<< "  --all-edges            Keep transitively redundant pack.json shortcut edges\n"
+			<< "  --no-optional          Hide dashed optional CMake (if(TARGET ...)) edges\n"
+			<< "  --optional             Show dashed optional CMake edges (default)\n"
+			<< "  --packs-dir <dir>      Directory containing <pack>/pack.json folders\n"
+			<< "  --out <dir>            Copy generated PDFs and .rig files here too\n"
+			<< "  --help\n";
 		std::exit(0);
 	}
 }
@@ -1848,7 +1847,7 @@ bool PackTreeApp::exportAll() {
 		return false;
 	}
 
-	const fs::path exportDir = fs::path(AppPaths::getDataDir()) / "export";
+	const fs::path exportDir = fs::path(rigkit::appPaths::getDataDir()) / "export";
 	std::error_code ec;
 	fs::create_directories(exportDir, ec);
 	m_exportDir = exportDir.string();
@@ -2061,7 +2060,7 @@ void PackTreeApp::setup() {
 	}
 
 	m_packsDirResolved = packsDir.string();
-	m_exportDir = (fs::path(AppPaths::getDataDir()) / "export").string();
+	m_exportDir = (fs::path(rigkit::appPaths::getDataDir()) / "export").string();
 
 	m_scan = std::make_unique<ScanData>();
 	m_scan->packs = scanPacks(packsDir);
@@ -2162,5 +2161,3 @@ void PackTreeApp::update(float) {
 		}
 	}
 }
-
-

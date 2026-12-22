@@ -63,8 +63,8 @@ See [pi-host.md](pi-host.md).
 
 **CODE leaves (peers):**
 
-- [rigHailo](../../packs/rigHailo/) - discovers `.hef` binaries from `AppPaths::getSharedModelsDir("vision")`, probes PCIe Hailo devices, enforces HEF arch compatibility, runs async `InferModel` inference on HailoRT when installed on Linux/Pi (reporting honest unavailable status when absent), decodes Hailo-NMS detect and YOLOv8-pose outputs, and optionally publishes smoothed skeleton tracks to **rigNodeBus** (`vision.pose`). On-board Pi 5 + AI HAT+ 2 / AI HAT+ verification is pending hardware.
-- [rigOnnx](../../packs/rigOnnx/) - pinned prebuilt MIT ONNX Runtime (Windows / Linux x64+arm64 / macOS arm64) over `rig::pixel::Raster`. Runs `.onnx` models from the same shared `vision/` store (`Session`, `rasterToNchwRgb`, `FaceMeshRunner`). Zero OpenCV / ImGui. Session thread counts stay in pack prefs; live tensors and landmarks stay in pack cache. No `rig.onnx.*` schema - authored requests stay on `rig.vision.*` + `rig.media.asset_ref`.
+- [rigHailo](../../packs/rigHailo/) - discovers `.hef` binaries from `rigkit::appPaths::getSharedModelsDir("vision")`, probes PCIe Hailo devices, enforces HEF arch compatibility, runs async `InferModel` inference on HailoRT when installed on Linux/Pi (reporting honest unavailable status when absent), decodes Hailo-NMS detect and YOLOv8-pose outputs, and optionally publishes smoothed skeleton tracks to **rigNodeBus** (`vision.pose`). On-board Pi 5 + AI HAT+ 2 / AI HAT+ verification is pending hardware.
+- [rigOnnx](../../packs/rigOnnx/) - pinned prebuilt MIT ONNX Runtime (Windows / Linux x64+arm64 / macOS arm64) over `rigkit::pixel::Raster`. Runs `.onnx` models from the same shared `vision/` store (`Session`, `rasterToNchwRgb`, `FaceMeshRunner`). Zero OpenCV / ImGui. Session thread counts stay in pack prefs; live tensors and landmarks stay in pack cache. No `rig.onnx.*` schema - authored requests stay on `rig.vision.*` + `rig.media.asset_ref`.
 
 ### Hailo compatibility
 
@@ -141,7 +141,7 @@ CUDA is a Colibri engine choice on desktop NVIDIA only. It never enters RigKit c
 
 ## Shared model store
 
-One per-user root, not per app: `AppPaths::getSharedModelsDir(lane)`.
+One per-user root, not per app: `rigkit::appPaths::getSharedModelsDir(lane)`.
 
 | Lane folder | Contents | Used by |
 |-------------|----------|---------|
@@ -172,7 +172,7 @@ Not new packs. Tokenization and the transformer are **model + runtime internals*
 | Vision pre-processing | CODE leaf internal; may reuse **rigOpenCV** / **rigImage** | No new pack |
 | Post-processing (NMS, keypoint decode) | CODE leaf internal | No |
 | Frame source | **rigVideo**, **rigImage**; Pi camera stack feeds the leaf | Already have it |
-| Model files / catalog | [Shared model store](#shared-model-store) paths from `AppPaths`; **rigAssetLib** may index them | Already have it |
+| Model files / catalog | [Shared model store](#shared-model-store) paths from `rigkit::appPaths`; **rigAssetLib** may index them | Already have it |
 | Custom model compilation (ONNX to HEF, LoRA) | Hailo Dataflow Compiler on x86_64 | **Never a pack** |
 | Speech (Whisper-class) | Future leaf on **rigAudio** when an app needs it | Not yet |
 
@@ -198,6 +198,6 @@ Rule for extracting anything above into a shared pack: a **second** leaf needs t
 - No merging vision, LLM, and image generation into one pack or one vtable.
 - No in-tree compile of `llama.cpp` or `stable-diffusion.cpp`; no in-process engine link in the first leaves.
 - No Colibri rewrite onto ECS session POD.
-- No `rig.onnx.*` schema and no generic tensor-IR / `rigTokenizer` / `rigTransformer` / `rigEmbeddings` pack. **rigOnnx** is an opt-in CODE/IO leaf over `rig::pixel::Raster` and `rigVisionComponent` - not a portable graph grammar.
+- No `rig.onnx.*` schema and no generic tensor-IR / `rigTokenizer` / `rigTransformer` / `rigEmbeddings` pack. **rigOnnx** is an opt-in CODE/IO leaf over `rigkit::pixel::Raster` and `rigVisionComponent` - not a portable graph grammar.
 - No frame pixels, masks, or unbounded result vectors in POD or `.rig` documents.
 - **rigMcp** is not an AI lane. It lets an outside agent (Cursor, Claude) call tools in the running app, so the app is the MCP server, the reverse of **rigAcp** (app as client). It carries no model and no inference. It shares the generic ECS tool bodies with **rigLlm** through core `ecs/EcsToolOps`; both packs keep their own tool wire formats.

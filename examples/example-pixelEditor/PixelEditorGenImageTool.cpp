@@ -100,10 +100,11 @@ void PixelEditorApp::registerGenerateTool() {
 				return false;
 			}
 			namespace fs = std::filesystem;
-			const std::string dir = AppPaths::joinPath(AppPaths::getUserDataDir(), "genimage");
+			const std::string dir =
+				rigkit::appPaths::joinPath(rigkit::appPaths::getUserDataDir(), "genimage");
 			std::error_code ec;
 			fs::create_directories(dir, ec);
-			const std::string tmp = AppPaths::joinPath(dir, "_tool_src.png");
+			const std::string tmp = rigkit::appPaths::joinPath(dir, "_tool_src.png");
 			if (!rigkit::pixel::writePngFile(tmp, w, h, rgba)) {
 				return false;
 			}
@@ -147,10 +148,11 @@ void PixelEditorApp::registerGenerateTool() {
 				rgba[static_cast<size_t>(i) * 4u + 3] = 255;
 			}
 			namespace fs = std::filesystem;
-			const std::string dir = AppPaths::joinPath(AppPaths::getUserDataDir(), "genimage");
+			const std::string dir =
+				rigkit::appPaths::joinPath(rigkit::appPaths::getUserDataDir(), "genimage");
 			std::error_code ec;
 			fs::create_directories(dir, ec);
-			const std::string tmp = AppPaths::joinPath(dir, "_tool_mask.png");
+			const std::string tmp = rigkit::appPaths::joinPath(dir, "_tool_mask.png");
 			if (!rigkit::pixel::writePngFile(tmp, mw, mh, rgba.data())) {
 				err = "mask encode failed";
 				return {};

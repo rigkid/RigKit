@@ -10,8 +10,8 @@
 #include "packs/rigComponent/src/rigComponent.h"
 #include "packs/rigCompositor/src/rigCompositor.h"
 #include "packs/rigDxf/src/DxfLoader.h"
-#include "packs/rigGL/src/rigGL.h"
 #include "packs/rigDxf/src/rigDxf.h"
+#include "packs/rigGL/src/rigGL.h"
 #include "packs/rigImGui/src/rigImGui.h"
 #include "packs/rigImage/src/Image.h"
 #include "packs/rigImage/src/rigImage.h"
@@ -172,7 +172,8 @@ void SvgEditorApp::setup() {
 	opts.dxfDimensionsOwnLayer = true;
 	if (m_smoke) {
 		// Assertions are written against the compact Letter/Blob document.
-		const std::string demoPath = AppPaths::joinPath(AppPaths::getDataDir(), "demo.svg");
+		const std::string demoPath =
+			rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "demo.svg");
 		if (doc.importFile(demoPath)) {
 			doc.meta().name = "demo";
 			doc.meta().workingSvgPath = demoPath;
@@ -267,9 +268,9 @@ void SvgEditorApp::syncTraceSource() {
 	if (!base.empty()) {
 		baseDir = std::filesystem::path(base).parent_path().string();
 	}
-	const std::string resolved = rig::image::resolvePath(item.href, baseDir);
-	rig::pixel::Raster pixels;
-	if (resolved.empty() || !rig::image::load(resolved, pixels) || pixels.width <= 0) {
+	const std::string resolved = rigkit::image::resolvePath(item.href, baseDir);
+	rigkit::pixel::Raster pixels;
+	if (resolved.empty() || !rigkit::image::load(resolved, pixels) || pixels.width <= 0) {
 		clearTraceSource();
 		return;
 	}
@@ -285,7 +286,7 @@ void SvgEditorApp::syncTraceSource() {
 }
 
 std::string SvgEditorApp::documentPathHint() const {
-	return AppPaths::joinPath(AppPaths::getDataDir(), "demo");
+	return rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "demo");
 }
 
 void SvgEditorApp::onUiAttached() {

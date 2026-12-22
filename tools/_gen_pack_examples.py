@@ -170,7 +170,7 @@ def main() -> None:
 		["rigComponent", "rigSplatComponent", "rigRendering", "rigSplat"],
 		"""	std::string err;
 	int count = 0;
-	if (rig::splat::loadPlyHeader("missing-fixture.ply", count, err)) {
+	if (rigkit::splat::loadPlyHeader("missing-fixture.ply", count, err)) {
 		spdlog::error("example-splat --smoke: expected missing PLY to fail");
 		return false;
 	}

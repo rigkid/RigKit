@@ -7,9 +7,9 @@ RigKit has two related seams:
 
 ## Data Path
 
-**Shipped data** (`AppPaths::getDataDir()` = `<exeDir>/data`) holds fonts and app samples redeployed on build.
+**Shipped data** (`rigkit::appPaths::getDataDir()` = `<exeDir>/data`) holds fonts and app samples redeployed on build.
 
-**User data** (`AppPaths::getUserDataDir()`) holds settings, workspaces, and themes under `user/`. Preferences > Application > **Data Path** overrides that root (empty = default `<exeDir>/data`).
+**User data** (`rigkit::appPaths::getUserDataDir()`) holds settings, workspaces, and themes under `user/`. Preferences > Application > **Data Path** overrides that root (empty = default `<exeDir>/data`).
 
 The override is also written to an OS config pointer so it survives a clean rebuild that wipes `<exeDir>/data`:
 
@@ -93,7 +93,7 @@ Pack section example: `rigNodeEditor.editor` (label **Node Editor**, POD `NodeEd
 
 Access: `engine->getSettingsManager()` returns `MSettings*`.
 
-Paths: `AppPaths::getUserSettingsFile()` under `getUserDataDir()`.
+Paths: `rigkit::appPaths::getUserSettingsFile()` under `getUserDataDir()`.
 
 ## ISettings (manager / pack blobs)
 

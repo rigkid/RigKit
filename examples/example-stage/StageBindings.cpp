@@ -256,7 +256,7 @@ std::string scriptPath(const CStageScript& script) {
 	if (path.is_absolute()) {
 		return script.path;
 	}
-	return AppPaths::joinPath(AppPaths::getDataDir(), script.path);
+	return rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), script.path);
 }
 
 #endif
@@ -340,7 +340,7 @@ bool runScripts(rigkit::MEcs& ecs, rigkit::rigPython& py, float dt, std::string*
 		}
 		auto& load = gLoads[static_cast<std::uint32_t>(entity)];
 		if (!load.loaded || mtime != load.mtime) {
-			std::ifstream in(AppPaths::toPath(path), std::ios::binary);
+			std::ifstream in(rigkit::appPaths::toPath(path), std::ios::binary);
 			if (!in) {
 				if (err) {
 					*err = "cannot open " + path;

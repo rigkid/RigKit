@@ -213,7 +213,7 @@ class RigKitEngine : public ISettings {
 
 #if !defined(_WIN32)
 	/// Keeps icon RGBA alive for glfwSetWindowIcon (Linux/X11 only).
-	std::vector<AppIcon::IconImage> m_windowIconImages;
+	std::vector<appIcon::IconImage> m_windowIconImages;
 #endif
 
 	/// Windowed geometry restored when leaving fullscreen (prefs or toggle).

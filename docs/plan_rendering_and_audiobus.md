@@ -68,13 +68,13 @@ flowchart TD
 
 Pure CPU file I/O with zero rendering-backend coupling.
 
-- [x] Move `packs/rigPixelFx/src/RasterIO.h` and `RasterIO.cpp` into `packs/rigImage/src/RasterFile.{h,cpp}` under `rig::image`:
+- [x] Move `packs/rigPixelFx/src/RasterIO.h` and `RasterIO.cpp` into `packs/rigImage/src/RasterFile.{h,cpp}` under `rigkit::image`:
   - `rasterExtensions()`, `exportRasterExtensions()`, `isRasterImagePath()`
   - `writeRgba()` / `writePng()` (PNG, JPEG, BMP, TIFF plus PNG `iCCP`, JPEG `APP2`, and TIFF ICC tag 34675 embedding)
   - `writeCmykTiff()` (CMYK8 TIFF plus optional ICC)
-  - `loadRgba()` over `rig::image` (`rig::pixel::Raster`) with `maxEdge = 0`
+  - `loadRgba()` over `rigkit::image` (`rigkit::pixel::Raster`) with `maxEdge = 0`
 - [x] Delete the duplicate vendored `stb` copy in `packs/rigPixelFx/third_party/stb/` and link `rigImage` from `packs/rigPixelFx/CMakeLists.txt`.
-- [x] Keep `packs/rigPixelFx/src/RasterIO.{h,cpp}` as a thin `CPixelWorkingRaster` adapter over `rig::image`; update `examples/example-pixelEditor/app.cpp`.
+- [x] Keep `packs/rigPixelFx/src/RasterIO.{h,cpp}` as a thin `CPixelWorkingRaster` adapter over `rigkit::image`; update `examples/example-pixelEditor/app.cpp`.
 - [x] Split GL texture upload out of `packs/rigImage/src/Image.cpp` into `packs/rigImage/src/ImageGpu.cpp` so CPU-only consumers of `rigImage` have zero GL dependency.
 
 ## Phase 2: Create `rigRendering` (trunk) and `rigGL` (leaf) (Landed)
@@ -99,14 +99,14 @@ Pure CPU file I/O with zero rendering-backend coupling.
 ## Phase 3: Rewire `rigPixelFx` and `rigPixel` onto `rigRendering` (Trunk Wired; Filter Migration Tracked in Workstream 4)
 
 - [x] Extract `PlateGpu.h` (`packs/rigPixelFx/src/PlateGpu.h`) and `BrushGpu.h` (`packs/rigPixel/src/BrushGpu.h`); wire `Paint.cpp` through `BrushGpu`.
-- [x] Refactor `packs/rigPixelFx/src/Composite.cpp` to call `rig::rendering::blendPixel` / `blendLayerCpu` / `sampleMaskLumaOrAlpha`.
+- [x] Refactor `packs/rigPixelFx/src/Composite.cpp` to call `rigkit::rendering::blendPixel` / `blendLayerCpu` / `sampleMaskLumaOrAlpha`.
 - [x] Add `rigImage`, `rigRendering`, and `rigGL` to `examples/example-pixelEditor/app.json`, `examples/example-studio/app.json`, and `packs/rigPixel/examples/example-pixel/app.json`.
 - [x] Complete remaining `glUniform*` / raw GL handle migration in `rigPixelFx`, `rigPixel`, `rigPixelUi`, and `rigCompositor` (see Follow-up Workstream 4).
 
 ## Phase 4: Rewire `rigBlend2D` onto `rigRendering` (Landed)
 
 - [x] Remove `#include <glad/gl.h>`, `#version 330 core` shaders, `GL_BGRA`, and raw GL handles from `packs/rigBlend2D/Blend2DRenderer.h` and `Blend2DRenderer.cpp`.
-- [x] Hold `rig::rendering::TextureHandle m_presentTex`; upload `PixelFormat::Bgra8` and call `backend->blitToScreen(m_presentTex, TextureYOrigin::TopLeft)` from `present()` (invoked by `endFrame()`). Destroy `m_presentTex` in `shutdown()`.
+- [x] Hold `rigkit::rendering::TextureHandle m_presentTex`; upload `PixelFormat::Bgra8` and call `backend->blitToScreen(m_presentTex, TextureYOrigin::TopLeft)` from `present()` (invoked by `endFrame()`). Destroy `m_presentTex` in `shutdown()`.
 - [x] Keep headless CPU operation (`saveToFile`, `saveToMemory`, `getPixelBuffer()`) working when no GPU backend is registered.
 - [x] Clean up `packs/rigBlend2D/rigBlend2D.{h,cpp}`, `pack.json`, and `CMakeLists.txt`:
   - Depend on `rigRendering` instead of hard-linking `rigImGui`; guard optional `StrokeWindow` behind `#if defined(RIGKIT_HAS_RIGIMGUI)` using `rigImGui::mui(engine)`.
@@ -116,7 +116,7 @@ Pure CPU file I/O with zero rendering-backend coupling.
 ## Phase 5: Move `AudioBus` / `AudioSpectrum` to `rigAudio` and clean up `rigPixel` (Landed)
 
 - [x] Add zero-miniaudio static target **`rigAudioBus`** inside `packs/rigAudio/CMakeLists.txt`:
-  - Move `AudioBusValues`, `AudioSpectrum`, `CvBusValues`, `AudioTempoSnapshot`, and `AudioLiveBus` into `packs/rigAudio/src/AudioBus.{h,cpp}` under namespace `rig::audio`.
+  - Move `AudioBusValues`, `AudioSpectrum`, `CvBusValues`, `AudioTempoSnapshot`, and `AudioLiveBus` into `packs/rigAudio/src/AudioBus.{h,cpp}` under namespace `rigkit::audio`.
   - Bind `rigAudio`'s member `AudioLiveBus` in `rigAudio::init()` and clear/unbind in `rigAudio::cleanup()`.
   - Remove `rigAudio`'s hard dependency on `rigNode` in `packs/rigAudio/pack.json` and `CMakeLists.txt`.
 - [x] Update **`rigNode`**:
@@ -134,7 +134,7 @@ Pure CPU file I/O with zero rendering-backend coupling.
 `RigVJ` is already updated to `packs/rigAudio/src/AudioBus.h` and `packs/rigNode/src/NodeLiveBus.h`. Remaining sibling repos:
 
 - [x] **`D:\repos\LeBeut_Bugs`**: updated `app.cpp` to `packs/rigNode/src/NodeLiveBus.h` (and `rigkit::rigImGui::mui(getEngine())`); linked `bin\lebeut-bugs.exe` cleanly.
-- [x] **`D:\repos\rigMilk`**: switched `MilkEval.{h,cpp}`, `MilkRenderer.{h,cpp}`, and `SVisualizer.cpp` from `rig::node::*` to `rig::audio::*` (pre-existing `rigMilk` WIP: Milk sources not yet added to `CMakeLists.txt` and `SVisualizer.cpp` hardcut fields moved to `CMilk`).
+- [x] **`D:\repos\rigMilk`**: switched `MilkEval.{h,cpp}`, `MilkRenderer.{h,cpp}`, and `SVisualizer.cpp` from `rigkit::node::*` to `rigkit::audio::*` (pre-existing `rigMilk` WIP: Milk sources not yet added to `CMakeLists.txt` and `SVisualizer.cpp` hardcut fields moved to `CMilk`).
 - [ ] **`D:\repos\RigVJ`** (optional): switch `src/app.cpp` and `src/AppUtil.cpp` from `packs/rigPixelFx/src/RasterIO.h` to `RasterFile.h` where `CPixelWorkingRaster` is not needed.
 
 ### Workstream 2: Isolate `rigAudioBus` CMake from `miniaudio`
@@ -156,10 +156,10 @@ Avoid compiling `MiniAudioImpl.c` in node-only apps that only link `rigAudioBus`
 
 Incremental slices keeping `example-pixelEditor --smoke` green after each slice:
 
-- [x] **Slice A (`LayerGpuCache` + `BlendPass` deduplication)**: back `packs/rigPixelFx/src/LayerGpuCache.cpp` with `rig::rendering::TextureCache` (Nearest filter, bounds-clamped sub-rect upload) when `rigGL` is registered, register `rigRendering`/`rigGL` in `example-pixelEditor`, `example-studio`, and `example-pixel`, and remove duplicated 18-mode blend shaders from `GpuComposite.cpp` in favor of `rig::rendering::blendFragEs100/Gl330`.
+- [x] **Slice A (`LayerGpuCache` + `BlendPass` deduplication)**: back `packs/rigPixelFx/src/LayerGpuCache.cpp` with `rigkit::rendering::TextureCache` (Nearest filter, bounds-clamped sub-rect upload) when `rigGL` is registered, register `rigRendering`/`rigGL` in `example-pixelEditor`, `example-studio`, and `example-pixel`, and remove duplicated 18-mode blend shaders from `GpuComposite.cpp` in favor of `rigkit::rendering::blendFragEs100/Gl330`.
 - [x] **Slice B (`GpuPingPong`)**: moved `PlateGpu` (`PlateCodec` packed upload shaders) into `packs/rigPixelFx/src/PlateGpu.{h,cpp}` (owned as `GpuPingPong::m_plate`) and `BrushGpu` (`stampBrush` / `stampTip`) into `packs/rigPixel/src/BrushGpu.{h,cpp}` with `ParamBuf` binding while keeping the aux-FBO + `glCopyTexSubImage2D` path intact; removed public stamp methods from `GpuPingPong`.
 - [x] **Slice C (`glUniform*` to `ParamBuf`)**: extended `ParamBuf` (`Mat3`, `FloatArray`, `Vec2/3/4Array`) + `GpuPingPong` `ParamBuf` overloads and migrated all 87 passes across `GpuComposite.cpp` (GL-free), `GpuGenerators.cpp` (13 passes), `GpuDrawFilters.cpp` (12 passes), and `GpuImageFilters.cpp` (60 passes), plus `AsciiFontGpu.cpp` onto `IGpuBackend`. (`IsfShader.cpp` desktop-GLSL host and `ObjGen.cpp` depth-buffered 3D mesh rasterizer intentionally retained; remaining `U_gladGlfw.h` in `GpuDrawFilters`/`GpuImageFilters`/`GpuGenerators` is non-uniform scratch texture/FBO lifecycle only.)
-- [x] **Slice D (Opaque handles in `rigPixel` / `rigPixelUi`)**: replaced raw `unsigned` texture handles across `PixelDoc`, `PixelPipeline`, `Paint`, `Selection`, `GpuColourPreview`, `MapOutput`, `MaskPathBake`, `ModelPreviewRenderer`, `example-pixel/app.cpp`, and `rigPixelUi` with `rig::rendering::TextureHandle` (`nativeTextureId()` only at `ImGui::Image` / `PresentImage.h` and `GpuPingPong`/`BrushGpu` bridges).
+- [x] **Slice D (Opaque handles in `rigPixel` / `rigPixelUi`)**: replaced raw `unsigned` texture handles across `PixelDoc`, `PixelPipeline`, `Paint`, `Selection`, `GpuColourPreview`, `MapOutput`, `MaskPathBake`, `ModelPreviewRenderer`, `example-pixel/app.cpp`, and `rigPixelUi` with `rigkit::rendering::TextureHandle` (`nativeTextureId()` only at `ImGui::Image` / `PresentImage.h` and `GpuPingPong`/`BrushGpu` bridges).
 - [x] **Slice E (`rigImage` + `rigCompositor`)**: added optional `RIGKIT_HAS_RIGRENDERING` `IGpuBackend` upload/update/destroy overloads + context-safe GL teardown in `packs/rigImage` (keeping `"dependencies": []`), fixed a blend-mode ordinal mismatch (modes 6..17) via `ecs::blendModeGlslDefines()`, deduplicated GLES/GL blend shader bodies, and added context-safe GL teardown in `packs/rigCompositor`.
 - [x] **Slice F (`Compositor` TargetHandle-only)**: dropped dual-path `PassFbo` (no local `fbo`/`color`/`colorRbo`); bake owns `TargetHandle` via `createTarget` / `resizeTarget` / `resolveTarget` + `pushTarget` / `popTarget`. Apps that composite register **rigGL** (compositor + svgEditor examples + README). GLES MSAA stays in `GlGpuBackend` / `MsaaSupport` (no Pi demotion).
 - [x] **Slice G (`GpuPingPong` + `MapOutput` + `ModelPreviewRenderer`)**: ping-pong slot pair is `TargetHandle`-owned (`beginSlot` / `endSlot`); `MapOutput` composite target + slot uploads and `ModelPreviewRenderer` depth FBO go through `IGpuBackend` (no fake `TextureHandle{glId}`). `example-pixelEditor --smoke` and `compositor_smoke` green.

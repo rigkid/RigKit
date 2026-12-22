@@ -1533,7 +1533,7 @@ bool LocationPhoneApp::runSmoke() {
 		return false;
 	}
 	const std::string rigPath =
-		AppPaths::joinPath(AppPaths::getDataDir(), "location-kitchen.rig");
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "location-kitchen.rig");
 	std::ifstream check(rigPath);
 	if (!check.good()) {
 		spdlog::error("example-locationPhone smoke: missing {}", rigPath);

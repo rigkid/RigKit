@@ -64,7 +64,7 @@ examples/oscHost/build/bin/data/fonts/Roboto-Regular.ttf
 examples/oscHost/build/bin/data/user/workspaces/...
 ```
 
-CMake deploys `assets/` into each target’s `data/` on build. `AppPaths::init` runs from `RigKitEngine` using `argv[0]` / platform exe path APIs.
+CMake deploys `assets/` into each target’s `data/` on build. `rigkit::appPaths::init` runs from `RigKitEngine` using `argv[0]` / platform exe path APIs.
 
 On Windows, `add_rigkit_application` also keeps `<exeDir>/` self-contained when copied to another PC without MSYS2 on `PATH`: GNU/MinGW builds link GCC, `libstdc++`, and `winpthread` statically, and `cmake/RigKitDeployWinDeps.cmake` deploys any remaining non-system runtime DLLs next to the `.exe` at `POST_BUILD`.
 

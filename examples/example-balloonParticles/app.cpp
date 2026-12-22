@@ -158,7 +158,8 @@ bool BalloonApp::runSmoke() {
 		spdlog::error("balloon smoke: rope tip did not move");
 		return false;
 	}
-	const std::string wav = AppPaths::joinPath(AppPaths::getDataDir(), "audio/balloon.wav");
+	const std::string wav =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "audio/balloon.wav");
 	if (!m_popWav || !m_popWav->load(wav)) {
 		spdlog::error("balloon smoke: balloon.wav missing at {}", wav);
 		return false;
@@ -207,7 +208,8 @@ void BalloonApp::setup() {
 	balloon::buildScene(*ecs);
 
 	m_popWav = std::make_shared<rigkit::audio::AudioFile>();
-	const std::string wav = AppPaths::joinPath(AppPaths::getDataDir(), "audio/balloon.wav");
+	const std::string wav =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "audio/balloon.wav");
 	if (!m_popWav->load(wav)) {
 		spdlog::warn("balloon: could not load {}", wav);
 	}

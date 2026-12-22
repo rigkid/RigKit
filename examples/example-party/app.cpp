@@ -152,7 +152,8 @@ bool PartyApp::runSmoke() {
 		spdlog::error("party smoke: spawn second walker failed");
 		return false;
 	}
-	std::string wav = AppPaths::joinPath(AppPaths::getDataDir(), "audio/popper.wav");
+	std::string wav =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "audio/popper.wav");
 	if (!m_popWav || !m_popWav->load(wav)) {
 		spdlog::error("party smoke: popper.wav missing at {}", wav);
 		return false;
@@ -201,7 +202,8 @@ void PartyApp::setup() {
 	party::buildScene(*ecs);
 
 	m_popWav = std::make_shared<rigkit::audio::AudioFile>();
-	const std::string wav = AppPaths::joinPath(AppPaths::getDataDir(), "audio/popper.wav");
+	const std::string wav =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "audio/popper.wav");
 	if (!m_popWav->load(wav)) {
 		spdlog::warn("party: could not load {}", wav);
 	}
@@ -235,7 +237,7 @@ void PartyApp::updatePlay(float dt) {
 	auto* ui = m_engine->getUiManager();
 	const bool uiMouse = ui && ui->wantCaptureMouse();
 	const bool uiKeys = ui && ui->wantCaptureKeyboard();
-	const bool gizmoBusy = rig::meshEdit::isOverOrUsing();
+	const bool gizmoBusy = rigkit::meshEdit::isOverOrUsing();
 
 	double mx = 0.0;
 	double my = 0.0;
@@ -352,9 +354,9 @@ void PartyApp::updatePlay(float dt) {
 		m_pickDownX = static_cast<float>(mx);
 		m_pickDownY = static_cast<float>(my);
 		if (m_pickArmed && bedW > 1.f && bedH > 1.f) {
-			rig::meshEdit::PickHit hit;
-			if (rig::meshEdit::pickObject(*ecs, static_cast<int>(bedW), static_cast<int>(bedH),
-										  localX, localY, hit)) {
+			rigkit::meshEdit::PickHit hit;
+			if (rigkit::meshEdit::pickObject(*ecs, static_cast<int>(bedW), static_cast<int>(bedH),
+											 localX, localY, hit)) {
 				const auto popper = party::popperFromHit(*ecs, hit.entity);
 				if (popper != entt::null) {
 					m_pullPopper = popper;
@@ -374,11 +376,11 @@ void PartyApp::updatePlay(float dt) {
 	}
 	if (leftRelease) {
 		if (m_pickArmed && !uiMouse && overBed && bedW > 1.f && bedH > 1.f) {
-			rig::meshEdit::PickHit hit;
+			rigkit::meshEdit::PickHit hit;
 			glm::vec3 point = party::cursorPosition(*ecs);
 			bool placed = false;
-			if (rig::meshEdit::pickFace(*ecs, static_cast<int>(bedW), static_cast<int>(bedH),
-										localX, localY, hit)) {
+			if (rigkit::meshEdit::pickFace(*ecs, static_cast<int>(bedW), static_cast<int>(bedH),
+										   localX, localY, hit)) {
 				glm::vec3 orig, dir;
 				if (party::viewportRay(*ecs, static_cast<int>(bedW), static_cast<int>(bedH), localX,
 									   localY, orig, dir)) {

@@ -13,7 +13,7 @@
 #
 # Build time: download once into `<build>/tools/<NAME>-<VERSION>/`, verify SHA256, extract, then
 # POST_BUILD copy to `$<TARGET_FILE_DIR>/data/<DEST>`. The pack finds its executable from
-# AppPaths::getDataDir() at run time. Changing VERSION / URL / SHA256 re-downloads; an unchanged
+# rigkit::appPaths::getDataDir() at run time. Changing VERSION / URL / SHA256 re-downloads; an unchanged
 # pin is a no-op. Does not build the engine and does not pick the GPU backend.
 include_guard(GLOBAL)
 

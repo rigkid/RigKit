@@ -85,7 +85,8 @@ entt::entity GlEditorApp::seedShader(const std::string& name, const std::string&
 	if (!ecs) {
 		return entt::null;
 	}
-	const std::string path = AppPaths::joinPath(AppPaths::getDataDir(), relativePath);
+	const std::string path =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), relativePath);
 	std::string text = readFileOrEmpty(path);
 	if (text.empty()) {
 		spdlog::warn("glEditor - missing {}", path);

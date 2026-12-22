@@ -132,7 +132,7 @@ Default to one portable body file (`<id>.frag.glsl`, optional `<id>.vert.glsl`) 
 
 - [x] Extract `rigRendering` (`BlendPass`) into `packs/rigRendering/data/shaders/rigRendering/{blend.frag.glsl,common/blend_modes.glsl}` and `rigGL` (`fullscreen`, `blit`, `unpack_yuy2`, `unpack_nv12`, `unpack_depth16`) into `packs/rigGL/data/shaders/rigGL/*.glsl`.
 - [x] Move `packs/rigPixelFx/data/shaders/*` to `packs/rigPixelFx/data/shaders/rigPixelFx/*`.
-- [x] Delete the three duplicated static shader asset caches in `GpuImageFilters.cpp`, `GpuGenerators.cpp`, and `IsfShader.cpp`; route them through `rig::rendering::ShaderLibrary`.
+- [x] Delete the three duplicated static shader asset caches in `GpuImageFilters.cpp`, `GpuGenerators.cpp`, and `IsfShader.cpp`; route them through `rigkit::rendering::ShaderLibrary`.
 - [x] Collapse 49 identical `*.frag` + `*.es.frag` pairs in `rigPixelFx/data/shaders/rigPixelFx/image/` plus `plasma` and `dual_osc` into single `*.frag.glsl` files (keeping explicit `.es.frag` / `.gl330.frag` pairs for `dither` and `image_grid_offset`).
 - [x] Extract `GpuComposite` CMYK blend into `packs/rigPixelFx/data/shaders/rigPixelFx/composite/cmyk_blend.frag.glsl`.
 - [x] Extract `GpuGenerators` static procedural bodies (`waveform_xy`, `raster_bars`, `color_osc`, `dots`, `stripes`, `checkerboard`, `lissajous`) and `PlateGpu` (5 codecs + shared `rgb565.glsl`) into `data/shaders/rigPixelFx/{gen,plate}/`.

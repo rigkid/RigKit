@@ -214,9 +214,10 @@ bool PixelEditorApp::runSmoke() {
 				return false;
 			}
 			// Tip: a real PNG tip paints; a missing tip falls back to round.
-			const std::string tipDir = AppPaths::joinPath(AppPaths::getDataDir(), "export");
+			const std::string tipDir =
+				rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "export");
 			std::filesystem::create_directories(tipDir);
-			const std::string tipPath = AppPaths::joinPath(tipDir, "tip.png");
+			const std::string tipPath = rigkit::appPaths::joinPath(tipDir, "tip.png");
 			auto tipBrush = brush;
 			tipBrush.tipPath = tipPath;
 			if (!doc.exportFile(tipPath) || !doc.paintDab(paint, 250.f, 200.f, tipBrush)) {
@@ -340,15 +341,16 @@ bool PixelEditorApp::runSmoke() {
 			}
 		}
 	}
-	const std::string exportDir = AppPaths::joinPath(AppPaths::getDataDir(), "export");
+	const std::string exportDir =
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "export");
 	std::filesystem::create_directories(exportDir);
-	const std::string png = AppPaths::joinPath(exportDir, "smoke.png");
+	const std::string png = rigkit::appPaths::joinPath(exportDir, "smoke.png");
 	if (!doc.exportFile(png) || !std::filesystem::exists(png)) {
 		spdlog::error("pixelEditor smoke: PNG export failed");
 		return false;
 	}
 	// PSD before .rig: paint rasters live in memory / GPU, not in the project envelope.
-	const std::string psd = AppPaths::joinPath(exportDir, "smoke.psd");
+	const std::string psd = rigkit::appPaths::joinPath(exportDir, "smoke.psd");
 	if (!doc.exportFile(psd) || !std::filesystem::exists(psd)) {
 		spdlog::error("pixelEditor smoke: PSD write failed");
 		return false;
@@ -392,7 +394,7 @@ bool PixelEditorApp::runSmoke() {
 		cR.rgba[2] = 30;
 		cR.rgba[3] = 40;
 		++doc.ecs().getComponent<rigkit::ecs::CPixelLayer>(cmykPaint).contentVersion;
-		const std::string cmykPsd = AppPaths::joinPath(exportDir, "smoke_cmyk.psd");
+		const std::string cmykPsd = rigkit::appPaths::joinPath(exportDir, "smoke_cmyk.psd");
 		if (!doc.exportFile(cmykPsd) || !std::filesystem::exists(cmykPsd)) {
 			spdlog::error("pixelEditor smoke: CMYK PSD write failed");
 			return false;
@@ -423,7 +425,7 @@ bool PixelEditorApp::runSmoke() {
 		spdlog::info("pixelEditor smoke: CMYK PSD ok");
 		doc.canvas().colorMode = static_cast<int>(rigkit::ecs::PixelColorMode::RGB);
 	}
-	const std::string rigPath = AppPaths::joinPath(exportDir, "smoke.rig");
+	const std::string rigPath = rigkit::appPaths::joinPath(exportDir, "smoke.rig");
 	doc.ensureProjectEnvelope(rigPath);
 	if (!doc.saveProject(*m_document, rigPath) || !doc.loadProject(*m_document, rigPath)) {
 		spdlog::error("pixelEditor smoke: .rig round-trip failed");
@@ -674,7 +676,8 @@ bool PixelEditorApp::runSmoke() {
 
 	// Optional pro-print path when myProfiles is deployed next to the exe.
 	{
-		const std::string profiles = AppPaths::joinPath(AppPaths::getDataDir(), "icc/myProfiles");
+		const std::string profiles =
+			rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "icc/myProfiles");
 		rigkit::color::setProfilesRoot(profiles);
 		const std::string srgb = rigkit::color::resolveWellKnownProfile("srgb");
 		const std::string pso = rigkit::color::resolveWellKnownProfile("pso-coated-v3");
@@ -713,12 +716,13 @@ bool PixelEditorApp::runSmoke() {
 				spdlog::error("pixelEditor smoke: CMYK paint failed");
 				return false;
 			}
-			const std::string tif = AppPaths::joinPath(exportDir, "smoke_cmyk.tif");
+			const std::string tif = rigkit::appPaths::joinPath(exportDir, "smoke_cmyk.tif");
 			if (!live.exportFile(tif) || !std::filesystem::exists(tif)) {
 				spdlog::error("pixelEditor smoke: CMYK TIFF export failed");
 				return false;
 			}
-			const std::string cmykPsdIcc = AppPaths::joinPath(exportDir, "smoke_cmyk_icc.psd");
+			const std::string cmykPsdIcc =
+				rigkit::appPaths::joinPath(exportDir, "smoke_cmyk_icc.psd");
 			if (!live.exportFile(cmykPsdIcc) || !live.importFile(cmykPsdIcc) ||
 				!live.canvas().isCmyk()) {
 				spdlog::error("pixelEditor smoke: CMYK PSD (ICC path) failed");
@@ -726,7 +730,7 @@ bool PixelEditorApp::runSmoke() {
 			}
 			spdlog::info("pixelEditor smoke: CMYK mode + TIFF + PSD ok");
 
-			const std::string pdfPath = AppPaths::joinPath(exportDir, "smoke_pdfx.pdf");
+			const std::string pdfPath = rigkit::appPaths::joinPath(exportDir, "smoke_pdfx.pdf");
 			if (!live.exportFile(pdfPath) || !std::filesystem::exists(pdfPath)) {
 				spdlog::error("pixelEditor smoke: Export PDF/X failed");
 				return false;

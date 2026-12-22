@@ -2,7 +2,7 @@
  * @file
  * @brief Host tool: write the default app identicon as a `.ico` for PE embed.
  * @details Usage: gen-app-icon <appName> <out.ico>
- * Same pixels as AppIcon::makeDefaultIcon - Windows CMake embeds the file as
+ * Same pixels as appIcon::makeDefaultIcon - Windows CMake embeds the file as
  * GLFW_ICON so Explorer shows it on the exe when the app is not running.
  *
  * Writes via a sibling `.tmp` then renames, so a parallel windres that still
@@ -49,8 +49,8 @@ int main(int argc, char** argv) {
 	const std::filesystem::path outPath = argv[2];
 	const std::filesystem::path tmpPath = outPath.string() + ".tmp";
 
-	const auto icons = AppIcon::makeDefaultIcon(appName);
-	if (!AppIcon::writeIco(tmpPath.string(), icons)) {
+	const auto icons = rigkit::appIcon::makeDefaultIcon(appName);
+	if (!rigkit::appIcon::writeIco(tmpPath.string(), icons)) {
 		std::fprintf(stderr, "gen-app-icon: failed to write '%s'\n", tmpPath.string().c_str());
 		return 1;
 	}

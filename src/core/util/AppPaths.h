@@ -3,7 +3,8 @@
 #include <string>
 #include <string_view>
 
-namespace AppPaths {
+namespace rigkit {
+namespace appPaths {
 
 /// Convert a UTF-8 path string to std::filesystem::path without touching the
 /// process ANSI codepage on Windows. Direct passthrough on POSIX.
@@ -82,4 +83,5 @@ std::string getThemesDir();
 std::string getUiIniPath();
 std::string getManifestPath();
 
-} // namespace AppPaths
+} // namespace appPaths
+} // namespace rigkit

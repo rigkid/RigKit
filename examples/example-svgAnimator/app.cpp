@@ -57,7 +57,7 @@ bool SvgAnimatorApp::loadDemo() {
 		return false;
 	}
 
-	const std::string path = AppPaths::joinPath(AppPaths::getDataDir(), "demo.svg");
+	const std::string path = rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "demo.svg");
 	rigkit::plot::ParsedPathDoc doc;
 	if (!rigkit::svg::loadFile(path, doc) || doc.empty()) {
 		spdlog::error("example-svgAnimator: failed to load {}", path);

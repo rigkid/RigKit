@@ -11,7 +11,8 @@
 #include <string>
 #include <vector>
 
-namespace AppIcon {
+namespace rigkit {
+namespace appIcon {
 
 /// One icon-size RGBA pixel buffer (8 bit per channel, row-major, top-down).
 struct IconImage {
@@ -51,4 +52,5 @@ bool writeIco(const std::string& path, const std::vector<IconImage>& icons);
  */
 std::vector<IconImage> makeDefaultIcon(const std::string& appName);
 
-} // namespace AppIcon
+} // namespace appIcon
+} // namespace rigkit

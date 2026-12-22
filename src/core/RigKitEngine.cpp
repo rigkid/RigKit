@@ -68,17 +68,17 @@ void setWindowsAppUserModelId(const std::string& appName) {
 
 #if !defined(_WIN32)
 void applyWindowIcon(GLFWwindow* window, const WindowSettings& ws, const std::string& appName,
-					 std::vector<AppIcon::IconImage>& storage) {
-	std::vector<AppIcon::IconImage> icons;
+					 std::vector<appIcon::IconImage>& storage) {
+	std::vector<appIcon::IconImage> icons;
 	if (!ws.icon.empty()) {
-		const std::string iconPath = AppPaths::joinPath(AppPaths::getExecutableDir(), ws.icon);
-		icons = AppIcon::loadIco(iconPath);
+		const std::string iconPath = appPaths::joinPath(appPaths::getExecutableDir(), ws.icon);
+		icons = appIcon::loadIco(iconPath);
 		if (icons.empty()) {
 			spdlog::warn("[RigKitEngine] app icon '{}' missing or unusable", iconPath);
 		}
 	}
 	if (icons.empty()) {
-		icons = AppIcon::makeDefaultIcon(appName.empty() ? "RigKit App" : appName);
+		icons = appIcon::makeDefaultIcon(appName.empty() ? "RigKit App" : appName);
 	}
 	if (icons.empty()) {
 		return;
@@ -147,8 +147,8 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 	  m_settingsManager(std::make_unique<MSettings>()), m_window(nullptr), m_headless(headless) {
 
 	// Anchor shipped data to `<exeDir>/data`; user prefs may redirect via Data Path.
-	AppPaths::init(argc, argv);
-	AppPaths::loadUserDataDirOverride();
+	appPaths::init(argc, argv);
+	appPaths::loadUserDataDirOverride();
 
 	// Load preference blob early; sections apply when packs/apps register.
 	m_settingsManager->loadFromDisk();
@@ -166,7 +166,7 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 		m_app->setEngine(this);
 		// Deployed app.json next to the exe - identity + default window before CLI/prefs.
 		{
-			std::ifstream in(AppPaths::toPath(AppPaths::getManifestPath()));
+			std::ifstream in(appPaths::toPath(appPaths::getManifestPath()));
 			if (in) {
 				try {
 					json manifest;
@@ -189,7 +189,7 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 		}
 		// Mirror OS datapath pointer into the prefs field before register (JSON
 		// missing "Data Path" must not clear a surviving clean-build override).
-		m_app->settings().dataPath = AppPaths::getUserDataDirOverride();
+		m_app->settings().dataPath = appPaths::getUserDataDirOverride();
 		// Register before window create so stored size/fullscreen affect this launch.
 		m_settingsManager->registerPreferences(
 			"host.app", "Application", &m_app->settings(), [this]() {
@@ -203,15 +203,15 @@ RigKitEngine::RigKitEngine(std::unique_ptr<IApp> app, const json& settings, int 
 				setDebugMode(m_app->settings().debugMode);
 				applyWindowSettingsFromApp();
 
-				const std::string before = AppPaths::getUserDataDirOverride();
-				AppPaths::setUserDataDir(m_app->settings().dataPath);
-				const std::string after = AppPaths::getUserDataDirOverride();
+				const std::string before = appPaths::getUserDataDirOverride();
+				appPaths::setUserDataDir(m_app->settings().dataPath);
+				const std::string after = appPaths::getUserDataDirOverride();
 				m_app->settings().dataPath = after;
 				if (before != after) {
-					AppPaths::saveUserDataDirOverride();
+					appPaths::saveUserDataDirOverride();
 					m_settingsManager->loadFromDisk();
 					// Keep the field aligned with the OS pointer after reload.
-					m_app->settings().dataPath = AppPaths::getUserDataDirOverride();
+					m_app->settings().dataPath = appPaths::getUserDataDirOverride();
 				}
 			});
 	}

@@ -65,8 +65,8 @@ void LocationVrApp::registerPacks() {
 
 void LocationVrApp::tryLoadKitchenFixture() {
 	const std::string path =
-		AppPaths::joinPath(AppPaths::getDataDir(), "location-kitchen.rig");
-	if (!std::filesystem::is_regular_file(AppPaths::toPath(path))) {
+		rigkit::appPaths::joinPath(rigkit::appPaths::getDataDir(), "location-kitchen.rig");
+	if (!std::filesystem::is_regular_file(rigkit::appPaths::toPath(path))) {
 		spdlog::warn("example-locationVr: no kitchen fixture at {}", path);
 		return;
 	}

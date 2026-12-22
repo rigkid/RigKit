@@ -26,7 +26,8 @@
 #include <unistd.h>
 #endif
 
-namespace AppPaths {
+namespace rigkit {
+namespace appPaths {
 namespace {
 
 std::filesystem::path g_exeDir;
@@ -823,4 +824,5 @@ std::string getManifestPath() {
 	return pathStr(g_manifestPath);
 }
 
-} // namespace AppPaths
+} // namespace appPaths
+} // namespace rigkit

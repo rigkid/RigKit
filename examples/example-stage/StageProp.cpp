@@ -11,11 +11,11 @@
 namespace stage {
 
 bool addProp(rigkit::MEcs& ecs, const std::string& path, std::string* err) {
-	rig::assimp::IoResult loaded;
+	rigkit::assimp::IoResult loaded;
 	rigkit::ecs::CDrawStyle style;
 	style.setFillColor(0.15f, 0.75f, 0.35f);
 	style.hasStroke = false;
-	auto prop = rig::assimp::makeMeshFromFile(ecs, path, style, "prop", &loaded);
+	auto prop = rigkit::assimp::makeMeshFromFile(ecs, path, style, "prop", &loaded);
 	if (prop == entt::null) {
 		if (err) {
 			*err = loaded.error.empty() ? "prop mesh failed to load" : loaded.error;
@@ -33,11 +33,11 @@ bool addProp(rigkit::MEcs& ecs, const std::string& path, std::string* err) {
 }
 
 bool addMultiProp(rigkit::MEcs& ecs, const std::string& path, std::string* err) {
-	rig::assimp::IoResult loaded;
+	rigkit::assimp::IoResult loaded;
 	rigkit::ecs::CDrawStyle style;
 	style.setFillColor(1.f, 1.f, 1.f);
 	style.hasStroke = false;
-	auto root = rig::assimp::makeMeshFromFile(ecs, path, style, "prop-multi", &loaded);
+	auto root = rigkit::assimp::makeMeshFromFile(ecs, path, style, "prop-multi", &loaded);
 	if (root == entt::null) {
 		if (err) {
 			*err = loaded.error.empty() ? "multi prop failed to load" : loaded.error;
