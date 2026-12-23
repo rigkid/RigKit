@@ -17,6 +17,7 @@
 #include "packs/rigPixel/src/rigPixel.h"
 #include "packs/rigPixelComponent/src/rigPixelComponent.h"
 #include "packs/rigPixelFx/src/rigPixelFx.h"
+#include "packs/rigPlate/src/rigPlate.h"
 #include "packs/rigPixelUi/src/rigPixelUi.h"
 #include "packs/rigProject/src/rigProject.h"
 #include "packs/rigPsd/src/rigPsd.h"
@@ -62,6 +63,7 @@ void PixelEditorApp::setup() {
 	packs->registerPack<rigkit::rigRendering>();
 	packs->registerPack<rigkit::rigGL>();
 	packs->registerPack<rigkit::rigPixelFx>();
+	packs->registerPack<rigkit::rigPlate>();
 	packs->registerPack<rigkit::rigPixel>();
 	packs->registerPack<rigkit::rigImGui>();
 	packs->registerPack<rigkit::rigGenImage>();
