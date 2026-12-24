@@ -71,9 +71,11 @@ void SvgEditorApp::seedDemoLayers() {
 		path.commands.push_back({Cmd::Close, {}, {}, {}});
 		letter.paths.paths.push_back(std::move(path));
 		letter.paths.pathFilled.push_back(1);
-		letter.paths.pathColors.push_back({1.f, 0.824f, 0.275f, 1.f});
+		letter.paths.pathColors.push_back(
+			rigkit::ecs::CColor::fromRgba({1.f, 0.824f, 0.275f, 1.f}));
 		letter.paths.pathStroked.push_back(1);
-		letter.paths.pathStrokeColors.push_back({1.f, 0.824f, 0.275f, 1.f});
+		letter.paths.pathStrokeColors.push_back(
+			rigkit::ecs::CColor::fromRgba({1.f, 0.824f, 0.275f, 1.f}));
 		letter.paths.pathStrokeWidths.push_back(1.5f);
 		parsed.layers.push_back(std::move(letter));
 	}
@@ -95,7 +97,8 @@ void SvgEditorApp::seedDemoLayers() {
 		blob.paths.paths.push_back(std::move(path));
 		blob.paths.pathFilled.push_back(0);
 		blob.paths.pathStroked.push_back(1);
-		blob.paths.pathStrokeColors.push_back({0.353f, 0.784f, 1.f, 1.f});
+		blob.paths.pathStrokeColors.push_back(
+			rigkit::ecs::CColor::fromRgba({0.353f, 0.784f, 1.f, 1.f}));
 		blob.paths.pathStrokeWidths.push_back(2.f);
 		parsed.layers.push_back(std::move(blob));
 	}
@@ -238,7 +241,8 @@ bool SvgEditorApp::runSmoke() {
 		auto* bag = doc.editablePaths();
 		doc.pathEdit().layerIndex = 0;
 		if (!bag || bag->paths.empty() ||
-			!rigkit::pathEdit::setPathFillColor(*bag, 0, {1.f, 0.f, 0.f, 1.f})) {
+			!rigkit::pathEdit::setPathFillColor(
+				*bag, 0, rigkit::ecs::CColor::fromRgba({1.f, 0.f, 0.f, 1.f}))) {
 			spdlog::error("svgEditor smoke: paint failed");
 			return false;
 		}
@@ -252,7 +256,7 @@ bool SvgEditorApp::runSmoke() {
 		doc.pathEdit().layerIndex = 0;
 		bag = doc.editablePaths();
 		if (!bag || bag->paths.empty() || !bag->isFilled(0) || bag->pathColors.empty() ||
-			bag->pathColors[0].r < 0.9f || bag->pathColors[0].g > 0.1f) {
+			bag->pathColors[0].rgba.r < 0.9f || bag->pathColors[0].rgba.g > 0.1f) {
 			spdlog::error("svgEditor smoke: authored SVG export lost the fill");
 			return false;
 		}
@@ -354,7 +358,8 @@ bool SvgEditorApp::runSmoke() {
 		path.commands.push_back({Cmd::Close, {}, {}, {}});
 		const int idx = static_cast<int>(dest.paths.size());
 		dest.paths.push_back(std::move(path));
-		rigkit::pathEdit::setPathFillColor(dest, idx, {0.3f, 0.5f, 0.9f, 1.f});
+		rigkit::pathEdit::setPathFillColor(dest, idx,
+										   rigkit::ecs::CColor::fromRgba({0.3f, 0.5f, 0.9f, 1.f}));
 	};
 	pushRect(boolBag, 0.f, 0.f, 40.f, 30.f);
 	pushRect(boolBag, 20.f, 10.f, 60.f, 40.f);

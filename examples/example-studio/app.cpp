@@ -58,7 +58,7 @@ void StudioApp::seedVector() {
 	path.commands.push_back({Cmd::Close, {}, {}, {}});
 	letter.paths.paths.push_back(std::move(path));
 	letter.paths.pathFilled.push_back(1);
-	letter.paths.pathColors.push_back({0.2f, 0.45f, 0.9f, 1.f});
+	letter.paths.pathColors.push_back(rigkit::ecs::CColor::fromRgba({0.2f, 0.45f, 0.9f, 1.f}));
 	parsed.layers.push_back(std::move(letter));
 	m_plotter->doc().commitParsed(parsed, true);
 	m_plotter->doc().meta().name = "Studio";

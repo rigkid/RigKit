@@ -27,13 +27,10 @@ rigkit::ecs::CDrawStyle styleFor(const rigkit::plot::PathSourceLayer& layer,
 	rigkit::ecs::CDrawStyle style;
 	style.hasFill = i >= bag.pathFilled.size() || bag.pathFilled[i] != 0;
 	style.hasStroke = i < bag.pathStroked.size() && bag.pathStroked[i] != 0;
-	glm::vec4 fill = layer.layerColor;
-	if (i < bag.pathColors.size()) {
-		fill = bag.pathColors[i];
-	}
+	const glm::vec4 fill = bag.fillRgba(i, layer.layerColor);
 	style.setFillColor(fill.r, fill.g, fill.b, fill.a);
 	if (i < bag.pathStrokeColors.size()) {
-		const glm::vec4& stroke = bag.pathStrokeColors[i];
+		const glm::vec4& stroke = bag.pathStrokeColors[i].rgba;
 		style.setStrokeColor(stroke.r, stroke.g, stroke.b, stroke.a);
 	}
 	if (i < bag.pathStrokeWidths.size()) {
