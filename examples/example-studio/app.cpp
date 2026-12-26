@@ -16,6 +16,7 @@
 #include "packs/rigPixelComponent/src/rigPixelComponent.h"
 #include "packs/rigPixelFx/src/rigPixelFx.h"
 #include "packs/rigPixelUi/src/rigPixelUi.h"
+#include "packs/rigPlate/src/rigPlate.h"
 #include "packs/rigPlotComponent/src/rigPlotComponent.h"
 #include "packs/rigPlotter/src/rigPlotter.h"
 #include "packs/rigProject/src/rigProject.h"
@@ -106,6 +107,7 @@ void StudioApp::setup() {
 	packs->registerPack<rigkit::rigRendering>();
 	packs->registerPack<rigkit::rigGL>();
 	packs->registerPack<rigkit::rigPixelFx>();
+	packs->registerPack<rigkit::rigPlate>();
 	packs->registerPack<rigkit::rigPixel>();
 	packs->registerPack<rigkit::rigImGui>();
 	packs->registerPack<rigkit::rigVectorUi>();

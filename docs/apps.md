@@ -105,4 +105,4 @@ See `examples/oscHost/` for the host reference (author + show modes).
 ## Framework usage notes
 
 - Each example implements `IApp` and is started from `main.cpp` via `RigKitEngine`.
-- Prefer umbrella headers where available (e.g., `#include "core/U_core.h"`).
+- Prefer umbrella headers where available, from app `.cpp` (`#include "core/U_core.h"`, `#include "U_rigComponent.h"`). Pack sources keep leaf includes. See [includes.md](includes.md).

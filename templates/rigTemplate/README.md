@@ -13,11 +13,12 @@ Host copy lives at `templates/rigTemplate/` in the RigKit repo (not loaded as an
 2. Rename everywhere to the same id:
    - folder, `pack.json` `name` / `url` / `description` / `dependencies`
    - `src/rigTemplate.*` to `src/<id>.*`
+   - `src/U_rigTemplate.h` to `src/U_<id>.h`
    - class `rigTemplate` and `PackRegistry` factory string
    - `CMakeLists.txt` source list
    - README footer `[API/docs](https://rigkid.github.io/<id>/)`
    - Leave the constructor as `IPack("<id>")` only - identity and deps come from `pack.json`
-3. Fill `setup()`: **data** to `registerComponent`; **code** to `registerSystem`. Keep portable fields POD (NO CODE JUST DATA).
+3. Fill `setup()`: **data** to `registerComponent`; **code** to `registerSystem`. Keep portable fields POD (NO CODE JUST DATA). Add every new public header to `src/U_<id>.h`. Apps include that umbrella from `.cpp`; pack sources include the leaf header they use. A leaf umbrella does not include its parent trunk umbrella.
 4. Add to your app `app.json`:
 
 ```json

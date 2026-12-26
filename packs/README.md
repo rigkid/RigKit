@@ -221,10 +221,11 @@ The docs build prepends a bare `@file` when a header has Doxygen comments and no
 Then start from **[rigTemplate](../templates/rigTemplate/)** (`https://github.com/rigkid/rigTemplate.git`):
 
 1. Lock the spoken name (one camelCase id). Copy `templates/rigTemplate` to `packs/<id>/` (or clone the template remote).
-2. Rename `pack.json`, sources, class, and `PackRegistry` factory string to that same id. Set `license` in `pack.json` to `MIT Rigkid Contributors` (or `GPL-2.0-or-later Rigkid Contributors`; required by CI / `check-invariants`). Keep `description`, `url`, and `dependencies` accurate there - that file owns About / `IPack` identity and runtime init order ([docs/packs.md](../docs/packs.md)). The pack constructor is only `IPack("<id>")` - no `setDescription` / `addDependency`.
+2. Rename `pack.json`, sources, class, and `PackRegistry` factory string to that same id. Set `license` in `pack.json` to `MIT Rigkid Contributors` (or `GPL-2.0-or-later Rigkid Contributors`; required by CI / `check-invariants`). Keep `description`, `url`, and `dependencies` accurate there - that file owns About / `IPack` identity and runtime init order ([docs/packs.md](../docs/packs.md)). The pack constructor is only `IPack("<id>")` - no `setDescription` / `addDependency`. Rename `src/U_rigTemplate.h` to `src/U_<id>.h`. Keep `src/<id>.h` as the `IPack` entry. Trunks and leaves both ship `U_<id>.h`. The umbrella lists this pack's public headers only; a leaf does not include its parent trunk umbrella. Pack `.h` / `.cpp` include leaf headers, never `U_*.h`. Detail: [docs/includes.md](../docs/includes.md).
 3. Add `url` + `ref` to the app `app.json` dependencies (`"name"` must match the id).
 4. Code packs: fill `examples/demo/`. Set SPDX `license` on that `app.json` (`MIT` is fine for apps). Add `img/preview.png` when the window is the README picture. Data packs: delete `examples/`. They do not need a demo or a screenshot.
 5. Initialize the repo on **`main`** (never `master`): `git init -b main`, then publish the pack remote (`origin/main`) when ready (own repo push, or `./tools/publish-template.sh` for the template itself). All `pack.json` / `app.json` `"ref"` entries and `.github/workflows/{ci,docs}.yml` target `main`.
+6. When you add a public header, add it to `U_<id>.h` in the same change.
 
 ## Optional / external packs
 

@@ -2,16 +2,36 @@
 
 ## Umbrella headers
 
+Host:
+
 - `core/U_core.h` - core types (`RigKitEngine`, `IApp`, pack host, ...)
 - `rendering/U_rendering.h` - rendering managers / registries
 - `ecs` components and `MEcs` - include from `ecs/` as needed
+
+Packs (`packs/<id>/src/U_<id>.h`, or pack root for **rigBlend2D**):
+
+- `U_<id>.h` lists that pack's public first-party headers, including `rigX.h` when the pack has an `IPack` entry.
+- It does not replace leaf headers. Pack sources, other packs, and hot TUs include the specific file they use (`CTransform.h`, `Mui.h`, `CPaths.h`).
+- It lists **this pack only**. A leaf umbrella does not include its trunk umbrella. An app that wants both surfaces includes both (`U_rigPlotComponent.h` and `U_rigPlotter.h`).
+- Trunks and leaves both ship an umbrella. Trunk vs leaf is a `pack.json` dependency role, not an include role. An app may depend on a trunk alone.
+- Artist helpers stay separate: `rig.h` (create + sketch), `rig/pages.h`, `rig/cad.h`, `rig/show.h`. `U_rigComponent.h` does not replace `rig.h`.
+- MCU dual-target packs (**rigEspnow**, **rigNet**, **rigDmx**, **rigSacn**): the umbrella lists host-free cores only (`DmxBuffer.h`, `EspNow.h`, ...). Desktop `rigX.h` stays the `IPack` adapter.
+- Skip `*Internal.h` and non-surface embed APIs.
 
 UI lives in the `rigImGui` pack, not under `src/ui/`. Do not include Dear ImGui from host core.
 
 ```cpp
 #include "core/U_core.h"
 #include "rendering/U_rendering.h"
+#include "U_rigComponent.h"
+#include "rig.h"
 ```
+
+Who includes `U_<id>.h`:
+
+- App / example `.cpp` may include it for each pack the app uses.
+- Pack `.h` and pack `.cpp` never include any `U_*.h`.
+- Do not put a heavy pack umbrella (`U_rigImGui.h`, `U_rigPixelFx.h`) on a widely included app header unless that header already pulls the same weight.
 
 ## Core vs packs
 
@@ -34,6 +54,8 @@ Include groups follow the clang-format categories above. Pack init order is each
 
 The root `CMakeLists.txt` exposes `src/`, `src/core`, `src/core/pack`, `src/rendering`, `src/ecs`, and `src/core/canvas` on the `rigkit` target. Prefer project-root-relative includes (e.g. `#include "core/RigKitEngine.h"`).
 
+Pack `include_paths` in `pack.json` expose that pack's `src/` (or documented extra roots). Short names (`"CTransform.h"`, `"U_rigComponent.h"`) resolve from those paths.
+
 ## Automatic tidy
 
 Use **clang-format only** (`./tools/format.sh`, or format-on-save). It reorders includes; it does not add or delete them.
@@ -48,4 +70,5 @@ Headers must include what they use. A missing `#include` is worse than an extra 
 
 - Add new public headers to the matching umbrella when one exists.
 - Prefer forward declarations in headers; include umbrellas in `.cpp` files.
-- Pack include paths come from each pack’s `pack.json`.
+- Pack include paths come from each pack's `pack.json`.
+- `tools/check-invariants.sh` Gate L requires a complete `U_<id>.h` on every pack that has public headers.

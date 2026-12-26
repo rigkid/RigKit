@@ -39,8 +39,9 @@ Depends on packs: `rigComponent` + `rigSystems` in `app.json`, then register the
 With pack include paths from the manifest, prefer:
 
 ```cpp
-#include "rig.h"       // umbrella for rig/create.h + rig/sketch.h
+#include "rig.h"       // artist umbrella for rig/create.h + rig/sketch.h
 // or: #include "rig/create.h"
+#include "U_rigComponent.h" // pack POD + helpers, when a TU needs many C* types
 ```
 
 From a repo-rooted example that does not rely on pack include paths:

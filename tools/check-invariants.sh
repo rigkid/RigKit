@@ -802,6 +802,19 @@ PY
 			echo "$ns_hits" >&2
 		fi
 	fi
+
+	# Gate L: pack convenience umbrellas U_<packId>.h (docs/includes.md).
+	# Apps may include them; pack sources keep leaf headers. Each umbrella
+	# lists that pack's public surface only.
+	if [[ -n "$SH_PY" ]]; then
+		umbrella_hits="$("$SH_PY" tools/check_pack_umbrellas.py || true)"
+		if [[ -n "$umbrella_hits" ]]; then
+			hit "pack umbrella U_<packId>.h missing, incomplete, or included from pack sources (docs/includes.md)"
+			echo "$umbrella_hits" >&2
+		fi
+	else
+		hit "pack umbrella check needs python3 or python"
+	fi
 fi
 
 # --- Host path & locale safety (src/) ------------------------------------------
